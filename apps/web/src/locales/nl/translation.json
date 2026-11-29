@@ -600,7 +600,10 @@
       "methodNotAllowed": "Methode niet toegestaan.",
       "databaseError": "Service tijdelijk niet beschikbaar.",
       "internalError": "Interne serverfout."
-    }
+    },
+    "sessionLoadFailedTitle": "Kan uw account niet laden",
+    "sessionLoadFailed": "We konden uw sessie niet controleren. Probeer het opnieuw.",
+    "sessionRetry": "Opnieuw proberen"
   },
   "search": {
     "title": "Zoeken",

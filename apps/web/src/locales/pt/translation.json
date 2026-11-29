@@ -600,7 +600,10 @@
       "methodNotAllowed": "Método não permitido.",
       "databaseError": "Serviço temporariamente indisponível.",
       "internalError": "Erro interno do servidor."
-    }
+    },
+    "sessionLoadFailedTitle": "Não foi possível carregar sua conta",
+    "sessionLoadFailed": "Não conseguimos verificar sua sessão. Tente novamente.",
+    "sessionRetry": "Tentar novamente"
   },
   "search": {
     "title": "Pesquisar",

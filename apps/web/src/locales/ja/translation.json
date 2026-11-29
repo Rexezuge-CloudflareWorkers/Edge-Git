@@ -600,7 +600,10 @@
       "methodNotAllowed": "許可されていないメソッドです。",
       "databaseError": "サービスは一時的に利用できません。",
       "internalError": "内部サーバーエラーが発生しました。"
-    }
+    },
+    "sessionLoadFailedTitle": "アカウントを読み込めません",
+    "sessionLoadFailed": "セッションを確認できませんでした。もう一度お試しください。",
+    "sessionRetry": "再試行"
   },
   "search": {
     "title": "検索",

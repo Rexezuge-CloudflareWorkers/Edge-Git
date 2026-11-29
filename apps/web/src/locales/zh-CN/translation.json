@@ -600,7 +600,10 @@
       "methodNotAllowed": "方法不允许。",
       "databaseError": "服务暂时不可用。",
       "internalError": "内部服务器错误。"
-    }
+    },
+    "sessionLoadFailedTitle": "无法加载您的账户",
+    "sessionLoadFailed": "无法检查您的会话，请重试。",
+    "sessionRetry": "重试"
   },
   "search": {
     "title": "搜索",
