@@ -7,31 +7,31 @@ allowBuilds:
   workerd: true
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20260915.1'
-  - '@rexezuge/cli@1.21.0'
-  - '@rexezuge/contracts@1.21.0'
-  - '@rexezuge/d1@1.21.0'
-  - '@rexezuge/errors@1.21.0'
-  - '@rexezuge/http@1.21.0'
-  - '@rexezuge/i18n@1.21.0'
-  - '@rexezuge/identity@1.21.0'
-  - '@rexezuge/runtime@1.21.0'
-  - '@rexezuge/shared@1.21.0'
-  - '@rexezuge/testing@1.21.0'
-  - '@rexezuge/tooling@1.21.0'
-  - '@rexezuge/web@1.21.0'
+  - '@rexezuge/cli@1.22.0'
+  - '@rexezuge/contracts@1.22.0'
+  - '@rexezuge/d1@1.22.0'
+  - '@rexezuge/errors@1.22.0'
+  - '@rexezuge/http@1.22.0'
+  - '@rexezuge/i18n@1.22.0'
+  - '@rexezuge/identity@1.22.0'
+  - '@rexezuge/runtime@1.22.0'
+  - '@rexezuge/shared@1.22.0'
+  - '@rexezuge/testing@1.22.0'
+  - '@rexezuge/tooling@1.22.0'
+  - '@rexezuge/web@1.22.0'
 
 catalog:
-  '@rexezuge/cli': 1.21.0
-  '@rexezuge/contracts': 1.21.0
-  '@rexezuge/d1': 1.21.0
-  '@rexezuge/errors': 1.21.0
-  '@rexezuge/http': 1.21.0
-  '@rexezuge/identity': 1.21.0
-  '@rexezuge/runtime': 1.21.0
-  '@rexezuge/shared': 1.21.0
-  '@rexezuge/testing': 1.21.0
-  '@rexezuge/tooling': 1.21.0
-  '@rexezuge/web': 1.21.0
+  '@rexezuge/cli': 1.22.0
+  '@rexezuge/contracts': 1.22.0
+  '@rexezuge/d1': 1.22.0
+  '@rexezuge/errors': 1.22.0
+  '@rexezuge/http': 1.22.0
+  '@rexezuge/identity': 1.22.0
+  '@rexezuge/runtime': 1.22.0
+  '@rexezuge/shared': 1.22.0
+  '@rexezuge/testing': 1.22.0
+  '@rexezuge/tooling': 1.22.0
+  '@rexezuge/web': 1.22.0
 
 patchedDependencies:
   dofs@0.1.0: patches/dofs@0.1.0.patch
