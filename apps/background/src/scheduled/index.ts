@@ -2,7 +2,7 @@ export {
   CRON_TASK_DEFINITIONS,
   CRON_TASK_FACTORIES,
   tasksForPhase,
-  runScheduledTasks,
+  createCronRegistry,
   ExpiredTokenPruningTask,
   BackgroundTaskRunPruningTask,
   WebhookDeliveryTask,

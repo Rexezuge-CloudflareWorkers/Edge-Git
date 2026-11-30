@@ -20,5 +20,7 @@ export {
   AbstractEntrypointWorker,
   AbstractQueueWorker,
   AbstractWorkflowWorker,
+  CronTasksDurableObject,
+  dispatchCronToDurableObject,
 } from '@rexezuge/runtime';
-export type { WorkerExecutionContext, WorkerScheduledController } from '@rexezuge/runtime';
+export type { CronRunContext, WorkerExecutionContext, WorkerScheduledController } from '@rexezuge/runtime';

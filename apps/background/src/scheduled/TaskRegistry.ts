@@ -1,5 +1,6 @@
 import { createLogger } from '@edge-git/backend-runtime/logger';
-import type { ScheduledTask } from './IScheduledTask';
+import { TaskRegistry } from '@edge-git/backend-runtime/scheduled';
+import type { BaseScheduledTask, ScheduledTask } from './IScheduledTask';
 import { AuditLogCleanupTask } from './AuditLogCleanupTask';
 import { CheckPruneTask } from './CheckPruneTask';
 import { CheckStaleTask } from './CheckStaleTask';
@@ -16,7 +17,7 @@ const logger = createLogger('CronTasks');
 interface TaskDefinition {
   name: string;
   phase: 1 | 2;
-  make: () => ScheduledTask;
+  make: () => BaseScheduledTask;
 }
 
 const CRON_TASK_FACTORIES: readonly TaskDefinition[] = [
@@ -56,17 +57,24 @@ function isSearchTick(cron = ''): boolean {
   return normalized === SEARCH_TICK_CRON;
 }
 
-async function runScheduledTasks(env: Env, cron: string, scheduledTime: number): Promise<void> {
-  logger.info(`Running scheduled tasks for ${cron} at ${scheduledTime}`);
+/**
+ * The tasks one cron tick runs, as the kit's phase registry.
+ *
+ * Phase 1 and phase 2 run in order, each internally parallel under `allSettled`, so one failing task neither aborts
+ * its phase-mates nor stops phase 2. `SearchBackfillTask` is registered only on the search tick.
+ */
+function createCronRegistry(cron = ''): TaskRegistry {
   const searchTick = isSearchTick(cron);
   if (!searchTick) logger.info('Skipping SearchBackfillTask (off search tick)');
-  const phase1 = tasksForPhase(1);
-  const phase2 = tasksForPhase(2).filter((t) => searchTick || t.name !== 'SearchBackfillTask');
-  await Promise.all(phase1.map((t) => t.run(env).catch((error: unknown) => logger.error(`Task ${t.name} failed`, error))));
-  await Promise.all(phase2.map((t) => t.run(env).catch((error: unknown) => logger.error(`Task ${t.name} failed`, error))));
+  const registry = new TaskRegistry();
+  for (const definition of CRON_TASK_FACTORIES) {
+    if (!searchTick && definition.name === 'SearchBackfillTask') continue;
+    registry.register(definition.phase, definition.make());
+  }
+  return registry;
 }
 
-export { CRON_TASK_DEFINITIONS, CRON_TASK_FACTORIES, tasksForPhase, runScheduledTasks, isSearchTick, SEARCH_TICK_CRON };
+export { CRON_TASK_DEFINITIONS, CRON_TASK_FACTORIES, tasksForPhase, createCronRegistry, isSearchTick, SEARCH_TICK_CRON };
 export { BackgroundTaskRunPruningTask, SocialPruningTask } from './SocialPruningTasks';
 export { AuditLogCleanupTask } from './AuditLogCleanupTask';
 export { CheckPruneTask } from './CheckPruneTask';
