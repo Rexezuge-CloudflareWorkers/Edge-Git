@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "baseline": "0021_squash.sql",
+  "migrations": [
+    {
+      "name": "0021_squash.sql",
+      "sha256": "f76a6bf4d211db0ee5950025d7021879f8ec78987d4397306691fa01c6e5dae8"
+    },
+    {
+      "name": "0022_normalize.sql",
+      "sha256": "f616300c4df12c269354eafaba2ffd295e6460e94eca8dd59ecf368a6e183127"
+    },
+    {
+      "name": "0023_backfill.sql",
+      "sha256": "bd3c54f50317b7024f22336ed5731a5bf977c88c7898a1a4245702cbb59ec222"
+    },
+    {
+      "name": "0024_drop.sql",
+      "sha256": "04d260778b7ef39691fe38314aae04d3bfdc21104e49a6dfbf7901ec278f2dc7"
+    },
+    {
+      "name": "0025_repo_vacuum.sql",
+      "sha256": "7037d299c6d48cbb8f1d1a858176bbb0c63be890ed4663914ad416cff96eeb0a"
+    },
+    {
+      "name": "0026_encrypted_secrets.sql",
+      "sha256": "75d94f4b0cab5611aed5d10d8a32efe783f433766fdff0ce499e21b7cc53c949"
+    },
+    {
+      "name": "0027_drop_plaintext_secrets.sql",
+      "sha256": "ccbf5603350eb43c8dc9cbe386f341ff544bd23c7fcd0a5174d97c16ecaf580f"
+    },
+    {
+      "name": "0028_user_identity.sql",
+      "sha256": "dfd4c3537234c6790049af298ffd07a71ef7d277a062163383494dcbaacb858f"
+    }
+  ]
+}
