@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { presentMany, presentSingle } from './IdentityPresenter';
 import { DeployKeyService } from '@edge-git/backend-services/deploykey';
@@ -6,7 +6,7 @@ import { RepoFullName } from '@edge-git/shared/utils';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type DeployKeyApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type DeployKeyApp = EdgeGitApp;
 
 // Deploy keys: per-repo git-only credentials (`read` default, optional
 // `write`). Secrets are shown once at creation; lists expose only the

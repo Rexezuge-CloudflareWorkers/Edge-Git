@@ -1,22 +1,21 @@
-import type { Context, Next } from 'hono';
+import type { FamilyMiddleware } from '@rexezuge/http/hono';
 import { setRequestScope as kitSetRequestScope } from '@rexezuge/runtime';
 import { createServiceContext, setServiceContext, asScopedContext } from '@edge-git/backend-runtime/di';
 import { createRequestScope } from '@edge-git/backend-services/composition';
 
-type ScopeContext = Context<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
-
 /**
- * Single-scope-per-request middleware (Otter composition-root pattern).
- * Creates one `Container` + one `ServiceContext` per request and stores them
- * on the Hono context. Handlers resolve via `getRequestScope(c)` instead of
- * calling `createRequestScope(c.env)` per handler (which minted N scopes per
- * request and defeated singleton memoization).
+ * Single-scope-per-request middleware (composition-root pattern).
+ *
+ * Creates one `Container` + one `ServiceContext` per request and stores them on the Hono context. Handlers resolve
+ * via `getScope(c)` instead of calling `createRequestScope(c.env)` per handler (which minted N scopes per request and
+ * defeated singleton memoization). Mounted by the worker as the first `beforeAuth` hook, so the auth step's account
+ * resolver and the audit hook share it.
  */
-async function scopeMiddleware(c: ScopeContext, next: Next): Promise<Response | void> {
+const scopeMiddleware: FamilyMiddleware<Env> = async (c, next) => {
   const scoped = asScopedContext(c);
   kitSetRequestScope(scoped, createRequestScope(c.env));
   setServiceContext(scoped, createServiceContext(c.env));
   await next();
-}
+};
 
 export { scopeMiddleware };

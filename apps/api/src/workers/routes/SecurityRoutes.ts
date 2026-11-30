@@ -1,11 +1,11 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { RepoFullName } from '@edge-git/shared/utils';
 import { SecuritySettingsService } from '@edge-git/backend-services/security';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type SecurityApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type SecurityApp = EdgeGitApp;
 
 // Per-repo security settings. Secret scanning is warn-by-default: pushes
 // and web saves go through with an `X-EdgeGit-Secret-Warning` flag.

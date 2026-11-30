@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { ensureRepo, getRepoStub } from '../doStubs';
 import {
   jsonError,
@@ -17,7 +17,7 @@ import { recordAndNotify } from './SocialEmit';
 import { readJsonBody } from './BodyParser';
 import { enqueueRepoVacuum } from './RepoVacuum';
 
-type ForkApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type ForkApp = EdgeGitApp;
 
 function toForkJson(row: Parameters<typeof toRepoJson>[0]): unknown {
   return toRepoJson(row);

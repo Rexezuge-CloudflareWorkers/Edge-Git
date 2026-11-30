@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { jsonError, requireVisibleRepo, toSafeErrorMessage, toServiceStatus, withPublicRepo, getScope } from './PublicViewerResolver';
 import { recordAndNotify } from './SocialEmit';
 import { Tokens } from '@edge-git/backend-services/composition';
@@ -7,7 +7,7 @@ import { parsePositiveInt } from '@edge-git/shared/validation';
 import { readJsonBody } from './BodyParser';
 import { presentMany, presentSingle } from './IdentityPresenter';
 
-type IssueApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type IssueApp = EdgeGitApp;
 
 const MAX_ISSUE_TITLE = 200;
 const MAX_ISSUE_BODY = 10_000;

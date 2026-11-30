@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { getCheckRunnerStub, getRepoStub, ensureRepo } from '../doStubs';
 import { getScope, jsonError, requireVisibleRepo, toSafeErrorMessage, toServiceStatus, withPublicRepo } from './PublicViewerResolver';
 import { toRepoDetailJson } from './RepoDetailPresenter';
@@ -12,7 +12,7 @@ import { parseOverviewArgs, parseWithLastCommit, sanitizeDepthParam, sanitizePat
 import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
 import { isFresh, serveReadModel, invalidateRepoCaches } from './RepoReadCache';
 
-type RepoApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type RepoApp = EdgeGitApp;
 
 export { getRepoSocial } from './RepoSocialHelper';
 
@@ -148,16 +148,6 @@ function registerRepoRoutes(app: RepoApp): void {
 
 // Protected repo CRUD behind /user/* Access auth (plus /user/me identity).
 function registerUserRepoRoutes(app: RepoApp): void {
-  app.get('/user/me', async (c) => {
-    const email = c.get('AuthenticatedUserEmailAddress');
-    try {
-      const profile = await getScope(c).get(Tokens.UserService).getProfileByEmail(email);
-      return c.json({ email: profile.email, username: profile.username });
-    } catch {
-      return c.json({ email });
-    }
-  });
-
   app.get('/user/repos', async (c) => {
     const email = c.get('AuthenticatedUserEmailAddress');
     const scope = getScope(c);

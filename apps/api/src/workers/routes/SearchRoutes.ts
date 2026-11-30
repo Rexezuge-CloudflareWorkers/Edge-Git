@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { presentMany } from './IdentityPresenter';
 import { SearchService } from '@edge-git/backend-services/search';
@@ -14,7 +14,7 @@ import {
 } from './PublicViewerResolver';
 import type { RequestContext } from '@/middleware';
 
-type SearchApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type SearchApp = EdgeGitApp;
 
 function badQuery(c: RequestContext, message: string): Response {
   return jsonError(c, message, 400);

@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import type { RepositoryRow } from '@edge-git/backend-data/dao';
 import { jsonError, resolvePublicViewer, toRepoJson, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
@@ -12,7 +12,7 @@ import {
   parseLimit,
 } from './UserProfileVisibility';
 
-type UserApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type UserApp = EdgeGitApp;
 
 export {
   PROFILE_REPO_SCAN_CAP,

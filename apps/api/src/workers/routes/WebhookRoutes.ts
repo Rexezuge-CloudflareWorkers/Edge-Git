@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { WEBHOOK_EVENTS } from '@edge-git/backend-services/webhook';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -8,7 +8,7 @@ import { readJsonBody } from './BodyParser';
 import { presentMany, presentSingle } from './IdentityPresenter';
 import { parseLimitParam } from './RouteInput';
 
-type WebhookApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type WebhookApp = EdgeGitApp;
 
 function repoParams(c: { req: { param(name: string): string } }): { owner: string; repoName: string } {
   return { owner: c.req.param('owner'), repoName: RepoFullName.normalizeRepo(c.req.param('repo')) };

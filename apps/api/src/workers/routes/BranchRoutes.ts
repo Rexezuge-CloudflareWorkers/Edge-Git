@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { getRepoStub } from '../doStubs';
 import { jsonError, requireVisibleRepo, toErrorBody, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { Tokens } from '@edge-git/backend-services/composition';
@@ -8,7 +8,7 @@ import { branchNameSchema } from '@edge-git/shared/validation';
 import { readJsonBody } from './BodyParser';
 import { invalidateRepoCaches } from './RepoReadCache';
 
-type RepoApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type RepoApp = EdgeGitApp;
 
 type BranchResult = { ok: boolean; error?: string; status?: number } & Record<string, unknown>;
 

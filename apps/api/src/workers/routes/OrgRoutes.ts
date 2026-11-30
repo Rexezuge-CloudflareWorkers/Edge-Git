@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { usernameFor, usernameMap } from './IdentityPresenter';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -6,7 +6,7 @@ import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './Publ
 import { readJsonBody } from './BodyParser';
 import { decodeRouteParam } from './RouteInput';
 
-type OrgApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type OrgApp = EdgeGitApp;
 
 function registerOrgRoutes(app: OrgApp): void {
   app.post('/user/orgs', async (c) => {

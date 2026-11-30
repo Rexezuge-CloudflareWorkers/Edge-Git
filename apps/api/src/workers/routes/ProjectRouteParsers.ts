@@ -1,7 +1,7 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { parsePositiveInt } from '@edge-git/shared/validation';
 
-type ProjectApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type ProjectApp = EdgeGitApp;
 
 function parseProjectNumber(raw: string | undefined): number | null {
   return parsePositiveInt(raw ?? null);

@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { RealtimeService } from '@edge-git/backend-services/realtime';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -9,7 +9,7 @@ import { getRealtimeStub } from '../doStubs';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type RealtimeApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string } }>;
+type RealtimeApp = EdgeGitApp;
 
 function realtimeDisabled(env: Env): boolean {
   try {

@@ -1,5 +1,5 @@
 import type { RepositoryRow } from '@edge-git/backend-data/dao';
-import { BaseRoute } from '../../endpoints/IBaseRoute';
+import { parseLimit as parseLimitSupport } from '../../endpoints/RouteSupport';
 
 /**
  * Pure profile-visibility helpers for public user/org pages.
@@ -16,8 +16,8 @@ function parseLimit(url: string): number {
   // Profile lists default to 20 (not 100): invalid values fall back to the
   // safe default, never to the max — `?limit=abc` must not silently become
   // a 100-row over-fetch. Numeric out-of-range values clamp (0→1, 500→100).
-  // Single source of truth lives in `BaseRoute.parseLimit` (Strategy).
-  return BaseRoute.parseLimit(url, 20, 100);
+  // Single source of truth lives in `RouteSupport.parseLimit` (Strategy).
+  return parseLimitSupport(url, 20, 100);
 }
 
 async function filterVisibleRepos(

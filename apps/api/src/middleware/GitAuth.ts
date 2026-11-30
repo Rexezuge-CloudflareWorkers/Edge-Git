@@ -1,4 +1,4 @@
-import type { Context } from 'hono';
+import type { FamilyContext } from '@rexezuge/http/hono';
 import { Tokens } from '@edge-git/backend-services/composition';
 import type { AuthenticatedToken } from '@edge-git/backend-services/auth';
 import { coversScope } from '@edge-git/backend-services/auth';
@@ -6,18 +6,15 @@ import { RoleRank } from '@edge-git/backend-services/permission';
 import type { RepositoryRow } from '@edge-git/backend-data/dao';
 import { getBasicCredentials, getBearerToken } from '@edge-git/git-protocol';
 import { DatabaseError } from '@rexezuge/errors';
-import { BaseRoute } from '../endpoints/IBaseRoute';
+import { getScope as getRouteScope } from '../endpoints/RouteSupport';
 
-type RequestContext = Context<{
-  Bindings: Env;
-  Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string };
-}>;
+type RequestContext = FamilyContext<Env>;
 
-// Single-scope resolution delegates to `BaseRoute.getScope` (Otter pattern) —
-// one fallback (fresh scope for helpers/tests outside middleware ordering)
-// shared by `MiddlewareHandlers` and the git auth flow below.
-function getScope(c: RequestContext): ReturnType<typeof BaseRoute.getScope> {
-  return BaseRoute.getScope(c);
+// Single-scope resolution delegates to `RouteSupport.getScope` — one fallback
+// (fresh scope for helpers/tests outside middleware ordering) shared by
+// `MiddlewareHandlers` and the git auth flow below.
+function getScope(c: RequestContext): ReturnType<typeof getRouteScope> {
+  return getRouteScope(c);
 }
 
 export interface GitAuthResult {

@@ -1,5 +1,5 @@
 import { getScope } from './PublicViewerResolver';
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { gitAuthForRepo } from '@/middleware';
 import { clientIp } from '@rexezuge/http';
 import { getRepoStub } from '../doStubs';
@@ -32,7 +32,7 @@ import {
   withEtagHeaders,
 } from './RepoReadCache';
 
-type GitApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type GitApp = EdgeGitApp;
 
 // Git Smart HTTP — must stay outside Access auth (PAT/anonymous).
 function registerGitRoutes(app: GitApp): void {

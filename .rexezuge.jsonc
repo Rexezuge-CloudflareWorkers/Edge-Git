@@ -21,8 +21,8 @@
       "dir": "packages/backend-services",
       "mayImport": ["shared", "backend-runtime", "backend-data", "git-protocol", "git-service"],
     },
-    // The endpoints the SPA and the worker share: zod schemas and @rexezuge/contracts only.
-    { "name": "contracts", "dir": "packages/contracts", "mayImport": ["shared"] },
+    // The endpoints the SPA and the worker share: zod schemas and @rexezuge/contracts only (it must stay importable by the SPA).
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
     {
       "name": "background",
       "dir": "apps/background",

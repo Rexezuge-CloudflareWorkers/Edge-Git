@@ -1,12 +1,9 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { jsonError, getScope } from './PublicViewerResolver';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { usernameFor, usernameMap } from './IdentityPresenter';
 
-type NotificationApp = Hono<{
-  Bindings: Env;
-  Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string };
-}>;
+type NotificationApp = EdgeGitApp;
 
 /**
  * The caller's notification owner.

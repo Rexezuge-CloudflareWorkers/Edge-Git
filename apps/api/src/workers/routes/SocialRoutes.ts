@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { jsonError, requireVisibleRepo, resolvePublicViewer, toRepoJson, withPublicRepo, getScope } from './PublicViewerResolver';
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -6,7 +6,7 @@ import { emitWebhookEvent, publishLiveUpdate } from './SocialEmit';
 import { usernameFor, usernameMap } from './IdentityPresenter';
 import { parseLimitParam } from './RouteInput';
 
-type SocialApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type SocialApp = EdgeGitApp;
 
 async function getCounts(env: Env, repoId: string): Promise<{ starsCount: number; watchersCount: number }> {
   const scope = createRequestScope(env);

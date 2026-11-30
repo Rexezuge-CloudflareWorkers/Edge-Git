@@ -1,62 +1,31 @@
-import type { Next } from 'hono';
+import { accessAuth } from '@rexezuge/http/hono';
+import type { FamilyMiddleware } from '@rexezuge/http/hono';
 import { Tokens } from '@edge-git/backend-services/composition';
-import type { AccessIdentityContext } from '@edge-git/backend-services/auth';
 import { AuditService } from '@edge-git/backend-services/audit';
-import { UnauthorizedError, ForbiddenError, DefaultInternalServerError } from '@rexezuge/errors';
-import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
+import { ConfigurationManager } from '@edge-git/backend-runtime/config';
+import { DEMO_USER_EMAIL } from '@edge-git/shared/constants';
 import { flushDueWebhookDeliveries } from '@/workers/routes/SocialEmit';
 import { getScope } from './GitAuth';
 import type { RequestContext } from './GitAuth';
 
 /**
- * Authenticate the request and resolve the address to an account.
+ * Cloudflare Access for `/user/*`, as the kit's `accessAuth`.
  *
- * The account id is what identifies the caller for anything id-keyed
- * (notifications, realtime inbox), so it is published on the context next to the
- * address. The address stays because it is the only thing Cloudflare Access
- * asserts and the only shape some read paths still accept.
+ * Resolution order (demo, dev, JWT, `ACCESS` binding), the `email_verified` refusal and the single rejection message
+ * are the kit's. The demo and dev bypasses are an allow-list decision (`ConfigurationManager.auth.isBypassAllowed`:
+ * only an explicit development `ENVIRONMENT`). The account id is what identifies the caller for anything id-keyed
+ * (notifications, realtime inbox), so it is published next to the address; a request whose account cannot be
+ * resolved (no id) is refused rather than continued under the address alone.
  */
-async function authenticateUserIdentity(c: RequestContext): Promise<string> {
-  const scope = getScope(c);
-  const email = await scope
-    .get(Tokens.AccessAuthService)
-    .getAuthenticatedUserEmail(c.req.raw, c.executionCtx as unknown as AccessIdentityContext);
-  const account = await scope.get(Tokens.UserService).upsertUser(email);
-  // Absent when the account could not be resolved (a database that has not run
-  // 0028); those callers fall back to the address.
-  if (account.id) c.set('AuthenticatedUserId', account.id);
-  return email;
-}
+const userAuthentication: FamilyMiddleware<Env> = accessAuth<Env>({
+  teamDomain: (env) => env.TEAM_DOMAIN,
+  policyAud: (env) => env.POLICY_AUD,
+  devBypass: (env) => ({ allowed: ConfigurationManager.auth.isBypassAllowed(env), email: env.DEV_AUTH_EMAIL }),
+  demo: (env) => ({ enabled: ConfigurationManager.auth.isDemoMode(env), email: DEMO_USER_EMAIL }),
+  resolveUserId: async (email, c) => (await getScope(c).get(Tokens.UserService).upsertUser(email)).id,
+});
 
-async function userAuthenticationHandler(c: RequestContext, next: Next): Promise<Response | void> {
-  try {
-    const userEmail = await authenticateUserIdentity(c);
-    c.set('AuthenticatedUserEmailAddress', userEmail);
-    await next();
-  } catch (error: unknown) {
-    const status = error instanceof UnauthorizedError ? 401 : error instanceof ForbiddenError ? 403 : 500;
-    // Never leak DB/DO internals on 500 — callers only need a generic message.
-    // Wire shape is AWS `{Exception:{Type,Message}}`; git pkt-line paths are
-    // untouched (they return plain-text 401/403 via `unauthorizedGit`).
-    if (status === 500) {
-      console.error('userAuthentication failed:', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
-      return c.json(
-        {
-          Exception: {
-            Type: DefaultInternalServerError.type,
-            Message: DefaultInternalServerError.message,
-          },
-        },
-        500,
-      );
-    }
-    const type = error instanceof ForbiddenError ? 'Forbidden' : 'Unauthorized';
-    const message = error instanceof Error ? error.message : 'Unauthorized';
-    return c.json({ Exception: { Type: type, Message: message } }, status as 401);
-  }
-}
-
-async function webhookFlushHandler(c: RequestContext, next: Next): Promise<Response | void> {
+const webhookFlushHandler: FamilyMiddleware<Env> = async (c, next) => {
   await next();
   if (['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) return;
   try {
@@ -67,7 +36,7 @@ async function webhookFlushHandler(c: RequestContext, next: Next): Promise<Respo
   } catch {
     // Flush is best-effort; cron covers the gap.
   }
-}
+};
 
 // Audit-everything (AccessBridge activityAudit pattern): records every
 // request on the mounted prefixes — including reads and the audit readers
@@ -75,7 +44,7 @@ async function webhookFlushHandler(c: RequestContext, next: Next): Promise<Respo
 // registered BEFORE authentication middleware so denied requests are also
 // captured (`AuthenticatedUserEmailAddress` is read in `finally`, after
 // downstream auth has run; missing → `unknown`).
-async function activityAuditHandler(c: RequestContext, next: Next): Promise<Response | void> {
+const activityAuditHandler: FamilyMiddleware<Env> = async (c, next) => {
   let status = 500;
   try {
     await next();
@@ -84,8 +53,6 @@ async function activityAuditHandler(c: RequestContext, next: Next): Promise<Resp
     } catch {
       status = 200;
     }
-  } catch (error: unknown) {
-    throw error;
   } finally {
     try {
       let email = 'unknown';
@@ -114,50 +81,23 @@ async function activityAuditHandler(c: RequestContext, next: Next): Promise<Resp
       // Auditing must never fail the request.
     }
   }
-}
+};
 
 class MiddlewareHandlers {
-  public static userAuthentication(): (c: RequestContext, next: Next) => Promise<Response | void> {
-    return userAuthenticationHandler;
+  public static userAuthentication(): FamilyMiddleware<Env> {
+    return userAuthentication;
   }
 
   // Immediate webhook dispatch for mutating requests: any handler that
   // enqueued deliveries (issues, PRs, pushes, stars…) gets them POSTed via
   // `waitUntil` right after the response, without adding latency. The cron
   // sweeper retries whatever fails. Reads never trigger a flush.
-  public static webhookFlush(): (c: RequestContext, next: Next) => Promise<Response | void> {
+  public static webhookFlush(): FamilyMiddleware<Env> {
     return webhookFlushHandler;
   }
 
-  public static activityAudit(): (c: RequestContext, next: Next) => Promise<Response | void> {
+  public static activityAudit(): FamilyMiddleware<Env> {
     return activityAuditHandler;
-  }
-
-  public static async requireUser(c: RequestContext): Promise<string | Response> {
-    try {
-      const existing = c.get('AuthenticatedUserEmailAddress') as string | undefined;
-      if (existing) return existing;
-      const email = await authenticateUserIdentity(c);
-      c.set('AuthenticatedUserEmailAddress', email);
-      return email;
-    } catch (error: unknown) {
-      if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
-        const message = error instanceof Error ? error.message : 'Unauthorized';
-        const type = error instanceof ForbiddenError ? 'Forbidden' : 'Unauthorized';
-        const status = error instanceof ForbiddenError ? 403 : 401;
-        return c.json({ Exception: { Type: type, Message: message } }, status as 401);
-      }
-      console.error('requireUser failed:', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
-      return c.json(
-        {
-          Exception: {
-            Type: DefaultInternalServerError.type,
-            Message: DefaultInternalServerError.message,
-          },
-        },
-        500,
-      );
-    }
   }
 }
 

@@ -1,10 +1,10 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../../AppTypes';
 import { requireVisibleRepo } from '../PublicViewerResolver';
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
 import { RepoFullName } from '@edge-git/shared/utils';
 import { parsePositiveInt } from '@edge-git/shared/validation';
 
-type CollabApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type CollabApp = EdgeGitApp;
 
 function parseNumber(raw: string | undefined): number | null {
   return parsePositiveInt(raw ?? null);

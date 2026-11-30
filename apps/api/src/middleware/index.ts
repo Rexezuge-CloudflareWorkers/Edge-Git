@@ -1,7 +1,5 @@
 export { MiddlewareHandlers, gitAuthForRepo, unauthorizedGit } from './MiddlewareHandlers';
 export type { RequestContext, GitAuthResult } from './MiddlewareHandlers';
 export { scopeMiddleware } from './scopeMiddleware';
-export { rateLimit } from './rateLimit';
 export { clientIp } from '@rexezuge/http';
-export { RATE_LIMIT_DEFS, registerRateLimits, registerGitRateLimits, registerUserRateLimits } from './rateLimitConfig';
-export { securityHeaders, SECURITY_HEADERS, isSensitiveJsonPath, applySecurityHeaders } from './securityHeaders';
+export { GIT_RATE_LIMIT_DEFS, PUBLIC_RATE_LIMIT_DEFS, RATE_LIMIT_DEFS, RATE_LIMIT_RULES, USER_RATE_LIMIT_DEFS } from './rateLimitConfig';

@@ -1,5 +1,5 @@
-export { AccessAuthService, DEFAULT_ACCESS_AUTH_STRATEGIES } from './AccessAuthService';
-export type { AccessAuthEnv, AccessIdentityContext, AccessAuthStrategy } from './AccessAuthService';
+export { AccessAuthService } from './AccessAuthService';
+export type { AccessAuthEnv, AccessIdentityContext } from './AccessAuthService';
 export { TokenService } from './TokenService';
 export type { CreatedToken, AuthenticatedToken, TokenServiceDeps, TokenServiceEnv } from './TokenService';
 export {

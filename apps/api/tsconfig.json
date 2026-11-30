@@ -11,6 +11,7 @@
       "@edge-git/backend-runtime/*": ["../../packages/backend-runtime/src/*"],
       "@edge-git/backend-services": ["../../packages/backend-services/src"],
       "@edge-git/backend-services/*": ["../../packages/backend-services/src/*"],
+      "@edge-git/contracts": ["../../packages/contracts/src"],
       "@edge-git/git-protocol": ["../../packages/git-protocol/src"],
       "@edge-git/git-protocol/*": ["../../packages/git-protocol/src/*"],
       "@edge-git/git-service": ["../../packages/git-service/src"],
