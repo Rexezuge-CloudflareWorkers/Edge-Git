@@ -91,7 +91,7 @@ class BranchProtectionDAO extends BaseDAO {
   }
 
   public async getById(id: string): Promise<BranchProtectionRuleMetadata | null> {
-    const row = await this.findRowById<BranchProtectionRuleRow>('branch_protection_rules', 'id', id);
+    const row = await this.findRowById<BranchProtectionRuleRow>('branch_protection_rules', id);
     if (!row) return null;
     return this.withJunctionContexts(row);
   }

@@ -124,7 +124,7 @@ class UserAccessTokenDAO extends BaseDAO {
   }
 
   public async pruneExpired(now: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('user_access_tokens', 'expires_at', now, limit, 'token_id');
+    return this.deleteRowsOlderThan('user_access_tokens', 'expires_at', now, limit, { idColumn: 'token_id' });
   }
 }
 

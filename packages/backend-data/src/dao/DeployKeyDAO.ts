@@ -77,7 +77,7 @@ class DeployKeyDAO extends BaseDAO {
   }
 
   public async pruneExpired(now: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('deploy_keys', 'expires_at', now, limit, 'id');
+    return this.deleteRowsOlderThan('deploy_keys', 'expires_at', now, limit);
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {

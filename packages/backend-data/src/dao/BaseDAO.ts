@@ -2,7 +2,6 @@ import { BaseDAO as KitBaseDAO, executeWithRetry } from '@rexezuge/d1';
 import type { D1PreparedStatement, D1Queryable, D1Result } from '@rexezuge/d1';
 import { CursorCodec } from '@rexezuge/shared';
 import type { SubrequestMeter } from '@rexezuge/shared';
-import { assertSqlIdentifier } from '@rexezuge/d1';
 
 /**
  * Edge-Git's DAO base.
@@ -12,8 +11,10 @@ import { assertSqlIdentifier } from '@rexezuge/d1';
  * D1 constraint failure is one typed error everywhere and every read site
  * states its SQL instead of wrapping it in a closure it mostly did not need.
  *
- * What stays here is what is *not* a D1 policy: the by-primary-key lookup and
- * the opaque-cursor helpers, both of which every DAO in this repo reaches for.
+ * What stays here is what is *not* a D1 policy: the opaque-cursor helpers every
+ * DAO in this repo reaches for. The by-primary-key lookup (`findRowById`), the
+ * bounded prune (`deleteRowsOlderThan`) and the AES-GCM envelope DAO
+ * (`EncryptedDAO`) are the kit's.
  * Cursors live in `@rexezuge/shared`'s `CursorCodec` rather than the local
  * `CursorUtil` — same encoding, one copy.
  *
@@ -45,22 +46,6 @@ abstract class BaseDAO extends KitBaseDAO {
     return bindings.length > 0 ? this.database.prepare(sql).bind(...bindings) : this.database.prepare(sql);
   }
 
-  // Instance variants of the static helpers below, bound to this DAO's
-  // database so subclasses stop threading `db` through every call.
-  protected findRowById<T>(table: string, idColumn: string, idValue: string, columns = '*'): Promise<T | null> {
-    return BaseDAO.findById<T>(this.database, table, idColumn, idValue, columns);
-  }
-
-  protected deleteRowsOlderThan(
-    table: string,
-    timeColumn: string,
-    cutoff: number | string,
-    limit: number,
-    idColumn: string,
-  ): Promise<number> {
-    return BaseDAO.deleteOlderThan(this.database, table, timeColumn, cutoff, limit, idColumn);
-  }
-
   // Shared opaque-cursor codec. Per-DAO `encodeCursor/parseCursor` wrappers
   // should delegate here and only add payload validation.
   protected encodeCursor(value: unknown): string {
@@ -84,50 +69,8 @@ abstract class BaseDAO extends KitBaseDAO {
   protected decodeCursorOrThrow<T>(cursor: string | undefined): T | undefined {
     return cursor ? CursorCodec.decodeOrThrow<T>(cursor) : undefined;
   }
-
-  // Generic row lookup by primary key. Table/column identifiers are allow-listed
-  // to keep dynamic SQL safe; values always go through bindings.
-  protected static async findById<T>(
-    db: D1Queryable,
-    table: string,
-    idColumn: string,
-    idValue: string,
-    columns = '*',
-  ): Promise<T | null> {
-    assertSqlIdentifier(table, 'table');
-    assertSqlIdentifier(idColumn, 'idColumn');
-    let selectColumns = '*';
-    if (columns !== '*') {
-      const validated: string[] = columns.split(',').map((column: string): string => {
-        const trimmed: string = column.trim();
-        assertSqlIdentifier(trimmed, 'column');
-        return trimmed;
-      });
-      selectColumns = validated.join(', ');
-    }
-    const row: T | null = await db
-      .prepare(`SELECT ${selectColumns} FROM ${table} WHERE ${idColumn} = ? LIMIT 1`)
-      .bind(idValue)
-      .first<T>();
-    return row ?? null;
-  }
 }
 
-/**
- * Base for a DAO whose columns hold AES-GCM envelopes. The master key is a
- * constructor argument, never an env lookup, so a DAO cannot read a key it was
- * not wired with.
- */
-abstract class EncryptedDAO extends BaseDAO {
-  constructor(
-    database: D1Queryable,
-    protected readonly masterKey: string,
-    meter?: SubrequestMeter,
-  ) {
-    super(database, meter);
-  }
-}
-
-export { BaseDAO, EncryptedDAO };
-
-export {type D1Queryable, type D1Result} from '@rexezuge/d1';
+export { BaseDAO };
+export { EncryptedDAO } from '@rexezuge/d1';
+export type { D1Queryable, D1Result } from '@rexezuge/d1';

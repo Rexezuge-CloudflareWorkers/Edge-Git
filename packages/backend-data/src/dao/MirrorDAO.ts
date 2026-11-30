@@ -1,5 +1,4 @@
 import { DatabaseError } from '@rexezuge/errors';
-import { decryptData, encryptData } from '../crypto/aes-gcm';
 import type { D1Queryable } from '@rexezuge/d1';
 import type { SubrequestMeter } from '@rexezuge/shared';
 import { EncryptedDAO } from './BaseDAO';
@@ -29,10 +28,9 @@ class MirrorDAO extends EncryptedDAO {
   }
 
   private async resolveSourceUrl(row: RepoMirrorRow): Promise<string> {
-    if (!this.masterKey) throw new DatabaseError('Mirror encryption key is not configured for this scope.');
     if (!row.encrypted_source_url || !row.source_url_iv) throw new DatabaseError('Mirror source URL envelope is missing.');
     try {
-      return await decryptData(row.encrypted_source_url, row.source_url_iv, this.masterKey);
+      return await this.open({ ciphertext: row.encrypted_source_url, iv: row.source_url_iv });
     } catch (error) {
       throw new DatabaseError(`Failed to decrypt mirror source URL: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
@@ -51,14 +49,14 @@ class MirrorDAO extends EncryptedDAO {
     createdBy: string;
     now: number;
   }): Promise<void> {
-    const envelope = await encryptData(input.sourceUrl, this.masterKey);
+    const envelope = await this.seal(input.sourceUrl);
     await this.run(`INSERT INTO repo_mirrors (repository_id, interval_minutes, enabled, last_run_at, last_status, last_error, consecutive_failures, created_by, created_at, updated_at, encrypted_source_url, source_url_iv)
              VALUES (?, ?, 1, NULL, NULL, NULL, 0, ?, ?, ?, ?, ?)
-             ON CONFLICT (repository_id) DO UPDATE SET interval_minutes = excluded.interval_minutes, enabled = 1, updated_at = excluded.updated_at, encrypted_source_url = excluded.encrypted_source_url, source_url_iv = excluded.source_url_iv`, [input.repositoryId, input.intervalMinutes, input.createdBy, input.now, input.now, envelope.encrypted, envelope.iv]);
+             ON CONFLICT (repository_id) DO UPDATE SET interval_minutes = excluded.interval_minutes, enabled = 1, updated_at = excluded.updated_at, encrypted_source_url = excluded.encrypted_source_url, source_url_iv = excluded.source_url_iv`, [input.repositoryId, input.intervalMinutes, input.createdBy, input.now, input.now, envelope.ciphertext, envelope.iv]);
   }
 
   public async getByRepo(repositoryId: string): Promise<RepoMirrorRow | null> {
-    const row = await this.findRowById<RepoMirrorRow>('repo_mirrors', 'repository_id', repositoryId);
+    const row = await this.findRowById<RepoMirrorRow>('repo_mirrors', repositoryId, { idColumn: 'repository_id' });
     if (!row) return null;
     return { ...row, source_url: await this.resolveSourceUrl(row) };
   }

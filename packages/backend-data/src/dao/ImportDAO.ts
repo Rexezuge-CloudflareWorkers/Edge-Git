@@ -1,5 +1,4 @@
 import { DatabaseError } from '@rexezuge/errors';
-import { decryptData, encryptData } from '../crypto/aes-gcm';
 import type { D1Queryable } from '@rexezuge/d1';
 import type { SubrequestMeter } from '@rexezuge/shared';
 import { EncryptedDAO } from './BaseDAO';
@@ -46,10 +45,9 @@ class ImportDAO extends EncryptedDAO {
   }
 
   private async resolveSourceUrl(row: RepoImportRow): Promise<string> {
-    if (!this.masterKey) throw new DatabaseError('Import encryption key is not configured for this scope.');
     if (!row.encrypted_source_url || !row.source_url_iv) throw new DatabaseError('Import source URL envelope is missing.');
     try {
-      return await decryptData(row.encrypted_source_url, row.source_url_iv, this.masterKey);
+      return await this.open({ ciphertext: row.encrypted_source_url, iv: row.source_url_iv });
     } catch (error) {
       throw new DatabaseError(`Failed to decrypt import source URL: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
@@ -62,12 +60,12 @@ class ImportDAO extends EncryptedDAO {
   }
 
   public async create(input: { id: string; repositoryId: string; sourceUrl: string; createdBy: string; now: number }): Promise<void> {
-    const envelope = await encryptData(input.sourceUrl, this.masterKey);
-    await this.run('INSERT INTO repo_imports (id, repository_id, status, error, imported_refs, created_by, created_at, updated_at, encrypted_source_url, source_url_iv) VALUES (?, ?, ?, NULL, 0, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, 'pending', input.createdBy, input.now, input.now, envelope.encrypted, envelope.iv]);
+    const envelope = await this.seal(input.sourceUrl);
+    await this.run('INSERT INTO repo_imports (id, repository_id, status, error, imported_refs, created_by, created_at, updated_at, encrypted_source_url, source_url_iv) VALUES (?, ?, ?, NULL, 0, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, 'pending', input.createdBy, input.now, input.now, envelope.ciphertext, envelope.iv]);
   }
 
   public async getById(id: string): Promise<RepoImportRow | null> {
-    const row = await this.findRowById<RepoImportRow>('repo_imports', 'id', id);
+    const row = await this.findRowById<RepoImportRow>('repo_imports', id);
     if (!row) return null;
     return { ...row, source_url: await this.resolveSourceUrl(row) };
   }

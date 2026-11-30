@@ -17,7 +17,7 @@ class SecuritySettingsDAO extends BaseDAO {
   }
 
   public async getByRepo(repositoryId: string): Promise<SecuritySettingsRow | null> {
-    return this.findRowById<SecuritySettingsRow>('repo_security_settings', 'repository_id', repositoryId);
+    return this.findRowById<SecuritySettingsRow>('repo_security_settings', repositoryId, { idColumn: 'repository_id' });
   }
 
   public async setScanMode(repositoryId: string, mode: SecretScanMode, updatedBy: string, now: number): Promise<void> {

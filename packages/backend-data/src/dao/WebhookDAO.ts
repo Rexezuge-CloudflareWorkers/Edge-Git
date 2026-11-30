@@ -1,5 +1,4 @@
 import { DatabaseError } from '@rexezuge/errors';
-import { decryptData, encryptData } from '../crypto/aes-gcm';
 import type { D1Queryable } from '@rexezuge/d1';
 import type { SubrequestMeter } from '@rexezuge/shared';
 import { EncryptedDAO } from './BaseDAO';
@@ -34,10 +33,9 @@ class WebhookDAO extends EncryptedDAO {
   }
 
   private async resolveSecret(row: RepoWebhookRow): Promise<string> {
-    if (!this.masterKey) throw new DatabaseError('Webhook encryption key is not configured for this scope.');
     if (!row.encrypted_secret || !row.secret_iv) throw new DatabaseError('Webhook secret envelope is missing.');
     try {
-      return await decryptData(row.encrypted_secret, row.secret_iv, this.masterKey);
+      return await this.open({ ciphertext: row.encrypted_secret, iv: row.secret_iv });
     } catch (error) {
       throw new DatabaseError(`Failed to decrypt webhook secret: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
@@ -60,8 +58,8 @@ class WebhookDAO extends EncryptedDAO {
     creatorEmail: string;
     now: number;
   }): Promise<void> {
-    const envelope = await encryptData(input.secret, this.masterKey);
-    await this.run('INSERT INTO repo_webhooks (id, repository_id, url, url_prefix, secret_suffix, is_active, consecutive_failures, last_delivery_at, last_delivery_status, creator_email, created_at, updated_at, encrypted_secret, secret_iv) VALUES (?, ?, ?, ?, ?, 1, 0, NULL, NULL, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.url, input.urlPrefix, input.secretSuffix, input.creatorEmail, input.now, input.now, envelope.encrypted, envelope.iv]);
+    const envelope = await this.seal(input.secret);
+    await this.run('INSERT INTO repo_webhooks (id, repository_id, url, url_prefix, secret_suffix, is_active, consecutive_failures, last_delivery_at, last_delivery_status, creator_email, created_at, updated_at, encrypted_secret, secret_iv) VALUES (?, ?, ?, ?, ?, 1, 0, NULL, NULL, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.url, input.urlPrefix, input.secretSuffix, input.creatorEmail, input.now, input.now, envelope.ciphertext, envelope.iv]);
     // Events live only in the junction table (0024 dropped the JSON column).
     await this.replaceEvents(input.id, input.events, input.now);
   }
@@ -144,8 +142,8 @@ class WebhookDAO extends EncryptedDAO {
   }
 
   public async rotateSecret(id: string, repositoryId: string, secret: string, secretSuffix: string, now: number): Promise<void> {
-    const envelope = await encryptData(secret, this.masterKey);
-    await this.run('UPDATE repo_webhooks SET secret_suffix = ?, consecutive_failures = 0, updated_at = ?, encrypted_secret = ?, secret_iv = ? WHERE id = ? AND repository_id = ?', [secretSuffix, now, envelope.encrypted, envelope.iv, id, repositoryId]);
+    const envelope = await this.seal(secret);
+    await this.run('UPDATE repo_webhooks SET secret_suffix = ?, consecutive_failures = 0, updated_at = ?, encrypted_secret = ?, secret_iv = ? WHERE id = ? AND repository_id = ?', [secretSuffix, now, envelope.ciphertext, envelope.iv, id, repositoryId]);
   }
 
   public async recordDeliveryOutcome(hookId: string, success: boolean, now: number, disableAfterFailures: number): Promise<void> {

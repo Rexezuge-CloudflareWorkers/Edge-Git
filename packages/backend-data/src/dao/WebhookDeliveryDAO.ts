@@ -37,7 +37,7 @@ class WebhookDeliveryDAO extends BaseDAO {
   }
 
   public async getById(id: string): Promise<WebhookDeliveryRow | null> {
-    return this.findRowById<WebhookDeliveryRow>('webhook_deliveries', 'id', id);
+    return this.findRowById<WebhookDeliveryRow>('webhook_deliveries', id);
   }
 
   public async listDue(now: number, limit: number): Promise<WebhookDeliveryRow[]> {
@@ -110,7 +110,7 @@ class WebhookDeliveryDAO extends BaseDAO {
   }
 
   public async pruneOlderThan(cutoff: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('webhook_deliveries', 'created_at', cutoff, limit, 'id');
+    return this.deleteRowsOlderThan('webhook_deliveries', 'created_at', cutoff, limit);
   }
 }
 

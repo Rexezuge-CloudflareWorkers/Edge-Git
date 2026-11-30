@@ -111,7 +111,7 @@ class CheckRunDAO extends BaseDAO {
   }
 
   public async pruneOlderThan(cutoff: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('check_runs', 'created_at', cutoff, limit, 'id');
+    return this.deleteRowsOlderThan('check_runs', 'created_at', cutoff, limit);
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {

@@ -98,7 +98,7 @@ class EventDAO extends BaseDAO {
   }
 
   public async pruneOlderThan(cutoff: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('repo_events', 'created_at', cutoff, limit, 'id');
+    return this.deleteRowsOlderThan('repo_events', 'created_at', cutoff, limit);
   }
 }
 

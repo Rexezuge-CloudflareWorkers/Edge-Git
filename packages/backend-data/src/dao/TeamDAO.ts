@@ -32,7 +32,7 @@ class TeamDAO extends BaseDAO {
   }
 
   public async getById(id: string): Promise<TeamRow | null> {
-    return this.findRowById<TeamRow>('teams', 'id', id);
+    return this.findRowById<TeamRow>('teams', id);
   }
 
   public async getByOrgAndSlug(orgId: string, slugCi: string): Promise<TeamRow | null> {

@@ -21,7 +21,7 @@ class OrganizationDAO extends BaseDAO {
   }
 
   public async getById(id: string): Promise<OrganizationRow | null> {
-    return this.findRowById<OrganizationRow>('organizations', 'id', id);
+    return this.findRowById<OrganizationRow>('organizations', id);
   }
 
   public async getByUsernameCi(usernameCi: string): Promise<OrganizationRow | null> {

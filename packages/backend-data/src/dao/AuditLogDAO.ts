@@ -166,7 +166,7 @@ class AuditLogDAO extends BaseDAO {
   }
 
   public async pruneOlderThan(cutoff: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('audit_logs', 'timestamp', cutoff, limit, 'log_id');
+    return this.deleteRowsOlderThan('audit_logs', 'timestamp', cutoff, limit, { idColumn: 'log_id' });
   }
 }
 
