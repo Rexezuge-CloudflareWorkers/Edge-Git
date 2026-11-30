@@ -816,6 +816,44 @@ describe('GitRoutes info/refs auth gates + pack limits', () => {
     expect(await res.text()).toMatch(/larger than/i);
   });
 
+  describe('Content-Encoding on a smart-HTTP POST (the kit readRequestBody)', () => {
+    const upload = async (headers: Record<string, string>, body: Uint8Array | string) => {
+      const { db } = createFillFakeDb();
+      return callWorker(createAnonEnv(db), '/alice/demo/git-upload-pack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-git-upload-pack-request', ...headers },
+        body: body as BodyInit,
+      });
+    };
+    const gzip = async (bytes: Uint8Array): Promise<Uint8Array> =>
+      new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+
+    it('answers 415 for a coding other than gzip or identity', async () => {
+      const res = await upload({ 'Content-Encoding': 'br' }, '0000');
+      expect(res.status).toBe(415);
+      await res.text();
+    });
+
+    it('answers 400 for a body that is not gzip, and for a truncated gzip stream', async () => {
+      const notGzip = await upload({ 'Content-Encoding': 'gzip' }, 'not gzip at all');
+      expect(notGzip.status).toBe(400);
+      await notGzip.text();
+      const truncated = (await gzip(new TextEncoder().encode('0000'.repeat(500)))).slice(0, 14);
+      const cut = await upload({ 'Content-Encoding': 'gzip' }, truncated);
+      expect(cut.status).toBe(400);
+      await cut.text();
+    });
+
+    it('answers a plain-text 413 once the inflated body passes the fetch ceiling (a gzip bomb)', async () => {
+      const bomb = await gzip(new Uint8Array(32 * 1024 * 1024));
+      expect(bomb.byteLength).toBeLessThan(1024 * 1024);
+      const res = await upload({ 'Content-Encoding': 'gzip' }, bomb);
+      expect(res.status).toBe(413);
+      expect(res.headers.get('content-type')).toContain('text/plain');
+      expect(await res.text()).toMatch(/ERR fetch request too large/);
+    });
+  });
+
   it('hides private repos from anonymous pushes with 401', async () => {
     const { db } = createFillFakeDb();
     const res = await callWorker(createAnonEnv(db), '/bob/secret/git-receive-pack', {

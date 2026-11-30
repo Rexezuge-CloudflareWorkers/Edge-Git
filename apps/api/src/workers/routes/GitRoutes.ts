@@ -16,8 +16,7 @@ import { Tokens } from '@edge-git/backend-services/composition';
 import { scanBytes } from '@edge-git/backend-services/security';
 import { PushProtectionsUnavailableError, resolvePushProtections } from './PushProtections';
 import { recordAndNotify } from './SocialEmit';
-import { parseContentLength } from './RouteInput';
-import { readGitRequestBody } from './GitRequestBody';
+import { parseContentLength, readGitBody } from './RouteInput';
 import { triggerRequiredChecks } from './TriggerChecks';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import {
@@ -99,10 +98,8 @@ function registerGitRoutes(app: GitApp): void {
     }
     const fullName = `${owner}/${repoName}`;
     const stub = getRepoStub(c.env, fullName);
-    const body = await readGitRequestBody(c.req.raw, maxFetchBodyBytes);
-    if (body.byteLength > maxFetchBodyBytes) {
-      return c.text(`ERR fetch request too large: ${body.byteLength} > ${maxFetchBodyBytes} bytes`, 413);
-    }
+    const body = await readGitBody(c.req.raw, maxFetchBodyBytes);
+    if (body === null) return c.text(`ERR fetch request too large: more than ${maxFetchBodyBytes} bytes`, 413);
     // Fetch-loop guard: identical bodies from the same caller inside 5min are
     // cheap 429s instead of repeated pack walks (each burns thousands of DO
     // rows). Fail-open on KV errors so caching can never break fetches.
@@ -178,10 +175,8 @@ function registerGitRoutes(app: GitApp): void {
     }
     const fullName = `${owner}/${repoName}`;
     const stub = getRepoStub(c.env, fullName);
-    const body = await readGitRequestBody(c.req.raw, maxPackBytes);
-    if (body.byteLength > maxPackBytes) {
-      return c.text(`ERR pack too large: ${body.byteLength} > ${maxPackBytes} bytes`, 413);
-    }
+    const body = await readGitBody(c.req.raw, maxPackBytes);
+    if (body === null) return c.text(`ERR pack too large: more than ${maxPackBytes} bytes`, 413);
     // Push-time secret scanning (warn by default, block when configured).
     // Warn mode lets the push through and flags it via a response header;
     // block mode rejects the whole push pre-receive style like branch
