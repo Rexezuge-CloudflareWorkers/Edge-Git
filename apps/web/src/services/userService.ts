@@ -1,4 +1,5 @@
-import { buildQuery, createApiClient } from '@rexezuge/web';
+import { buildQuery, createApiClient, createContractClient } from '@rexezuge/web';
+import { userContract } from '@edge-git/contracts';
 import type { ApiClient } from '@rexezuge/web';
 import type { CurrentUser } from '../types';
 import { apiPatch } from '../lib/api';
@@ -30,8 +31,12 @@ export const currentUserClient: ApiClient = {
   },
 };
 
+// `GET /user/me` is a shared contract (`@edge-git/contracts`); the typed call rides the same transport (and the same
+// in-flight dedupe) as the kit hook above.
+const userApi = createContractClient(userContract, { apiClient: currentUserClient });
+
 export async function loadCurrentUser(): Promise<CurrentUser> {
-  return currentUserClient.get<CurrentUser>('/user/me');
+  return userApi.getCurrentUser({});
 }
 
 export async function renameCurrentUsername(username: string): Promise<CurrentUser> {

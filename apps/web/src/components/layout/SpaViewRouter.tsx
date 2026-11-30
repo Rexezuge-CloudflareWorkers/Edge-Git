@@ -28,7 +28,7 @@ interface SpaViewRouterProps {
   onRetrySession: () => void;
   showNotice: (type: 'success' | 'error', text: string) => void;
   defaultOwner: string;
-  language: string;
+  language: string | null;
   onLanguageChange: (lng: string) => void;
   languageDisabled?: boolean;
 }

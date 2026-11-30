@@ -1,29 +1,10 @@
-import { cva, type VariantProps } from 'class-variance-authority';
+import '../../lib/utils';
 import { useTranslation } from 'react-i18next';
-import { cn } from '../../lib/utils';
+import { Badge } from '@rexezuge/web';
 
-const badgeVariants = cva('inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium shrink-0', {
-  variants: {
-    variant: {
-      success: 'bg-[var(--color-success-bg)] text-[var(--color-success-text)]',
-      error: 'bg-[var(--color-error-bg)] text-[var(--color-error-text)]',
-      warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]',
-      info: 'bg-[var(--color-info-bg)] text-[var(--color-info-text)]',
-      neutral: 'bg-[var(--color-neutral-bg)] text-[var(--color-neutral-text)]',
-    },
-  },
-  defaultVariants: { variant: 'neutral' },
-});
-
-export type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>;
-
-export function Badge({
-  className,
-  variant,
-  children,
-}: { className?: string; children: React.ReactNode } & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ variant }), className)}>{children}</span>;
-}
+// The status pill is the kit's (`@rexezuge/web`); what stays here is this repo's domain wrappers around it.
+export { Badge };
+export type { BadgeVariant } from '@rexezuge/web';
 
 export function VisibilityBadge({ isPrivate }: { isPrivate: boolean }) {
   const { t } = useTranslation();

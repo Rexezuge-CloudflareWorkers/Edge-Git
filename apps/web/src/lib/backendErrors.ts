@@ -13,6 +13,9 @@ const BACKEND_TYPE_TO_I18N_KEY: Record<string, string> = {
   MethodNotAllowed: 'errors.backend.methodNotAllowed',
   DatabaseError: 'errors.backend.databaseError',
   InternalServerError: 'errors.backend.internalError',
+  // The kit's spellings for an untyped server failure and for a database failure that will clear on its own.
+  InternalError: 'errors.backend.internalError',
+  ServiceUnavailable: 'errors.backend.databaseError',
 };
 
 const BACKEND_TYPE_TO_FALLBACK: Record<string, string> = {
@@ -26,6 +29,8 @@ const BACKEND_TYPE_TO_FALLBACK: Record<string, string> = {
   MethodNotAllowed: 'Method Not Allowed.',
   DatabaseError: 'Service Temporarily Unavailable.',
   InternalServerError: 'Internal Server Error.',
+  InternalError: 'Internal Server Error.',
+  ServiceUnavailable: 'Service Temporarily Unavailable.',
 };
 
 /**

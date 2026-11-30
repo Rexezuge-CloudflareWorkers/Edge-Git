@@ -19,7 +19,7 @@ export function SettingsView({
   user: CurrentUser;
   setUser: (user: CurrentUser) => void;
   showNotice: (type: 'success' | 'error', text: string) => void;
-  language: string;
+  language: string | null;
   onLanguageChange: (lng: string) => void;
   languageDisabled?: boolean;
 }) {

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { LanguageSelector } from '../shared/LanguageSelector';
+import { LanguageSelector } from '@rexezuge/web';
+import { SUPPORTED_LANGUAGES } from '../../i18n';
 import { Card, CardHeader, CardTitle } from '../ui/Card';
 
 export function LanguageSettingsCard({
@@ -7,7 +8,7 @@ export function LanguageSettingsCard({
   onLanguageChange,
   disabled,
 }: {
-  language: string;
+  language: string | null;
   onLanguageChange: (lng: string) => void;
   disabled?: boolean;
 }) {
@@ -21,7 +22,14 @@ export function LanguageSettingsCard({
         <span id="user-language-label" className="block text-sm text-[var(--color-text-secondary)]">
           {t('settings.language', 'Language')}
         </span>
-        <LanguageSelector value={language} onChange={onLanguageChange} disabled={disabled} />
+        <LanguageSelector
+          value={language}
+          onChange={onLanguageChange}
+          supported={SUPPORTED_LANGUAGES}
+          label={t('settings.selectLanguage', 'Select Language')}
+          unknownLabel={t('settings.unknownLanguage', 'Unknown')}
+          disabled={disabled}
+        />
         <p className="text-xs text-[var(--color-text-muted)]">
           {t('settings.languageDescription', 'Choose Your Preferred Display Language.')}
         </p>

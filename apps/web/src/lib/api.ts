@@ -1,3 +1,5 @@
+import { ServiceError } from '@rexezuge/errors';
+
 class BackendError extends Error {
   readonly errorType: string | null;
   readonly status: number;
@@ -10,12 +12,19 @@ class BackendError extends Error {
   }
 }
 
+// Two failure shapes reach the views: this module's `BackendError` (the hand-written `apiGet` / `apiPost` helpers) and
+// the kit's `ServiceError` (the contract client and the `useCurrentUser` client), which carries the server's
+// `Exception.Type` verbatim in `type`. Both answer the same two questions.
 function getBackendErrorType(error: unknown): string | null {
-  return error instanceof BackendError ? error.errorType : null;
+  if (error instanceof BackendError) return error.errorType;
+  if (error instanceof ServiceError) return error.type || null;
+  return null;
 }
 
 function getBackendErrorStatus(error: unknown): number | null {
-  return error instanceof BackendError ? error.status : null;
+  if (error instanceof BackendError) return error.status;
+  if (error instanceof ServiceError) return error.status;
+  return null;
 }
 
 function extractErrorMessage(payloadText: string, status: number): { message: string; type: string | null } {

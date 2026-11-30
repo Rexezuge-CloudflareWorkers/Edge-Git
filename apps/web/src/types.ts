@@ -161,27 +161,9 @@ export type {
   SecretScanMode,
   RepoSecuritySettings,
 } from './transferTypes';
-import type { TokenRepoGrant, TokenScope } from './transferTypes';
 
-export interface TokenMetadata {
-  tokenId: string;
-  name: string;
-  expiresAt: number;
-  lastUsedAt: number | null;
-  createdAt: number;
-  scopes: TokenScope[];
-  tokenPrefix?: string | null;
-  repoGrants?: TokenRepoGrant[];
-}
-
-export interface CreatedToken {
-  tokenId: string;
-  token: string;
-  name: string;
-  expiresAt: number;
-  scopes: TokenScope[];
-  prefix?: string;
-}
+// Token shapes are the shared contract's (`@edge-git/contracts`), so the SPA and the worker cannot drift.
+export type { CreatedToken, TokenMetadata } from '@edge-git/contracts';
 
 export interface BranchProtectionRule {
   id: string;

@@ -1,3 +1,7 @@
+// TODO(sdk): kept local, not the kit's `Button` / `Card` / `Input`. The kit's `cn` runs its built-in group merge before the
+// registered `twMerge`, and that merge drops `border` when `border-[var(--color-border)]` follows it (and `focus-visible:ring-2`
+// before `focus-visible:ring-[var(--color-accent)]`), so the kit components render with no border and no focus ring.
+// Fix in the kit: skip the built-in merge once `configureClassMerge` registered one, or read `-[var(...)]` as a colour.
 import { cva, type VariantProps } from 'class-variance-authority';
 import { Loader2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
