@@ -108,16 +108,15 @@ export function parseCommand(data: Uint8Array): { command: string; args: string[
       break;
     }
 
-    if (packet.type === 'data') {
-      const line = PktLine.decodeText(packet.data).replace(/\r?\n$/, '');
+    if (packet.type !== 'data') continue;
+    const line = PktLine.decodeText(packet.data).replace(/\r?\n$/, '');
 
-      if (beforeDelim) {
-        if (line.startsWith('command=')) {
-          command = line.replace('command=', '');
-        }
-      } else {
-        args.push(line);
+    if (beforeDelim) {
+      if (line.startsWith('command=')) {
+        command = line.replace('command=', '');
       }
+    } else {
+      args.push(line);
     }
   }
 

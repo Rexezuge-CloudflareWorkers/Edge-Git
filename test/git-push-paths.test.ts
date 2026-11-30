@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { PktLine } from '@edge-git/git-protocol';
 import { TokenService } from '@edge-git/backend-services/auth';
@@ -59,9 +59,9 @@ function pushFakeDb(tokenHash: string, opts: PushFakeOptions = {}) {
   const tokenScopes = [{ scope: 'repo:read' }, { scope: 'repo:write' }];
   return {
     prepare(query: string) {
-      const q = query.replace(/\s+/g, ' ').trim();
+      const q = query.replaceAll(/\s+/g, ' ').trim();
       return {
-        bind(...params: unknown[]) {
+        bind() {
           return {
             async first<T>() {
               if (q.includes('FROM repositories WHERE')) return repo as unknown as T;
@@ -115,7 +115,7 @@ function contextsForRules(rules: Array<Record<string, unknown>>): Array<{ contex
 
 function pushEnv(db: D1Queryable, received: Array<{ protections: unknown }>) {
   const stub = {
-    setFullName: async () => undefined,
+    setFullName: async () => {},
     listRefs: async () => ({ refs: [], symbolicHead: null }),
     receivePack: async (_body: Uint8Array, protections: unknown) => {
       received.push({ protections });
@@ -130,7 +130,7 @@ function pushEnv(db: D1Queryable, received: Array<{ protections: unknown }>) {
   } as unknown as Env;
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 async function push(data: Uint8Array, env: unknown, headers: Record<string, string> = {}): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
@@ -222,7 +222,7 @@ describe('slice5: triggerRequiredChecks', () => {
   function checkFakeDb(rules: Array<Record<string, unknown>> = []) {
     return {
       prepare(query: string) {
-        const q = query.replace(/\s+/g, ' ').trim();
+        const q = query.replaceAll(/\s+/g, ' ').trim();
         return {
           bind(..._params: unknown[]) {
             return {

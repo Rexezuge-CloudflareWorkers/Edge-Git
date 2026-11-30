@@ -25,7 +25,6 @@ vi.mock('@edge-git/git-service', () => ({ setDofsDeviceSize: vi.fn() }));
 import { RepoLifecycle } from '@edge-git/background/RepoLifecycle';
 import { maybeCompactPacks } from '@edge-git/background/PackCompactor';
 
-
 describe('KV liveness', () => {
   it('keeps refs for 24h and adds a readmodel domain', () => {
     expect(KV_DOMAINS.refs.ttlSeconds).toBe(86_400);
@@ -46,7 +45,7 @@ describe('RepoLifecycle warm fast path', () => {
       { ensureFreshCache: vi.fn(), initRepo: vi.fn() } as never,
       AppConfiguration.fromEnv({}),
       () => 'a/b',
-      async () => undefined,
+      async () => {},
     );
     await lifecycle.ensureRepoInitialized();
     await lifecycle.ensureRepoInitialized();
@@ -113,8 +112,10 @@ describe('RepoReadCache', () => {
     await putCachedRefs(cache, 'Foo/Bar', { refs: [{ ref: 'HEAD', oid: 'a'.repeat(40) }], symbolicHead: 'refs/heads/main' });
     const load = vi.fn(async () => ({ ok: true }));
     const c = {
-      req: { raw: new Request('https://x/', { headers: { 'If-None-Match': etagForReadModel('a'.repeat(40), 'branches', argsKeyFor({})) } }) },
-      json: (data: unknown) => new Response(JSON.stringify(data)),
+      req: {
+        raw: new Request('https://x/', { headers: { 'If-None-Match': etagForReadModel('a'.repeat(40), 'branches', argsKeyFor({})) } }),
+      },
+      json: (data: unknown) => Response.json(data),
     } as never;
     const res = await serveReadModel(c, cache, 'foo/bar', 'branches', {}, load, {});
     expect(res.status).toBe(304);
@@ -124,18 +125,18 @@ describe('RepoReadCache', () => {
   it('caches DO results and invalidates them', async () => {
     const kv = makeFakeKv();
     const cache = createKvCache(kv);
-    const c = { req: { raw: new Request('https://x/') }, json: (data: unknown) => new Response(JSON.stringify(data)) } as never;
+    const c = { req: { raw: new Request('https://x/') }, json: (data: unknown) => Response.json(data) } as never;
     const first = await serveReadModel(c, cache, 'a/b', 'branches', {}, async () => ['main'], {
       fetchRefs: async () => ({ refs: [{ ref: 'HEAD', oid: 'b'.repeat(40) }], symbolicHead: null }),
     });
     expect(first.status).toBe(200);
     const load = vi.fn(async () => ['stale']);
-    const c2 = { req: { raw: new Request('https://x/') }, json: (data: unknown) => new Response(JSON.stringify(data)) } as never;
+    const c2 = { req: { raw: new Request('https://x/') }, json: (data: unknown) => Response.json(data) } as never;
     const second = await serveReadModel(c2, cache, 'a/b', 'branches', {}, load, {});
     expect(load).not.toHaveBeenCalled();
     expect(second.headers.get('ETag')).toBe(first.headers.get('ETag'));
     await invalidateRepoCaches(cache, 'a/b');
-    const c3 = { req: { raw: new Request('https://x/') }, json: (data: unknown) => new Response(JSON.stringify(data)) } as never;
+    const c3 = { req: { raw: new Request('https://x/') }, json: (data: unknown) => Response.json(data) } as never;
     await serveReadModel(c3, cache, 'a/b', 'branches', {}, load, {
       fetchRefs: async () => ({ refs: [{ ref: 'HEAD', oid: 'c'.repeat(40) }], symbolicHead: null }),
     });
@@ -220,7 +221,13 @@ describe('PackCompactor', () => {
 
   it('never throws when storage is unavailable', async () => {
     const out = await maybeCompactPacks({
-      isoGitFs: { promises: { readdir: async () => Promise.reject(new Error('ENOENT')) } } as never,
+      isoGitFs: {
+        promises: {
+          readdir: async () => {
+            throw new Error('ENOENT');
+          },
+        },
+      } as never,
       git: {} as never,
       maxObjects: 100,
       maxPackBytes: 1024,
@@ -236,7 +243,7 @@ describe('PackCompactor', () => {
       listRefs: async () => ({ refs: [{ ref: 'refs/heads/main', oid }], symbolicHead: 'refs/heads/main' }),
       collectObjectsForPack: async () => ({ oids: [oid], shallow: [] }),
       packObjects: async () => new Uint8Array([1, 2, 3]),
-      indexPack: vi.fn(async () => undefined),
+      indexPack: vi.fn(async () => {}),
       hasObject: async () => true,
       clearCache: vi.fn(),
     } as never;
@@ -254,7 +261,7 @@ describe('PackCompactor', () => {
       listRefs: async () => ({ refs: [{ ref: 'refs/heads/main', oid }], symbolicHead: 'refs/heads/main' }),
       collectObjectsForPack: async () => ({ oids: [oid], shallow: [] }),
       packObjects: async () => new Uint8Array([1, 2, 3]),
-      indexPack: vi.fn(async () => undefined),
+      indexPack: vi.fn(async () => {}),
       hasObject: async () => false,
       clearCache: vi.fn(),
     } as never;

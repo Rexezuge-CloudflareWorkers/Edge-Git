@@ -68,7 +68,7 @@ function registerMirrorRoutes(app: MirrorApp): void {
       if (!mirror) return jsonError(c, 'No mirror configured', 404);
       const waitUntil = waitUntilOf(c);
       if (waitUntil) {
-        waitUntil(runMirrorSync(c.env, repo.id).catch(() => undefined));
+        waitUntil(runMirrorSync(c.env, repo.id).catch(() => {}));
         const refreshed = await scope.get(Tokens.MirrorService).getForRepo(repo.id);
         return c.json({ mirror: refreshed ? await presentSingle(scope, refreshed) : refreshed, sync: 'started' }, 202);
       }

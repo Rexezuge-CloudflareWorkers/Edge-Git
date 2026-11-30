@@ -29,6 +29,7 @@
     "@edge-git/shared": "workspace:*",
     "@jitl/quickjs-wasmfile-release-asyncify": "^0.32.0",
     "@rexezuge/errors": "catalog:",
+    "@rexezuge/http": "catalog:",
     "@rexezuge/shared": "catalog:",
     "quickjs-emscripten": "0.32.0"
   },

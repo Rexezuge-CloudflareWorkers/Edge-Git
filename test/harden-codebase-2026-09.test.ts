@@ -7,10 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 // runtime (unparsable in the node unit pool).
 import { parseBlobFilter, shouldSkipBlob } from '../packages/git-service/src/PackFilter';
 import { RefService } from '../packages/git-service/src/RefService';
-import {
-  resolveSenderUsername,
-  toPublicDelivery,
-} from '../packages/backend-services/src/webhook/WebhookDeliveryMapping';
+import { resolveSenderUsername, toPublicDelivery } from '../packages/backend-services/src/webhook/WebhookDeliveryMapping';
 import {
   PROFILE_REPO_SCAN_CAP,
   filterVisibleRepos,
@@ -78,13 +75,23 @@ describe('harden: UserProfileVisibility helpers', () => {
     const rows = Array.from({ length: PROFILE_REPO_SCAN_CAP + 50 }, (_, i) => ({ id: `r${i}` }) as never);
     const visible = await filterVisibleRepos(rows, async () => 'read', 10);
     expect(visible).toHaveLength(10);
-    const hidden = await filterVisibleRepos([{ id: 'r1' } as never], async () => Promise.reject(new Error('D1 down')), 10);
+    const hidden = await filterVisibleRepos(
+      [{ id: 'r1' } as never],
+      async () => {
+        throw new Error('D1 down');
+      },
+      10,
+    );
     expect(hidden).toEqual([]);
   });
 
   it('hasVisibleRepo fails closed on role errors', async () => {
     expect(await hasVisibleRepo([], async () => 'read')).toBe(false);
-    expect(await hasVisibleRepo([{ id: 'r1' } as never], async () => Promise.reject(new Error('D1 down')))).toBe(false);
+    expect(
+      await hasVisibleRepo([{ id: 'r1' } as never], async () => {
+        throw new Error('D1 down');
+      }),
+    ).toBe(false);
     expect(await hasVisibleRepo([{ id: 'r1' } as never], async () => 'read')).toBe(true);
   });
 });
@@ -172,7 +179,7 @@ describe('harden: repo-scoped snippet search returns empty', () => {
       env: { DB: fakeDb },
       // No scope installed: a Hono context answers a missing key with
       // `undefined`, and the route falls back to a fresh scope.
-      get: (_key: string) => undefined,
+      get: (_key: string) => {},
       json: (body: unknown) => {
         seen.push(body);
         return Response.json(body);

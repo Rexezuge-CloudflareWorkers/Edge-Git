@@ -13,7 +13,7 @@ function createCollabFakeDb(): D1Queryable & { labels: Array<Record<string, unkn
     reviewers: [] as Array<Record<string, unknown>>,
   };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM labels WHERE repository_id = ? AND name = ?')) {
@@ -37,10 +37,7 @@ function createCollabFakeDb(): D1Queryable & { labels: Array<Record<string, unkn
         if (q.includes('FROM pull_reviewers WHERE pull_request_id = ?')) {
           return Promise.resolve({ results: state.reviewers.filter((r) => r.pull_request_id === params[0]) as T[] });
         }
-        if (q.includes('FROM labels l INNER JOIN')) {
-          return Promise.resolve({ results: [] as T[] });
-        }
-        if (q.includes('FROM issue_assignees') || q.includes('FROM pull_assignees')) {
+        if (q.includes('FROM labels l INNER JOIN') || q.includes('FROM issue_assignees') || q.includes('FROM pull_assignees')) {
           return Promise.resolve({ results: [] as T[] });
         }
         return Promise.resolve({ results: [] as T[] });
@@ -58,7 +55,7 @@ function createCollabFakeDb(): D1Queryable & { labels: Array<Record<string, unkn
         }
         if (q.startsWith('INSERT OR IGNORE INTO pull_reviewers')) {
           const [pull_request_id, user_email, created_at] = params as Array<string | number>;
-          if (!state.reviewers.some((r) => r.pull_request_id === pull_request_id && r.user_email === user_email)) {
+          if (state.reviewers.every((r) => !(r.pull_request_id === pull_request_id && r.user_email === user_email))) {
             state.reviewers.push({ pull_request_id, user_email, status: 'pending', created_at });
           }
           return Promise.resolve({ success: true });

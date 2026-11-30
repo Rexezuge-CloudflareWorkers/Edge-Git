@@ -26,8 +26,7 @@ function scanText(text: string): SecretFinding[] {
   for (const rule of SECRET_RULES) {
     // Fresh lastIndex per rule (global flag is never set, but be explicit).
     const matched = rule.pattern.test(text);
-    if (!matched) continue;
-    if (seen.has(rule.id)) continue;
+    if (!matched || seen.has(rule.id)) continue;
     seen.add(rule.id);
     findings.push({ ruleId: rule.id, hint: rule.hint });
     if (findings.length >= MAX_FINDINGS) break;

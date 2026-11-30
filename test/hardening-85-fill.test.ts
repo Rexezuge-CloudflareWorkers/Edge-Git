@@ -35,7 +35,7 @@ import { getScope, parseLimit, readJson, toSafeErrorMessage } from '../apps/api/
 
 describe('RouteSupport single source of truth', () => {
   it('getScope falls back to fresh scope outside middleware', () => {
-    const scope = RouteSupport.getScope({ get: () => undefined, env: { DB: {} } as never });
+    const scope = RouteSupport.getScope({ get: () => {}, env: { DB: {} } as never });
     expect(scope).toBeDefined();
     expect(RouteSupport.parseLimit('https://x/?limit=abc', 20, 100)).toBe(20);
     expect(RouteSupport.parseLimit('https://x/?limit=5', 20, 100)).toBe(5);
@@ -48,7 +48,13 @@ describe('RouteSupport single source of truth', () => {
     expect(ok.malformed).toBe(false);
     const bad = await RouteSupport.readJson({ req: { json: async () => [1, 2] } } as never);
     expect(bad.malformed).toBe(true);
-    const throws = await RouteSupport.readJson({ req: { json: async () => Promise.reject(new Error('bad')) } } as never);
+    const throws = await RouteSupport.readJson({
+      req: {
+        json: async () => {
+          throw new Error('bad');
+        },
+      },
+    } as never);
     expect(throws.malformed).toBe(true);
   });
 
@@ -82,7 +88,7 @@ describe('RouteSupport single source of truth', () => {
 
   it('PublicViewerResolver delegates to RouteSupport', async () => {
     expect(parseLimit('https://x/?limit=7')).toBe(7);
-    expect(getScope({ get: () => undefined, env: { DB: {} } as never })).toBeDefined();
+    expect(getScope({ get: () => {}, env: { DB: {} } as never })).toBeDefined();
     const r = await readJson<{ a?: number }>({ req: { raw: {}, json: async () => ({}) } } as never);
     expect(r.malformed).toBe(false);
   });
@@ -134,7 +140,7 @@ describe('Numbering race retries', () => {
         calls += 1;
         if (calls < 2) throw new Error('UNIQUE constraint failed');
       },
-      createColumn: async () => undefined,
+      createColumn: async () => {},
       getById: async () => ({
         id: 'p',
         repository_id: 'r',
@@ -158,7 +164,7 @@ describe('ImportService single-flight post-check', () => {
     let cancelled: string | null = null;
     const dao = {
       hasActiveForRepo: async () => false,
-      create: async () => undefined,
+      create: async () => {},
       countActiveForRepo: async () => 2,
       markCancelled: async (id: string) => {
         cancelled = id;
@@ -210,17 +216,17 @@ describe('PushHandler orphan pack cleanup', () => {
     let unlinked: string | null = null;
     const isoGitFs = {
       promises: {
-        writeFile: async () => undefined,
+        writeFile: async () => {},
         unlink: async (p: string) => {
           unlinked = p;
         },
       },
     };
     const git = {
-      indexPack: async () => undefined,
+      indexPack: async () => {},
       isAncestor: async () => false,
       applyRefUpdates: async () => [],
-      clearCache: () => undefined,
+      clearCache: () => {},
     };
     const h = new PushHandler({ isoGitFs: isoGitFs as never, git: git as never, getFullName: () => 'o/n' });
     const { buildReceivePackRequest } = await import('@edge-git/git-protocol');
@@ -238,7 +244,7 @@ describe('PushHandler orphan pack cleanup', () => {
 describe('FetchHandler masks internal errors', () => {
   it('masks non-PackLimit findCommonCommits failures', async () => {
     const git = {
-      ensureFreshCache: () => undefined,
+      ensureFreshCache: () => {},
       listRefs: async () => ({ refs: [], symbolicHead: null }),
       findCommonCommits: async () => {
         throw new Error('D1 internal path /repo/objects/xx');

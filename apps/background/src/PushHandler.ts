@@ -105,7 +105,7 @@ class PushHandler {
     } catch (error) {
       logger.error('(receive-pack) Failed to index packfile: ', error);
       if (wrotePack) {
-        await isoGitFs.promises.unlink(packFilePath).catch(() => undefined);
+        await isoGitFs.promises.unlink(packFilePath).catch(() => {});
       }
       return buildReportStatus(
         [
@@ -126,24 +126,27 @@ class PushHandler {
     const forceBlocked = new Map<string, string>();
     for (const cmd of commands) {
       const rule = byRef.get(cmd.ref);
-      if (!rule?.blockForcePush) continue;
-      if (!branchNameFromRef(cmd.ref)) continue;
-      if (isZeroOid(cmd.oldOid) || isZeroOid(cmd.newOid)) continue;
-      if (cmd.oldOid === cmd.newOid) continue;
+      if (
+        !rule?.blockForcePush ||
+        !branchNameFromRef(cmd.ref) ||
+        isZeroOid(cmd.oldOid) ||
+        isZeroOid(cmd.newOid) ||
+        cmd.oldOid === cmd.newOid
+      )
+        continue;
       let fastForward = false;
       try {
         fastForward = await git.isAncestor(cmd.oldOid, cmd.newOid);
       } catch (error) {
         logger.error('(receive-pack) Ancestry check failed transiently: ', error);
-        await isoGitFs.promises.unlink(packFilePath).catch(() => undefined);
-        await isoGitFs.promises.unlink(packFilePath.replace(/\.pack$/, '.idx')).catch(() => undefined);
+        await isoGitFs.promises.unlink(packFilePath).catch(() => {});
+        await isoGitFs.promises.unlink(packFilePath.replace(/\.pack$/, '.idx')).catch(() => {});
         git.clearCache();
         return buildReportStatus([{ ref: '*', ok: false, error: 'unpack failed: transient ancestry check, retry push' }], false);
       }
-      if (!fastForward) {
-        const branch = branchNameFromRef(cmd.ref) ?? cmd.ref;
-        forceBlocked.set(cmd.ref, `non-fast-forward push to protected branch "${branch}" is blocked`);
-      }
+      if (fastForward) continue;
+      const branch = branchNameFromRef(cmd.ref) ?? cmd.ref;
+      forceBlocked.set(cmd.ref, `non-fast-forward push to protected branch "${branch}" is blocked`);
     }
     if (forceBlocked.size > 0) {
       logger.error(`(receive-pack) Rejected ${getFullName() ?? 'unknown repo'}: protected branch update declined`);
@@ -152,8 +155,8 @@ class PushHandler {
       // cannot fill the 5GB DO device. Indexed objects remain reachable only
       // via their OIDs until GC; refs are untouched so atomicity holds. Clear
       // caches so later reads cannot observe the rejected objects.
-      await isoGitFs.promises.unlink(packFilePath).catch(() => undefined);
-      await isoGitFs.promises.unlink(packFilePath.replace(/\.pack$/, '.idx')).catch(() => undefined);
+      await isoGitFs.promises.unlink(packFilePath).catch(() => {});
+      await isoGitFs.promises.unlink(packFilePath.replace(/\.pack$/, '.idx')).catch(() => {});
       git.clearCache();
       const results = commands.map((cmd) => ({
         ref: cmd.ref,

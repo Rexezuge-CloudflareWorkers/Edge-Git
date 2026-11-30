@@ -18,7 +18,7 @@ function createTokenFakeDb() {
     { id: 'r1', owner: 'alice', name: 'repo', owner_email: 'alice@example.com', is_private: 0 },
   ];
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.startsWith('SELECT * FROM user_access_tokens WHERE token_hash = ?')) {
@@ -70,7 +70,7 @@ function createTokenFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO token_scopes')) {
           const [token_id, scope] = params as [string, string];
-          if (!tokenScopes.some((s) => s.token_id === token_id && s.scope === scope)) tokenScopes.push({ token_id, scope });
+          if (tokenScopes.every((s) => !(s.token_id === token_id && s.scope === scope))) tokenScopes.push({ token_id, scope });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE user_access_tokens SET last_used_at')) {
@@ -89,7 +89,7 @@ function createTokenFakeDb() {
 function createIssueFakeDb() {
   const issues: Array<Record<string, unknown>> = [];
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('COALESCE(MAX(number)')) {
@@ -162,11 +162,11 @@ describe('token hardening', () => {
   it('rejects zero/negative/non-integer/string expiry and trims/caps names', async () => {
     const { db } = createTokenFakeDb();
     const svc = new TokenService({ DB: db });
-    for (const bad of [0, -1, Number.NaN, 1.5, 'abc' as unknown as number]) {
+    for (const bad of [0, -1, NaN, 1.5, 'abc' as unknown as number]) {
       await expect(svc.createToken('a@example.com', 't', bad, ['repo:read'])).rejects.toThrow('expiresInDays must be a positive integer');
     }
     await expect(svc.createToken('a@example.com', 't', 9999, ['repo:read'])).rejects.toThrow('cannot exceed');
-    await expect(svc.createToken('a@example.com', '   ', undefined, ['repo:read'])).rejects.toThrow('name is required');
+    await expect(svc.createToken('a@example.com', ' '.repeat(3), undefined, ['repo:read'])).rejects.toThrow('name is required');
     await expect(svc.createToken('a@example.com', 'x'.repeat(101), undefined, ['repo:read'])).rejects.toThrow('at most 100');
     const created = await svc.createToken('a@example.com', '  spaced  ', undefined, ['repo:read']);
     expect(created.name).toBe('spaced');
@@ -190,7 +190,7 @@ describe('token hardening', () => {
 describe('issue validation hardening', () => {
   it('enforces title/body caps matching PR limits', async () => {
     const svc = new IssueService({ DB: createIssueFakeDb() });
-    await expect(svc.createIssue({ repositoryId: 'r', fullName: 'a/b', title: '   ', creatorEmail: 'a@x.com' })).rejects.toThrow(
+    await expect(svc.createIssue({ repositoryId: 'r', fullName: 'a/b', title: ' '.repeat(3), creatorEmail: 'a@x.com' })).rejects.toThrow(
       'title is required',
     );
     await expect(svc.createIssue({ repositoryId: 'r', fullName: 'a/b', title: 'x'.repeat(201), creatorEmail: 'a@x.com' })).rejects.toThrow(
@@ -291,7 +291,7 @@ describe('rate limit and security headers', () => {
         get: () => {
           throw new Error('no scope');
         },
-        json: (body: unknown, status: number, headers?: Record<string, string>) => new Response(JSON.stringify(body), { status, headers }),
+        json: (body: unknown, status: number, headers?: Record<string, string>) => Response.json(body, { status, headers }),
       }) as never;
     expect(guard).toBeTypeOf('function');
     await guard(makeCtx(), next as never);

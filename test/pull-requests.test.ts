@@ -23,7 +23,7 @@ function createPullFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
@@ -111,7 +111,7 @@ function createPullFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE pull_requests SET status = ?') && q.includes('merged_by')) {
-          const [status, merged_by, merged_at, commitOid, updated_at, id] = params as Array<string | number | null>;
+          const [, merged_by, merged_at, commitOid, updated_at, id] = params as Array<string | number | null>;
           const row = state.pulls.find((p) => p.id === id);
           if (row) {
             row.status = 'merged';
@@ -154,7 +154,7 @@ function createPullFakeDb() {
         }
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email });
+          if (state.users.every((u) => u.email !== email)) state.users.push({ email, created_at, id, current_email });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -242,7 +242,9 @@ describe('PullRequestService', () => {
     const svc = new PullRequestService({ DB: db });
     await svc.createPull({ repositoryId: 'r1', fullName: 'a/b', title: 'T', baseBranch: 'main', headBranch: 'x', creatorEmail: 'a@x.com' });
     await expect(svc.addReview({ repositoryId: 'r1', number: 1, authorEmail: 'r@x.com', state: 'nope' })).rejects.toThrow(/approved/);
-    await expect(svc.addComment({ repositoryId: 'r1', number: 1, authorEmail: 'a@x.com', body: '   ' })).rejects.toThrow(/required/);
+    await expect(svc.addComment({ repositoryId: 'r1', number: 1, authorEmail: 'a@x.com', body: ' '.repeat(3) })).rejects.toThrow(
+      /required/,
+    );
     const comment = await svc.addComment({ repositoryId: 'r1', number: 1, authorEmail: 'a@x.com', body: 'lgtm' });
     expect(comment.body).toBe('lgtm');
     expect(await svc.listComments('r1', 1)).toHaveLength(1);
@@ -282,7 +284,7 @@ describe('Pull request API routes', () => {
     };
   }
 
-  const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+  const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
   const json = { 'content-type': 'application/json' };
 
   async function call(env: unknown, path: string, init?: RequestInit): Promise<Response> {

@@ -124,11 +124,11 @@ function secretSuffix(secret: string): string {
 }
 
 /**
- * Best-effort SSRF guard for outbound hook URLs. Rejects non-http(s)
- * schemes, over-long URLs, and literal loopback/link-local/private/metadata
- * hostnames. DNS-resolved private IPs are NOT covered (no resolver in the
- * request path) — documented on the route.
- */
+Best-effort SSRF guard for outbound hook URLs. Rejects non-http(s)
+schemes, over-long URLs, and literal loopback/link-local/private/metadata
+hostnames. DNS-resolved private IPs are NOT covered (no resolver in the
+request path) — documented on the route.
+*/
 function validateWebhookUrl(raw: string): void {
   if (typeof raw !== 'string' || raw.trim().length === 0) throw new Error('url is required');
   const url = raw.trim();
@@ -147,8 +147,7 @@ function validateWebhookUrl(raw: string): void {
   if (isLocalhostName(host)) {
     throw new Error('url must not target localhost');
   }
-  if (isBlockedIpv6Host(host)) throw new Error('url must not target a private or reserved address');
-  if (isNumericOrEncodedHost(host)) throw new Error('url must not target a private or reserved address');
+  if (isBlockedIpv6Host(host) || isNumericOrEncodedHost(host)) throw new Error('url must not target a private or reserved address');
   if (isLoopbackHost(host)) throw new Error('url must not target a loopback address');
   const ipv4 = IPV4_HOST_PATTERN.exec(host);
   if (!ipv4) return;
@@ -167,11 +166,11 @@ function generateHookSecret(): string {
 }
 
 /**
- * Re-validate a webhook redirect target. Callers following redirects
- * manually must pass every hop through `validateWebhookUrl` (same guard as
- * the original URL); DNS-rebind between validation and connect is NOT
- * covered (no resolver in Workers) — documented on the route.
- */
+Re-validate a webhook redirect target. Callers following redirects
+manually must pass every hop through `validateWebhookUrl` (same guard as
+the original URL); DNS-rebind between validation and connect is NOT
+covered (no resolver in Workers) — documented on the route.
+*/
 function resolveWebhookRedirect(base: string, location: string): string {
   if (typeof location !== 'string' || location.trim().length === 0) {
     throw new Error('webhook returned an empty redirect');

@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { emptyUserEmailRegistry } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { encryptData } from './helpers/envelope';
@@ -229,9 +229,7 @@ function createFakeDb(seed?: Partial<FakeState>): FakeDb {
           return Promise.resolve({ results: rows as T[] });
         }
         if (q.includes('SELECT ref_name, oid FROM repo_import_refs WHERE import_id = ?')) {
-          const rows = state.repo_import_refs
-            .filter((r) => r.import_id === params[0])
-            .map((r) => ({ ref_name: r.ref_name, oid: r.oid }));
+          const rows = state.repo_import_refs.filter((r) => r.import_id === params[0]).map((r) => ({ ref_name: r.ref_name, oid: r.oid }));
           return Promise.resolve({ results: rows as T[] });
         }
         return Promise.resolve({ results: [] });
@@ -418,7 +416,7 @@ function createFakeDb(seed?: Partial<FakeState>): FakeDb {
         }
         if (q.startsWith('INSERT OR IGNORE INTO repo_import_refs')) {
           const [import_id, ref_name, oid] = params as [string, string, string | null];
-          if (!state.repo_import_refs.some((r) => r.import_id === import_id && r.ref_name === ref_name)) {
+          if (state.repo_import_refs.every((r) => !(r.import_id === import_id && r.ref_name === ref_name))) {
             state.repo_import_refs.push({ import_id, ref_name, oid });
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -871,7 +869,14 @@ describe('UserService upsert/bootstrap', () => {
 
 describe('UserService rename', () => {
   function seedAlice(db: FakeDb): void {
-    db.users.push({ id: 'u-alice', email: 'alice@example.com', current_email: 'alice@example.com', created_at: 1, username: 'alice', updated_at: 1 });
+    db.users.push({
+      id: 'u-alice',
+      email: 'alice@example.com',
+      current_email: 'alice@example.com',
+      created_at: 1,
+      username: 'alice',
+      updated_at: 1,
+    });
     db.namespaces.push({ username_ci: 'alice', kind: 'user', user_email: 'alice@example.com', org_id: null, created_at: 1 });
   }
 
@@ -921,7 +926,7 @@ describe('UserService rename', () => {
           getByEmail: async () => ALICE_ROW,
           getById: async () => ALICE_ROW,
           getByUsernameCi: async () => null,
-          setUsername: async () => undefined,
+          setUsername: async () => {},
         }) as never,
       namespaceDAO: async () =>
         ({
@@ -938,10 +943,10 @@ describe('UserService rename', () => {
       repositoryDAO: async () =>
         ({
           listByOwner: async () => [],
-          renameOwner: async () => undefined,
-          updateForkSourceFullName: async () => undefined,
+          renameOwner: async () => {},
+          updateForkSourceFullName: async () => {},
         }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await expect(svc.renameUsername('alice@example.com', 'alice2')).resolves.toEqual({
       email: 'alice@example.com',
@@ -966,7 +971,7 @@ userEmailDAO: async () => emptyUserEmailRegistry() as never,
       namespaceDAO: async () =>
         ({
           isTaken: async () => false,
-          claim: async () => undefined,
+          claim: async () => {},
           get: async () => null,
           release: async (ci: string) => {
             released = ci;
@@ -976,10 +981,10 @@ userEmailDAO: async () => emptyUserEmailRegistry() as never,
       repositoryDAO: async () =>
         ({
           listByOwner: async () => [],
-          renameOwner: async () => undefined,
-          updateForkSourceFullName: async () => undefined,
+          renameOwner: async () => {},
+          updateForkSourceFullName: async () => {},
         }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await expect(svc.renameUsername('alice@example.com', 'alice2')).rejects.toThrow('D1 busy');
     expect(released).toBe('alice2');

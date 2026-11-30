@@ -1,23 +1,7 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  BadRequestError,
-  DatabaseError,
-  ForbiddenError,
-  InternalServerError,
-  NotFoundError,
-  UnauthorizedError,
-} from '@rexezuge/errors';
-import {
-  buildBody,
-  deserializeError,
-  deserializeErrorBody,
-  failClosed,
-  parseErrorPayload,
-  toHttpExceptionInit,
-  toHttpExceptionPayload,
-  toServiceStatus,
-} from '@edge-git/backend-services/errors';
+import { BadRequestError, DatabaseError, ForbiddenError, NotFoundError, UnauthorizedError } from '@rexezuge/errors';
+import { buildBody, failClosed, toServiceStatus } from '@edge-git/backend-services/errors';
 import { isD1DailyLimitError } from '@rexezuge/d1';
 import { mapError } from '@rexezuge/http';
 import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
@@ -49,7 +33,7 @@ describe('hardening: AWS Exception envelope', () => {
     expect(toErrorType(500)).toBe('InternalServerError');
     expect(toErrorType(418)).toBe('InternalServerError');
     expect(toErrorBody(404, 'gone')).toEqual({ Exception: { Type: 'NotFound', Message: 'gone' } });
-    const c = { json: (body: unknown, status?: number) => Response.json(body, { status: status ?? 200 }) } as never;
+    const c = { json: (body: unknown, status = 200) => Response.json(body, { status }) } as never;
     expect(await jsonError(c, 'missing', 404).json()).toEqual({ Exception: { Type: 'NotFound', Message: 'missing' } });
     expect(await jsonError(c, 'Custom', 'boom', 400).json()).toEqual({ Exception: { Type: 'Custom', Message: 'boom' } });
   });
@@ -92,32 +76,6 @@ describe('hardening: AWS Exception envelope', () => {
         throw new UnauthorizedError('no');
       }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
-  });
-
-  it('translates ServiceError to HTTP payloads and back', async () => {
-    const { status, body } = toHttpExceptionPayload(new UnauthorizedError('denied'));
-    expect(status).toBe(401);
-    expect(body).toEqual({ Exception: { Type: 'Unauthorized', Message: 'denied' } });
-    const init = toHttpExceptionInit(new BadRequestError('bad'));
-    expect(init.status).toBe(400);
-    expect(JSON.parse(init.message)).toEqual({ Exception: { Type: 'BadRequest', Message: 'bad' } });
-    await expect(deserializeError(Response.json({ Exception: { Type: 'Forbidden', Message: 'x' } }))).resolves.toBeInstanceOf(
-      ForbiddenError,
-    );
-    await expect(deserializeError(Response.json({ Exception: { Type: 'Nope', Message: 'x' } }))).resolves.toBeInstanceOf(
-      InternalServerError,
-    );
-    await expect(deserializeError(new Response('oops', { status: 502, statusText: 'Bad Gateway' }))).resolves.toBeInstanceOf(
-      InternalServerError,
-    );
-    expect(deserializeErrorBody({ Exception: { Type: 'DatabaseError', Message: 'db' } }, 'f')).toBeInstanceOf(DatabaseError);
-    // Lenient web-compat parsing: envelope, legacy, plain text.
-    expect(parseErrorPayload({ Exception: { Type: 'NotFound', Message: 'gone' } }, 404)).toBeInstanceOf(NotFoundError);
-    expect(parseErrorPayload({ error: 'Forbidden', message: 'stop' }, 403).message).toBe('stop');
-    expect(parseErrorPayload(JSON.stringify({ Exception: { Type: 'Unauthorized', Message: 'u' } }), 401)).toBeInstanceOf(UnauthorizedError);
-    expect(parseErrorPayload('plain boom', 500).message).toBe('plain boom');
-    expect(parseErrorPayload('', 500).status).toBe(500);
-    expect(parseErrorPayload(null, 404).status).toBe(500);
   });
 
   it('serializes route errors as Exception envelope with masked 500s', async () => {
@@ -200,7 +158,7 @@ describe('hardening: fs error normalization and paths', () => {
     expect(normalizePath('')).toBe('/');
     expect(normalizePath(' my file ')).toBe('/ my file ');
     expect(normalizePath('a/./b/../c')).toBe('/a/c');
-    expect(normalizePath('a\\b?x=1#frag')).toBe('/a/b');
+    expect(normalizePath(String.raw`a\b?x=1#frag`)).toBe('/a/b');
   });
 });
 
@@ -255,7 +213,7 @@ describe('hardening: team grants batch without N+1 or team_id dependence', () =>
             { team_id: 't2', repo_id: 'r1', role: 'admin' },
           ],
         }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
   }
 

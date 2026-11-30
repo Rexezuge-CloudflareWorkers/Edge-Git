@@ -9,8 +9,8 @@ interface CodeownerRule {
 }
 
 /**
- * Minimal blob view returned by DO `getBlob` (avoids inline casts).
- */
+Minimal blob view returned by DO `getBlob` (avoids inline casts).
+*/
 interface BlobLike {
   contentBase64?: string;
   isBinary?: boolean;
@@ -36,8 +36,8 @@ function decodeBlobContent(blob: BlobLike | null): string | null {
 }
 
 /**
- * Structural stub view for CODEOWNERS reads (unit-test fakes included).
- */
+Structural stub view for CODEOWNERS reads (unit-test fakes included).
+*/
 interface CodeownerRepoStub {
   getBlob(args: { ref: string; filepath: string }): Promise<unknown>;
   getTree?(args: { ref: string; path?: string; withLastCommit: boolean }): Promise<unknown>;
@@ -129,10 +129,10 @@ async function suggestCodeownerHandles(
 }
 
 /**
- * Pure email accumulator (Specification): lowercase, exclude-self, dedupe,
- * and cap-aware. Shared by team expansion and raw-email passthrough so both
- * paths enforce the same invite rules.
- */
+Pure email accumulator (Specification): lowercase, exclude-self, dedupe,
+and cap-aware. Shared by team expansion and raw-email passthrough so both
+paths enforce the same invite rules.
+*/
 function appendUniqueEmails(into: string[], candidates: readonly string[], excludeLower: string, cap: number): string[] {
   for (const candidate of candidates) {
     if (into.length >= cap) break;

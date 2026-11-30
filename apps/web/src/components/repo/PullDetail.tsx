@@ -192,7 +192,7 @@ export function PullDetail({
                     .then(() =>
                       getPull(owner, repo, number, { isAuthed: true })
                         .then(setPull)
-                        .catch(() => undefined),
+                        .catch(() => {}),
                     )
                     .catch((error) =>
                       showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToUpdateDraft', 'Failed To Update Draft.')),

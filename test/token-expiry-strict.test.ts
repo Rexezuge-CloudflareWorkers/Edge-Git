@@ -5,7 +5,7 @@ import type { D1Queryable } from '@edge-git/backend-data/utils';
 function fakeDb() {
   const tokens: Array<Record<string, unknown>> = [];
   const statement = (query: string, params: unknown[]) => {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first: () => Promise.resolve(null),
       all: () => Promise.resolve({ results: tokens as never[] }),
@@ -40,7 +40,7 @@ describe('TokenService expiresInDays strictness', () => {
     const svc = new TokenService({ DB: fakeDb(), MAX_TOKEN_EXPIRY_DAYS: '90' });
     await expect(svc.createToken('a@example.com', 't', 0)).rejects.toThrow();
     await expect(svc.createToken('a@example.com', 't', 91)).rejects.toThrow();
-    await expect(svc.createToken('a@example.com', 't', Number.NaN)).rejects.toThrow();
+    await expect(svc.createToken('a@example.com', 't', NaN)).rejects.toThrow();
   });
 
   it('enforces MAX_TOKENS_PER_USER', async () => {

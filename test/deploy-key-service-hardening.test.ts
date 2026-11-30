@@ -4,7 +4,7 @@ import { DeployKeyService } from '@edge-git/backend-services/deploykey';
 function fakeDao(opts: { count?: number; rows?: Array<Record<string, unknown>> } = {}) {
   return {
     countByRepo: async () => opts.count ?? 0,
-    create: async () => undefined,
+    create: async () => {},
     listByRepo: async () => opts.rows ?? [],
   } as never;
 }

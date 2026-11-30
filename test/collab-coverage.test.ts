@@ -55,8 +55,8 @@ function createFullFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
-    const P = (i: number): string => String(params[i] ?? '');
+    const q = query.replaceAll(/\s+/g, ' ').trim();
+    const P = (i: number): string => String((params[i] as string | number | null | undefined) ?? '');
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
@@ -76,7 +76,7 @@ function createFullFakeDb() {
           return Promise.resolve((row ?? null) as T | null);
         }
         if (q.includes('FROM users WHERE lower(username)')) {
-          const row = state.users.find((u) => String(u.username ?? '').toLowerCase() === P(0).toLowerCase());
+          const row = state.users.find((u) => ((u.username as string | null | undefined) ?? '').toLowerCase() === P(0).toLowerCase());
           return Promise.resolve((row ?? null) as T | null);
         }
         if (q.includes('FROM namespaces WHERE username_ci = ?')) {
@@ -163,18 +163,18 @@ function createFullFakeDb() {
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email, username: null });
+          if (state.users.every((u) => u.email !== email)) state.users.push({ email, created_at, id, current_email, username: null });
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('UPDATE users SET username')) {
-          const row = state.users.find((u) => u.email === params[params.length - 1]);
+          const row = state.users.find((u) => u.email === params.at(-1));
           if (row && (row.username === null || row.username === undefined || q.includes('username = ?,')))
             row.username = params[0] as string;
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
           const [username_ci, kind, user_email] = params as Array<string | number | null>;
-          if (!state.namespaces.some((n) => n.username_ci === username_ci)) state.namespaces.push({ username_ci, kind, user_email });
+          if (state.namespaces.every((n) => n.username_ci !== username_ci)) state.namespaces.push({ username_ci, kind, user_email });
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT INTO issues')) {
@@ -185,7 +185,7 @@ function createFullFakeDb() {
           state.issues.push({
             id,
             repository_id,
-            full_name: repo ? `${repo.owner}/${repo.name}` : null,
+            full_name: repo ? `${repo.owner as string}/${repo.name as string}` : null,
             number,
             title,
             body,
@@ -233,7 +233,7 @@ function createFullFakeDb() {
           state.pulls.push({
             id,
             repository_id,
-            full_name: repo ? `${repo.owner}/${repo.name}` : null,
+            full_name: repo ? `${repo.owner as string}/${repo.name as string}` : null,
             number,
             title,
             body,
@@ -254,7 +254,7 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('UPDATE pull_requests SET status = ?') && q.includes('merged_by')) {
-          const row = state.pulls.find((p) => p.id === params[params.length - 1]);
+          const row = state.pulls.find((p) => p.id === params.at(-1));
           if (row) {
             row.status = 'merged';
             row.merged_by = params[1];
@@ -268,7 +268,7 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('UPDATE pull_requests SET base_oid')) {
-          const row = state.pulls.find((p) => p.id === params[params.length - 1]);
+          const row = state.pulls.find((p) => p.id === params.at(-1));
           if (row) {
             if (params[0]) row.base_oid = params[0];
             if (params[1]) row.head_oid = params[1];
@@ -323,7 +323,7 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('DELETE FROM milestones WHERE id = ?')) {
-          state.milestones = state.milestones.filter((m) => !(m.id === params[0]));
+          state.milestones = state.milestones.filter((m) => m.id !== params[0]);
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('DELETE FROM milestones WHERE repository_id = ?')) {
@@ -335,7 +335,7 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT OR IGNORE INTO issue_labels')) {
-          if (!state.issueLabels.some((il) => il.issue_id === params[0] && il.label_id === params[1]))
+          if (state.issueLabels.every((il) => !(il.issue_id === params[0] && il.label_id === params[1])))
             state.issueLabels.push({ issue_id: params[0] as string, label_id: params[1] as string });
           return Promise.resolve({ success: true });
         }
@@ -344,7 +344,7 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT OR IGNORE INTO issue_assignees')) {
-          if (!state.issueAssignees.some((a) => a.issue_id === params[0] && a.user_email === params[1]))
+          if (state.issueAssignees.every((a) => !(a.issue_id === params[0] && a.user_email === params[1])))
             state.issueAssignees.push({ issue_id: params[0] as string, user_email: params[1] as string });
           return Promise.resolve({ success: true });
         }
@@ -353,7 +353,7 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT OR IGNORE INTO pull_labels')) {
-          if (!state.pullLabels.some((pl) => pl.pull_request_id === params[0] && pl.label_id === params[1]))
+          if (state.pullLabels.every((pl) => !(pl.pull_request_id === params[0] && pl.label_id === params[1])))
             state.pullLabels.push({ pull_request_id: params[0] as string, label_id: params[1] as string });
           return Promise.resolve({ success: true });
         }
@@ -362,13 +362,13 @@ function createFullFakeDb() {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT OR IGNORE INTO pull_assignees')) {
-          if (!state.pullAssignees.some((a) => a.pull_request_id === params[0] && a.user_email === params[1]))
+          if (state.pullAssignees.every((a) => !(a.pull_request_id === params[0] && a.user_email === params[1])))
             state.pullAssignees.push({ pull_request_id: params[0] as string, user_email: params[1] as string });
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('INSERT OR IGNORE INTO pull_reviewers')) {
           const [pull_request_id, user_email, created_at] = params as Array<string | number>;
-          if (!state.reviewers.some((r) => r.pull_request_id === pull_request_id && r.user_email === user_email))
+          if (state.reviewers.every((r) => !(r.pull_request_id === pull_request_id && r.user_email === user_email)))
             state.reviewers.push({ pull_request_id, user_email, status: 'pending', created_at });
           return Promise.resolve({ success: true });
         }
@@ -562,7 +562,7 @@ describe('PullRequest draft and milestone DAO', () => {
 
 describe('Collab API routes', () => {
   const json = { 'content-type': 'application/json' };
-  const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+  const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
   function createStub(overrides: Record<string, (...args: never[]) => Promise<unknown>> = {}) {
     const calls: Array<{ method: string; args: unknown }> = [];

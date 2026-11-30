@@ -1,43 +1,43 @@
 /**
- * Represents a flush packet, indicating the end of a message.
- */
+Represents a flush packet, indicating the end of a message.
+*/
 export type FlushPkt = { type: 'flush' };
 
 /**
- * Represents a delimiter packet, separating sections of a message.
- */
+Represents a delimiter packet, separating sections of a message.
+*/
 export type DelimiterPkt = { type: 'delim' };
 
 /**
- * Represents a response end packet, indicating the end of a response for stateless connections.
- */
+Represents a response end packet, indicating the end of a response for stateless connections.
+*/
 export type ResponseEndPkt = { type: 'response-end' };
 
 /**
- * Represents a data packet containing a Uint8Array payload.
- */
+Represents a data packet containing a Uint8Array payload.
+*/
 export type DataPkt = { type: 'data'; data: Uint8Array };
 
 /**
- * Represents an error packet with a message.
- */
+Represents an error packet with a message.
+*/
 export type ErrorPkt = { type: 'error'; message: string };
 
 /**
- * Represents a union of all possible packet types.
- */
+Represents a union of all possible packet types.
+*/
 export type Packet = FlushPkt | DelimiterPkt | ResponseEndPkt | DataPkt | ErrorPkt;
 
 /**
- * Git pkt-line parser for Git wire protocol version 2.
- * Implements encoding and decoding of pkt-line format used in Git smart HTTP protocol.
- *
- * Format: 4-byte hexadecimal length prefix + payload
- * Special packets: 0000 (flush), 0001 (delim), 0002 (response-end)
- *
- * @see https://git-scm.com/docs/protocol-v2
- * @see https://git-scm.com/docs/gitprotocol-pack
- */
+Git pkt-line parser for Git wire protocol version 2.
+Implements encoding and decoding of pkt-line format used in Git smart HTTP protocol.
+
+Format: 4-byte hexadecimal length prefix + payload
+Special packets: 0000 (flush), 0001 (delim), 0002 (response-end)
+
+@see https://git-scm.com/docs/protocol-v2
+@see https://git-scm.com/docs/gitprotocol-pack
+*/
 export class PktLine {
   /**
   Flush packet - indicates end of message
@@ -82,13 +82,13 @@ export class PktLine {
   static readonly MAX_SIDEBAND_PAYLOAD = 65_515;
 
   /**
-   * Encode data into a pkt-line format.
-   * Accepts both Uint8Array and string (auto-converted to UTF-8).
-   *
-   * @param data - The data to encode
-   * @returns Encoded pkt-line as Uint8Array
-   * @throws Error if payload exceeds maximum size
-   */
+  Encode data into a pkt-line format.
+  Accepts both Uint8Array and string (auto-converted to UTF-8).
+  
+  @param data - The data to encode
+  @returns Encoded pkt-line as Uint8Array
+  @throws Error if payload exceeds maximum size
+  */
   static encode(data: Uint8Array | string): Uint8Array {
     const payload = typeof data === 'string' ? this.encodeText(data) : data;
 
@@ -106,44 +106,44 @@ export class PktLine {
   }
 
   /**
-   * Encode a flush packet (0000).
-   * Indicates end of message.
-   *
-   * @returns Flush packet as Uint8Array
-   */
+  Encode a flush packet (0000).
+  Indicates end of message.
+  
+  @returns Flush packet as Uint8Array
+  */
   static encodeFlush(): Uint8Array {
     return this.encodeText(this.FLUSH);
   }
 
   /**
-   * Encode a delimiter packet (0001).
-   * Separates sections of a message.
-   *
-   * @returns Delimiter packet as Uint8Array
-   */
+  Encode a delimiter packet (0001).
+  Separates sections of a message.
+  
+  @returns Delimiter packet as Uint8Array
+  */
   static encodeDelim(): Uint8Array {
     return this.encodeText(this.DELIM);
   }
 
   /**
-   * Encode a response-end packet (0002).
-   * Indicates end of response for stateless connections.
-   *
-   * @returns Response-end packet as Uint8Array
-   */
+  Encode a response-end packet (0002).
+  Indicates end of response for stateless connections.
+  
+  @returns Response-end packet as Uint8Array
+  */
   static encodeResponseEnd(): Uint8Array {
     return this.encodeText(this.RESPONSE_END);
   }
 
   /**
-   * Encode data for side-band-64k multiplexing.
-   * Used in git-upload-pack to multiplex packfile data, progress, and error messages.
-   *
-   * @param channel - 1=packfile, 2=progress, 3=error
-   * @param data - Payload data (max 65515 bytes)
-   * @returns Pkt-line encoded side-band packet
-   * @throws Error if payload exceeds maximum size
-   */
+  Encode data for side-band-64k multiplexing.
+  Used in git-upload-pack to multiplex packfile data, progress, and error messages.
+  
+  @param channel - 1=packfile, 2=progress, 3=error
+  @param data - Payload data (max 65515 bytes)
+  @returns Pkt-line encoded side-band packet
+  @throws Error if payload exceeds maximum size
+  */
   static encodeSideband(channel: 1 | 2 | 3, data: Uint8Array): Uint8Array {
     if (data.length > this.MAX_SIDEBAND_PAYLOAD) {
       throw new Error(`Sideband payload exceeds ${this.MAX_SIDEBAND_PAYLOAD} bytes`);
@@ -157,33 +157,33 @@ export class PktLine {
   }
 
   /**
-   * Helper to encode progress message for side-band channel 2.
-   *
-   * @param message - Progress message to send
-   * @returns Encoded side-band progress packet
-   */
+  Helper to encode progress message for side-band channel 2.
+  
+  @param message - Progress message to send
+  @returns Encoded side-band progress packet
+  */
   static encodeProgress(message: string): Uint8Array {
     return this.encodeSideband(this.SIDEBAND_CHANNEL_PROGRESS, this.encodeText(message));
   }
 
   /**
-   * Helper to encode error message for side-band channel 3.
-   *
-   * @param message - Error message to send
-   * @returns Encoded side-band error packet
-   */
+  Helper to encode error message for side-band channel 3.
+  
+  @param message - Error message to send
+  @returns Encoded side-band error packet
+  */
   static encodeSidebandError(message: string): Uint8Array {
     return this.encodeSideband(this.SIDEBAND_CHANNEL_ERROR, this.encodeText(message));
   }
 
   /**
-   * Decode a pkt-line from buffer.
-   * Automatically detects special packets (flush, delim, response-end) and error packets.
-   *
-   * @param buffer - The buffer containing pkt-line data
-   * @returns Decoded packet
-   * @throws Error if buffer is too short or contains invalid length
-   */
+  Decode a pkt-line from buffer.
+  Automatically detects special packets (flush, delim, response-end) and error packets.
+  
+  @param buffer - The buffer containing pkt-line data
+  @returns Decoded packet
+  @throws Error if buffer is too short or contains invalid length
+  */
   static decode(buffer: Uint8Array): Packet {
     if (buffer.length < 4) {
       throw new Error(`Buffer too short: ${buffer.length} bytes (need at least 4)`);
@@ -226,34 +226,34 @@ export class PktLine {
   }
 
   /**
-   * Encode text data into a pkt-line format.
-   * Convenience method for string payloads.
-   *
-   * @param text - The text to encode
-   * @returns Encoded pkt-line as Uint8Array
-   */
+  Encode text data into a pkt-line format.
+  Convenience method for string payloads.
+  
+  @param text - The text to encode
+  @returns Encoded pkt-line as Uint8Array
+  */
   static encodeText(text: string): Uint8Array {
     return new TextEncoder().encode(text);
   }
 
   /**
-   * Decode pkt-line payload as text.
-   * Convenience method for string payloads.
-   *
-   * @param data - The data to decode
-   * @returns Decoded text
-   */
+  Decode pkt-line payload as text.
+  Convenience method for string payloads.
+  
+  @param data - The data to decode
+  @returns Decoded text
+  */
   static decodeText(data: Uint8Array): string {
     return new TextDecoder().decode(data);
   }
 
   /**
-   * Merge multiple pkt-line packets into a single buffer.
-   * Useful for building complete protocol responses.
-   *
-   * @param lines - Array of pkt-line packets to merge
-   * @returns Merged buffer containing all packets
-   */
+  Merge multiple pkt-line packets into a single buffer.
+  Useful for building complete protocol responses.
+  
+  @param lines - Array of pkt-line packets to merge
+  @returns Merged buffer containing all packets
+  */
   static mergeLines(lines: Uint8Array[]): Uint8Array {
     const totalLength = lines.reduce((sum, line) => sum + line.byteLength, 0);
     const merged = new Uint8Array(totalLength);
@@ -266,12 +266,12 @@ export class PktLine {
   }
 
   /**
-   * Parse 4-byte hexadecimal length header.
-   *
-   * @param header - 4-byte length header
-   * @returns Parsed length value
-   * @throws Error if header is invalid
-   */
+  Parse 4-byte hexadecimal length header.
+  
+  @param header - 4-byte length header
+  @returns Parsed length value
+  @throws Error if header is invalid
+  */
   private static parsePktLength(header: Uint8Array): number {
     if (header.length !== 4) {
       throw new Error(`Invalid length header: expected 4 bytes, got ${header.length}`);
@@ -299,12 +299,12 @@ export class PktLine {
   }
 
   /**
-   * Format length as 4-digit hexadecimal string.
-   *
-   * @param length - Length value to format
-   * @returns 4-digit hexadecimal string
-   * @throws Error if length is invalid
-   */
+  Format length as 4-digit hexadecimal string.
+  
+  @param length - Length value to format
+  @returns 4-digit hexadecimal string
+  @throws Error if length is invalid
+  */
   private static formatPktLength(length: number): string {
     if (length < 0 || length > this.MAX_PKT_SIZE) {
       throw new Error(`Invalid length: ${length} (must be 0-${this.MAX_PKT_SIZE})`);

@@ -206,7 +206,7 @@ function registerUserPullThreadRoutes(app: PullApp): void {
         await scope
           .get(Tokens.CollaborationService)
           .syncReviewerStatus(review.pull_request_id, review.author_email, 'pending')
-          .catch(() => undefined);
+          .catch(() => {});
       } catch {
         // best-effort reviewer status reset
       }

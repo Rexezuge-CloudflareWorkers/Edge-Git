@@ -57,8 +57,7 @@ export function SnippetsView({
         const list = signedIn && tab === 'mine' ? await listMySnippets() : await listPublicSnippets();
         if (!cancelled) setSnippets(list);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadSnippets', 'Failed To Load Snippets.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadSnippets', 'Failed To Load Snippets.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

@@ -17,7 +17,10 @@ class TeamRepoGrantDAO extends BaseDAO {
   }
 
   public async upsert(teamId: string, repoId: string, role: RepoRole, grantedBy: string | null, now: number): Promise<void> {
-    await this.run('INSERT INTO team_repo_grants (team_id, repo_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(team_id, repo_id) DO UPDATE SET role = excluded.role', [teamId, repoId, role, grantedBy, now]);
+    await this.run(
+      'INSERT INTO team_repo_grants (team_id, repo_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(team_id, repo_id) DO UPDATE SET role = excluded.role',
+      [teamId, repoId, role, grantedBy, now],
+    );
   }
 
   public async get(teamId: string, repoId: string): Promise<TeamRepoGrantRow | null> {

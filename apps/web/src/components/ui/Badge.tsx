@@ -3,15 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '@rexezuge/web';
 
 // The status pill is the kit's (`@rexezuge/web`); what stays here is this repo's domain wrappers around it.
-export { Badge };
+
 export type { BadgeVariant } from '@rexezuge/web';
 
 export function VisibilityBadge({ isPrivate }: { isPrivate: boolean }) {
   const { t } = useTranslation();
   return (
-    <Badge variant={isPrivate ? 'warning' : 'success'}>
-      {isPrivate ? t('repos.private', 'Private') : t('repos.public', 'Public')}
-    </Badge>
+    <Badge variant={isPrivate ? 'warning' : 'success'}>{isPrivate ? t('repos.private', 'Private') : t('repos.public', 'Public')}</Badge>
   );
 }
 
@@ -33,3 +31,5 @@ export function PullStatusBadge({ status }: { status: string }) {
     </Badge>
   );
 }
+
+export { Badge } from '@rexezuge/web';

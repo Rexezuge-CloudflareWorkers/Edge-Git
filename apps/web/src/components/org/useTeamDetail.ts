@@ -26,14 +26,14 @@ interface LoadedDetail {
 }
 
 /**
- * Selected-team slice: members/grants plus every member/grant mutation.
- *
- * Derived-state design (no `setState` inside effects): the loaded detail
- * records which selection it belongs to, so a selection change
- * immediately derives empty members/grants + `detailLoading` until the
- * fetch for the new selection lands. Team deletion/empty lists clear via
- * `selected` becoming null — the list hook never reaches across the split.
- */
+Selected-team slice: members/grants plus every member/grant mutation.
+
+Derived-state design (no `setState` inside effects): the loaded detail
+records which selection it belongs to, so a selection change
+immediately derives empty members/grants + `detailLoading` until the
+fetch for the new selection lands. Team deletion/empty lists clear via
+`selected` becoming null — the list hook never reaches across the split.
+*/
 export function useTeamDetail({ org, selected, showNotice }: UseTeamDetailOptions) {
   const { t } = useTranslation();
   const [detail, setDetail] = useState<LoadedDetail | null>(null);
@@ -55,8 +55,7 @@ export function useTeamDetail({ org, selected, showNotice }: UseTeamDetailOption
         const [m, g] = await Promise.all([listTeamMembers(org, selected), listTeamRepos(org, selected)]);
         if (!cancelled) setDetail({ selected, members: m, grants: g });
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'teams.failedToLoadDetail', 'Failed To Load Team Details.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'teams.failedToLoadDetail', 'Failed To Load Team Details.'));
       }
     };
     void run();

@@ -1,17 +1,21 @@
 import type { KvNamespaceLike } from '@edge-git/backend-runtime/kv';
 
 /**
- * An in-memory stand-in for the single `CACHE` KV binding.
- *
- * Faithful to the platform in the two places the kit's cache depends on:
- * `get` defaults to **text** (the kit states the type it wants rather than
- * relying on the default, and a double that always answered bytes would hide
- * that), and `put` accepts raw bytes as well as text.
- */
+An in-memory stand-in for the single `CACHE` KV binding.
+
+Faithful to the platform in the two places the kit's cache depends on:
+`get` defaults to **text** (the kit states the type it wants rather than
+relying on the default, and a double that always answered bytes would hide
+that), and `put` accepts raw bytes as well as text.
+*/
 export interface FakeKvNamespace extends KvNamespaceLike {
-  /** Every entry, keyed as the platform keys it. */
+  /**
+  Every entry, keyed as the platform keys it.
+  */
   store: Map<string, string | ArrayBuffer>;
-  /** Every write, in order, with the TTL it was given. */
+  /**
+  Every write, in order, with the TTL it was given.
+  */
   seen: Array<{ key: string; ttl?: number; bytes: number }>;
 }
 
@@ -49,7 +53,11 @@ function makeFakeKv(initial: Record<string, string> = {}): FakeKvNamespace {
     delete(key: string): Promise<boolean> {
       return Promise.resolve(store.delete(key));
     },
-    list(options: { prefix: string; limit?: number; cursor?: string }): Promise<{ keys: Array<{ name: string }>; list_complete: boolean; cursor?: string }> {
+    list(options: {
+      prefix: string;
+      limit?: number;
+      cursor?: string;
+    }): Promise<{ keys: Array<{ name: string }>; list_complete: boolean; cursor?: string }> {
       const names = [...store.keys()].filter((name) => name.startsWith(options.prefix)).sort();
       const start = options.cursor ? Number(options.cursor) : 0;
       const limit = options.limit ?? 1000;

@@ -28,7 +28,20 @@ class TeamDAO extends BaseDAO {
     createdBy: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO teams (id, org_id, slug, slug_ci, name, description, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.orgId, input.slug, input.slug.toLowerCase(), input.name, input.description ?? null, input.createdBy, input.now, input.now]);
+    await this.run(
+      'INSERT INTO teams (id, org_id, slug, slug_ci, name, description, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.orgId,
+        input.slug,
+        input.slug.toLowerCase(),
+        input.name,
+        input.description ?? null,
+        input.createdBy,
+        input.now,
+        input.now,
+      ],
+    );
   }
 
   public async getById(id: string): Promise<TeamRow | null> {
@@ -56,7 +69,14 @@ class TeamDAO extends BaseDAO {
   }
 
   public async rename(id: string, slug: string, name: string, description: string | null, now: number): Promise<void> {
-    await this.run('UPDATE teams SET slug = ?, slug_ci = ?, name = ?, description = ?, updated_at = ? WHERE id = ?', [slug, slug.toLowerCase(), name, description, now, id]);
+    await this.run('UPDATE teams SET slug = ?, slug_ci = ?, name = ?, description = ?, updated_at = ? WHERE id = ?', [
+      slug,
+      slug.toLowerCase(),
+      name,
+      description,
+      now,
+      id,
+    ]);
   }
 
   public async deleteById(id: string): Promise<void> {

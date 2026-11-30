@@ -18,10 +18,10 @@ export interface RepositoryRow {
   name_ci?: string | null;
   owner_user_email?: string | null;
   /**
-   * Owning account (0028). This is what permission checks compare against, so an
-   * owner keeps `admin` on their repositories after changing their address.
-   * NULL only on rows written before the migration.
-   */
+  Owning account (0028). This is what permission checks compare against, so an
+  owner keeps `admin` on their repositories after changing their address.
+  NULL only on rows written before the migration.
+  */
   owner_user_id?: string | null;
   org_id?: string | null;
   forked_from_repo_id?: string | null;
@@ -59,7 +59,26 @@ class RepositoryDAO extends BaseDAO {
     const ownerCi = input.owner.toLowerCase();
     const nameCi = input.name.toLowerCase();
     const ownerUserEmail = input.ownerUserEmail ?? (ownerType === 'user' ? input.ownerEmail : null);
-    await this.run('INSERT INTO repositories (id, owner_email, owner, name, description, is_private, created_at, updated_at, owner_type, owner_ci, name_ci, owner_user_email, org_id, forked_from_repo_id, owner_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.ownerEmail, input.owner, input.name, input.description, input.isPrivate ? 1 : 0, input.now, input.now, ownerType, ownerCi, nameCi, ownerUserEmail, input.orgId ?? null, input.forkedFromRepoId ?? null, input.ownerUserId ?? null]);
+    await this.run(
+      'INSERT INTO repositories (id, owner_email, owner, name, description, is_private, created_at, updated_at, owner_type, owner_ci, name_ci, owner_user_email, org_id, forked_from_repo_id, owner_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.ownerEmail,
+        input.owner,
+        input.name,
+        input.description,
+        input.isPrivate ? 1 : 0,
+        input.now,
+        input.now,
+        ownerType,
+        ownerCi,
+        nameCi,
+        ownerUserEmail,
+        input.orgId ?? null,
+        input.forkedFromRepoId ?? null,
+        input.ownerUserId ?? null,
+      ],
+    );
   }
 
   /**
@@ -67,7 +86,9 @@ class RepositoryDAO extends BaseDAO {
   */
   public async listByOwnerUserId(ownerUserId: string, limit = 100): Promise<RepositoryRow[]> {
     const result = await this.database
-      .prepare(`SELECT repositories.*, ${RepositoryDAO.FORK_ALIAS} FROM repositories WHERE owner_user_id = ? ORDER BY updated_at DESC LIMIT ?`)
+      .prepare(
+        `SELECT repositories.*, ${RepositoryDAO.FORK_ALIAS} FROM repositories WHERE owner_user_id = ? ORDER BY updated_at DESC LIMIT ?`,
+      )
       .bind(ownerUserId, limit)
       .all<RepositoryRow>();
     return result.results ?? [];
@@ -137,7 +158,12 @@ class RepositoryDAO extends BaseDAO {
   public async renameOwner(oldOwnerCi: string, newOwner: string, now?: number): Promise<void> {
     const newCi = newOwner.toLowerCase();
     const stamp = now ?? Math.floor(Date.now() / 1000);
-    await this.run('UPDATE repositories SET owner = ?, owner_ci = ?, updated_at = ? WHERE owner_ci = ?', [newOwner, newCi, stamp, oldOwnerCi.toLowerCase()]);
+    await this.run('UPDATE repositories SET owner = ?, owner_ci = ?, updated_at = ? WHERE owner_ci = ?', [
+      newOwner,
+      newCi,
+      stamp,
+      oldOwnerCi.toLowerCase(),
+    ]);
   }
 
   public async listForks(sourceRepoId: string, limit = 100): Promise<RepositoryRow[]> {

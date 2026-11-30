@@ -59,7 +59,7 @@ interface RunnerDb {
 function createRunnerDb(seed: Partial<RunnerDb> = {}): D1Queryable & { data: RunnerDb } {
   const data: RunnerDb = { imports: [], mirrors: [], repos: [], ...seed };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repo_imports WHERE id = ?')) {
@@ -178,7 +178,7 @@ describe('runImportJob', () => {
     const env = { DB: db, REPO: { getByName: () => stub }, IMPORT_ENCRYPTION_KEY_SECRET: keyBinding } as unknown as Env;
     // Hermetic failure: the remote 404s, so the job records failed without
     // throwing (the cron sweeper retries later).
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async () => new Response('not found', { status: 404 })) as typeof fetch;
     try {
       await runImportJob(env, 'alice/empty', 'j1');
@@ -210,9 +210,9 @@ describe('runImportJob', () => {
     const importPack = vi.fn(async () => ({ importedRefs: ['refs/heads/main', 'refs/heads/feature', 'refs/tags/v1'] }));
     const stub = { listRefs: async () => ({ refs: [], symbolicHead: null }), importPack };
     const env = { DB: db, REPO: { getByName: () => stub }, IMPORT_ENCRYPTION_KEY_SECRET: keyBinding } as unknown as Env;
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async (url: string) => {
-      if (String(url).includes('/info/refs')) {
+      if (url.includes('/info/refs')) {
         return new Response(advertisement() as unknown as BodyInit, {
           status: 200,
           headers: { 'Content-Type': 'application/x-git-upload-pack-advertisement' },
@@ -302,9 +302,9 @@ describe('runImportJob', () => {
         },
       },
     } as unknown as Env;
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async (url: string) => {
-      if (String(url).includes('/info/refs')) {
+      if (url.includes('/info/refs')) {
         return new Response(advertisement() as unknown as BodyInit, {
           status: 200,
           headers: { 'Content-Type': 'application/x-git-upload-pack-advertisement' },
@@ -352,9 +352,9 @@ describe('runImportJob', () => {
       PktLine.encode(`${NEW} refs/heads/master\n`),
       PktLine.encodeFlush(),
     ]);
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async (url: string) => {
-      if (String(url).includes('/info/refs')) {
+      if (url.includes('/info/refs')) {
         return new Response(ad as unknown as BodyInit, {
           status: 200,
           headers: { 'Content-Type': 'application/x-git-upload-pack-advertisement' },
@@ -414,7 +414,7 @@ describe('runMirrorSync', () => {
       isAncestor: async (ancestor: string, oid: string) => ancestor === OLD && oid === NEW,
       updateRefs,
     };
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     const remoteRefs = [
       { ref: 'refs/heads/main', oid: NEW },
       { ref: 'refs/heads/feature', oid: NEW },
@@ -431,7 +431,7 @@ describe('runMirrorSync', () => {
     const pack = new Uint8Array([...new TextEncoder().encode('PACK'), 0, 0, 0, 2, 0, 0, 0, 1, 7, 8, 9, 10, 11]);
     const packBody = PktLine.mergeLines([PktLine.encodeSideband(1, pack)]);
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
-      const target = String(url);
+      const target = url;
       if (target.includes('/info/refs')) {
         return new Response(ad as unknown as BodyInit, {
           status: 200,
@@ -537,7 +537,7 @@ describe('runMirrorSync', () => {
       isAncestor: async () => false,
       updateRefs: async () => ({ updated: [] as string[] }),
     };
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async () => new Response('nope', { status: 500 })) as typeof fetch;
     try {
       await runMirrorSync(mirrorEnv(db, stub), 'r1');
@@ -586,9 +586,9 @@ describe('runMirrorSync', () => {
         },
       },
     } as unknown as Env;
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async (url: string) => {
-      if (String(url).includes('/info/refs')) {
+      if (url.includes('/info/refs')) {
         return new Response(advertisement() as unknown as BodyInit, {
           status: 200,
           headers: { 'Content-Type': 'application/x-git-upload-pack-advertisement' },
@@ -646,9 +646,9 @@ describe('runMirrorSync', () => {
     ]);
     const pack = new Uint8Array([...new TextEncoder().encode('PACK'), 0, 0, 0, 2, 0, 0, 0, 1, 7, 8, 9, 10, 11]);
     const packBody = PktLine.mergeLines([PktLine.encodeSideband(1, pack)]);
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async (url: string) => {
-      if (String(url).includes('/info/refs')) {
+      if (url.includes('/info/refs')) {
         return new Response(ad as unknown as BodyInit, {
           status: 200,
           headers: { 'Content-Type': 'application/x-git-upload-pack-advertisement' },

@@ -1,15 +1,15 @@
 /**
- * Minimal SQL statement splitter for SQLite migration files.
- *
- * Handles: single/double/backtick quoted strings (incl. `''` escapes),
- * `--` line comments, `/* ... *\/` block comments. Semicolons inside strings
- * or comments do not split. Skips comment-only statements.
- *
- * Trigger-aware: `CREATE TRIGGER ... BEGIN ...; ... END;` bodies contain
- * semicolons that must not split. The splitter tracks the outermost
- * BEGIN/END depth after a CREATE TRIGGER header and only splits on the
- * terminating semicolon after the final END.
- */
+Minimal SQL statement splitter for SQLite migration files.
+
+Handles: single/double/backtick quoted strings (incl. `''` escapes),
+`--` line comments, `/* ... *\/` block comments. Semicolons inside strings
+or comments do not split. Skips comment-only statements.
+
+Trigger-aware: `CREATE TRIGGER ... BEGIN ...; ... END;` bodies contain
+semicolons that must not split. The splitter tracks the outermost
+BEGIN/END depth after a CREATE TRIGGER header and only splits on the
+terminating semicolon after the final END.
+*/
 
 declare const __INTEGRATION_MIGRATION_SQL__: string;
 declare const __INTEGRATION_MIGRATION_FILES__: ReadonlyArray<{ name: string; sql: string }>;
@@ -19,7 +19,9 @@ export interface MigrationFile {
   sql: string;
 }
 
-/** Migration files in apply order. */
+/**
+Migration files in apply order.
+*/
 function migrationFiles(): MigrationFile[] {
   const files = typeof __INTEGRATION_MIGRATION_FILES__ === 'undefined' ? null : __INTEGRATION_MIGRATION_FILES__;
   if (files && files.length > 0) return [...files];
@@ -27,11 +29,12 @@ function migrationFiles(): MigrationFile[] {
   return [{ name: 'all.sql', sql: __INTEGRATION_MIGRATION_SQL__ }];
 }
 
-/** Names of the embedded migration files, in apply order. */
+/**
+Names of the embedded migration files, in apply order.
+*/
 export function migrationFileNames(): string[] {
   return migrationFiles().map((f) => f.name);
 }
-
 
 function splitSql(sql: string): string[] {
   const statements: string[] = [];
@@ -55,7 +58,7 @@ function splitSql(sql: string): string[] {
     // `CREATE [TEMP|TEMPORARY] TRIGGER` opens a body; a table merely named
     // "trigger" (`CREATE TABLE trigger`) must not. The word before TRIGGER
     // disambiguates.
-    if (upper === 'TRIGGER' && ['CREATE', 'TEMP', 'TEMPORARY'].includes(recentKeywords[recentKeywords.length - 2] ?? '')) {
+    if (upper === 'TRIGGER' && ['CREATE', 'TEMP', 'TEMPORARY'].includes(recentKeywords.at(-2) ?? '')) {
       inTrigger = true;
       triggerDepth = 0;
     } else if (inTrigger && upper === 'BEGIN') {
@@ -158,14 +161,16 @@ function executableStatements(sql: string): string[] {
     if (stmt.length === 0) return false;
     // Skip pure-comment statements (no executable SQL).
     const withoutComments = stmt
-      .replace(/--[^\n]*/g, '')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replaceAll(/--[^\n]*/g, '')
+      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
       .trim();
     return withoutComments.length > 0;
   });
 }
 
-/** Strip leading `--` / block comments, which the splitter folds into the statement. */
+/**
+Strip leading `--` / block comments, which the splitter folds into the statement.
+*/
 function stripLeadingComments(stmt: string): string {
   let out = stmt;
   for (;;) {
@@ -175,22 +180,24 @@ function stripLeadingComments(stmt: string): string {
   }
 }
 
-/** `PRAGMA` statements that scope a connection/transaction rather than the schema. */
+/**
+`PRAGMA` statements that scope a connection/transaction rather than the schema.
+*/
 function isConnectionPragma(stmt: string): boolean {
   return /^pragma\s+(?!foreign_key_check|table_|index_|quick_check|integrity_check)\w/i.test(stripLeadingComments(stmt));
 }
 
 /**
- * Apply one migration file.
- *
- * D1 scopes PRAGMAs to the current transaction, and it does not guarantee that
- * a `db.batch()` behaves as one transaction for them. Migration 0028 depends on
- * `PRAGMA foreign_keys = off` holding for every statement that follows — that
- * pragma is what stops its table rebuilds from cascading rows away through
- * `ON DELETE CASCADE` — so for any file that opens with a connection PRAGMA we
- * re-issue that PRAGMA before each statement rather than betting on batch
- * semantics. Files without one (0021–0027) take the single-batch fast path.
- */
+Apply one migration file.
+
+D1 scopes PRAGMAs to the current transaction, and it does not guarantee that
+a `db.batch()` behaves as one transaction for them. Migration 0028 depends on
+`PRAGMA foreign_keys = off` holding for every statement that follows — that
+pragma is what stops its table rebuilds from cascading rows away through
+`ON DELETE CASCADE` — so for any file that opens with a connection PRAGMA we
+re-issue that PRAGMA before each statement rather than betting on batch
+semantics. Files without one (0021–0027) take the single-batch fast path.
+*/
 async function applyMigrationFile(db: D1Database, file: MigrationFile): Promise<void> {
   const statements = executableStatements(file.sql);
   if (statements.length === 0) return;
@@ -217,13 +224,13 @@ async function applyMigrationFile(db: D1Database, file: MigrationFile): Promise<
 }
 
 /**
- * Apply a range of migrations, defaulting to every file.
- *
- * `from`/`to` are file names (`0027_drop_plaintext_secrets.sql`). A range is
- * what the identity-upgrade test needs: re-applying 0021 after 0024 has
- * already dropped `user_access_tokens.scopes` would make 0023's backfill
- * reference a column that no longer exists.
- */
+Apply a range of migrations, defaulting to every file.
+
+`from`/`to` are file names (`0027_drop_plaintext_secrets.sql`). A range is
+what the identity-upgrade test needs: re-applying 0021 after 0024 has
+already dropped `user_access_tokens.scopes` would make 0023's backfill
+reference a column that no longer exists.
+*/
 export async function applyMigrations(db: D1Database, range?: { from?: string; to?: string }): Promise<void> {
   const files = migrationFiles();
   const indexOf = (name: string | undefined, fallback: number): number => {

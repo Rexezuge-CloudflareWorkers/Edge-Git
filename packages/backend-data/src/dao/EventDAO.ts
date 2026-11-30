@@ -59,7 +59,20 @@ class EventDAO extends BaseDAO {
     payload?: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO repo_events (id, repository_id, actor_email, type, subject_type, subject_number, subject_oid, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.actorEmail, input.type, input.subjectType ?? null, input.subjectNumber ?? null, input.subjectOid ?? null, input.payload ?? '{}', input.now]);
+    await this.run(
+      'INSERT INTO repo_events (id, repository_id, actor_email, type, subject_type, subject_number, subject_oid, payload, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.actorEmail,
+        input.type,
+        input.subjectType ?? null,
+        input.subjectNumber ?? null,
+        input.subjectOid ?? null,
+        input.payload ?? '{}',
+        input.now,
+      ],
+    );
   }
 
   // `full_name` is computed from `repositories` (0024 dropped the stored
@@ -77,7 +90,9 @@ class EventDAO extends BaseDAO {
     const result =
       decoded === undefined
         ? await this.database
-            .prepare(`SELECT repo_events.*, ${EventDAO.FULL_NAME_ALIAS} FROM repo_events WHERE repository_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`)
+            .prepare(
+              `SELECT repo_events.*, ${EventDAO.FULL_NAME_ALIAS} FROM repo_events WHERE repository_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`,
+            )
             .bind(repositoryId, pageSize)
             .all<RepoEventRow>()
         : await this.database

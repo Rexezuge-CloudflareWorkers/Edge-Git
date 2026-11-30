@@ -48,13 +48,15 @@ class IssueDAO extends BaseDAO {
     creatorEmail: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO issues (id, repository_id, number, title, body, status, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.number, input.title, input.body, 'open', input.creatorEmail, input.now, input.now]);
+    await this.run(
+      'INSERT INTO issues (id, repository_id, number, title, body, status, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [input.id, input.repositoryId, input.number, input.title, input.body, 'open', input.creatorEmail, input.now, input.now],
+    );
   }
 
   // `full_name` is computed from `repositories` (0024 dropped the stored
   // copy): renames need no cascade here — FTS follows via triggers.
-  private static readonly FULL_NAME_ALIAS =
-    "(SELECT owner || '/' || name FROM repositories WHERE id = issues.repository_id) AS full_name";
+  private static readonly FULL_NAME_ALIAS = "(SELECT owner || '/' || name FROM repositories WHERE id = issues.repository_id) AS full_name";
 
   public async listByRepo(repositoryId: string, limit = 50): Promise<IssueRow[]> {
     const result = await this.database
@@ -81,7 +83,13 @@ class IssueDAO extends BaseDAO {
   }
 
   public async addComment(id: string, issueId: string, authorEmail: string, body: string, now: number): Promise<void> {
-    await this.run('INSERT INTO comments (id, issue_id, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)', [id, issueId, authorEmail, body, now]);
+    await this.run('INSERT INTO comments (id, issue_id, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)', [
+      id,
+      issueId,
+      authorEmail,
+      body,
+      now,
+    ]);
   }
 
   public async listComments(issueId: string): Promise<CommentRow[]> {

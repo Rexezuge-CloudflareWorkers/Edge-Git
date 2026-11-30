@@ -33,7 +33,7 @@ function createFakeDb(seed: { now?: number } = {}): D1Queryable & {
   void now;
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
@@ -126,7 +126,7 @@ function createFakeDb(seed: { now?: number } = {}): D1Queryable & {
         }
         if (q.startsWith('INSERT OR IGNORE INTO token_scopes')) {
           const [token_id, scope] = params as [string, string];
-          if (!state.tokenScopes.some((s) => s.token_id === token_id && s.scope === scope)) state.tokenScopes.push({ token_id, scope });
+          if (state.tokenScopes.every((s) => !(s.token_id === token_id && s.scope === scope))) state.tokenScopes.push({ token_id, scope });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE user_access_tokens SET last_used_at')) {
@@ -164,11 +164,11 @@ function createFakeDb(seed: { now?: number } = {}): D1Queryable & {
         }
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email });
+          if (state.users.every((u) => u.email !== email)) state.users.push({ email, created_at, id, current_email });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE repositories SET')) {
-          const id = params[params.length - 1] as string;
+          const id = params.at(-1) as string;
           const row = state.repos.find((r) => r.id === id);
           if (row) {
             let idx = 1;
@@ -303,7 +303,7 @@ describe('IssueService', () => {
     await expect(svc.updateStatus({ repositoryId: 'r1', number: 99, status: 'closed' })).rejects.toThrow('not found');
     await expect(svc.listComments('r1', 99)).rejects.toThrow('not found');
     await svc.createIssue({ repositoryId: 'r1', fullName: 'alice/demo', title: 'Bug', creatorEmail: 'a@x.co' });
-    await expect(svc.addComment({ repositoryId: 'r1', number: 1, authorEmail: 'a@x.co', body: '   ' })).rejects.toThrow();
+    await expect(svc.addComment({ repositoryId: 'r1', number: 1, authorEmail: 'a@x.co', body: ' '.repeat(3) })).rejects.toThrow();
     await expect(svc.addComment({ repositoryId: 'r1', number: 99, authorEmail: 'a@x.co', body: 'hi' })).rejects.toThrow('not found');
   });
 });

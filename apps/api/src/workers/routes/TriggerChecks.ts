@@ -45,7 +45,7 @@ async function triggerRequiredChecks(
           contexts: required,
           actorEmail: input.actorEmail,
         })
-        .catch(() => undefined);
+        .catch(() => {});
     } catch {
       // DO unavailable — cron sweeper still expires rows.
     }
@@ -57,7 +57,7 @@ async function triggerRequiredChecks(
         status: 'queued',
         actorEmail: input.actorEmail,
         title: `Queued ${triggered.length} Required Check${triggered.length === 1 ? '' : 's'}`,
-      }).catch(() => undefined);
+      }).catch(() => {});
     }
     return { triggered };
   } catch {

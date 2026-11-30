@@ -24,7 +24,7 @@ import { createRepoWorkerDeps } from '@edge-git/background/RepoWorkerFactory';
 
 describe('RepoWorkerFactory wiring', () => {
   it('wires all 10 deps with shared instances', () => {
-    const hooks = { getFullName: () => 'a/b', loadFullName: async () => undefined, prepare: async () => undefined };
+    const hooks = { getFullName: () => 'a/b', loadFullName: async () => {}, prepare: async () => {} };
     const deps = createRepoWorkerDeps({} as never, {} as Env, hooks);
     for (const key of [
       'dofs',

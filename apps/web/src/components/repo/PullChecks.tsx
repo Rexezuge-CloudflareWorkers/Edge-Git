@@ -51,7 +51,7 @@ export function PullChecks({
         setRuns(res.checks);
         setState(res.state);
       })
-      .catch(() => undefined)
+      .catch(() => {})
       .finally(() => {
         if (!cancelled) setLoading(false);
       });

@@ -59,7 +59,21 @@ class WebhookDAO extends EncryptedDAO {
     now: number;
   }): Promise<void> {
     const envelope = await this.seal(input.secret);
-    await this.run('INSERT INTO repo_webhooks (id, repository_id, url, url_prefix, secret_suffix, is_active, consecutive_failures, last_delivery_at, last_delivery_status, creator_email, created_at, updated_at, encrypted_secret, secret_iv) VALUES (?, ?, ?, ?, ?, 1, 0, NULL, NULL, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.url, input.urlPrefix, input.secretSuffix, input.creatorEmail, input.now, input.now, envelope.ciphertext, envelope.iv]);
+    await this.run(
+      'INSERT INTO repo_webhooks (id, repository_id, url, url_prefix, secret_suffix, is_active, consecutive_failures, last_delivery_at, last_delivery_status, creator_email, created_at, updated_at, encrypted_secret, secret_iv) VALUES (?, ?, ?, ?, ?, 1, 0, NULL, NULL, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.url,
+        input.urlPrefix,
+        input.secretSuffix,
+        input.creatorEmail,
+        input.now,
+        input.now,
+        envelope.ciphertext,
+        envelope.iv,
+      ],
+    );
     // Events live only in the junction table (0024 dropped the JSON column).
     await this.replaceEvents(input.id, input.events, input.now);
   }
@@ -87,7 +101,9 @@ class WebhookDAO extends EncryptedDAO {
 
   public async listByRepo(repositoryId: string): Promise<RepoWebhookRow[]> {
     const result = await this.database
-      .prepare(`SELECT repo_webhooks.*, ${WebhookDAO.FULL_NAME_ALIAS} FROM repo_webhooks WHERE repository_id = ? ORDER BY created_at ASC, id ASC`)
+      .prepare(
+        `SELECT repo_webhooks.*, ${WebhookDAO.FULL_NAME_ALIAS} FROM repo_webhooks WHERE repository_id = ? ORDER BY created_at ASC, id ASC`,
+      )
       .bind(repositoryId)
       .all<RepoWebhookRow>();
     return this.withDecryptedSecret(result.results ?? []);
@@ -143,25 +159,36 @@ class WebhookDAO extends EncryptedDAO {
 
   public async rotateSecret(id: string, repositoryId: string, secret: string, secretSuffix: string, now: number): Promise<void> {
     const envelope = await this.seal(secret);
-    await this.run('UPDATE repo_webhooks SET secret_suffix = ?, consecutive_failures = 0, updated_at = ?, encrypted_secret = ?, secret_iv = ? WHERE id = ? AND repository_id = ?', [secretSuffix, now, envelope.ciphertext, envelope.iv, id, repositoryId]);
+    await this.run(
+      'UPDATE repo_webhooks SET secret_suffix = ?, consecutive_failures = 0, updated_at = ?, encrypted_secret = ?, secret_iv = ? WHERE id = ? AND repository_id = ?',
+      [secretSuffix, now, envelope.ciphertext, envelope.iv, id, repositoryId],
+    );
   }
 
   public async recordDeliveryOutcome(hookId: string, success: boolean, now: number, disableAfterFailures: number): Promise<void> {
     if (success) {
-      await this.run('UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = 0, updated_at = ? WHERE id = ?', [now, 'success', now, hookId]);
+      await this.run(
+        'UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = 0, updated_at = ? WHERE id = ?',
+        [now, 'success', now, hookId],
+      );
       return;
     }
-    await this.run(`UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = consecutive_failures + 1,
-             is_active = CASE WHEN consecutive_failures + 1 >= ? THEN 0 ELSE is_active END, updated_at = ? WHERE id = ?`, [now, 'failure', disableAfterFailures, now, hookId]);
+    await this.run(
+      `UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = consecutive_failures + 1,
+             is_active = CASE WHEN consecutive_failures + 1 >= ? THEN 0 ELSE is_active END, updated_at = ? WHERE id = ?`,
+      [now, 'failure', disableAfterFailures, now, hookId],
+    );
   }
 
   public async deleteById(id: string, repositoryId: string): Promise<void> {
     await this.run('DELETE FROM repo_webhooks WHERE id = ? AND repository_id = ?', [id, repositoryId]);
-    await this.deleteEvents(id).catch(() => undefined);
+    await this.deleteEvents(id).catch(() => {});
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {
-    await this.run('DELETE FROM webhook_events WHERE hook_id IN (SELECT id FROM repo_webhooks WHERE repository_id = ?)', [repositoryId]).catch(() => undefined);
+    await this.run('DELETE FROM webhook_events WHERE hook_id IN (SELECT id FROM repo_webhooks WHERE repository_id = ?)', [
+      repositoryId,
+    ]).catch(() => {});
     await this.run('DELETE FROM repo_webhooks WHERE repository_id = ?', [repositoryId]);
   }
 }

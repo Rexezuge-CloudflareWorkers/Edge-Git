@@ -210,6 +210,6 @@ function registerTeamRoutes(app: TeamApp): void {
   });
 }
 
-export { registerTeamRoutes,  normalizeMemberTarget };
+export { registerTeamRoutes, normalizeMemberTarget };
 
-export {decodeRouteParam as decodeMemberParam} from './RouteInput';
+export { decodeRouteParam as decodeMemberParam } from './RouteInput';

@@ -58,11 +58,11 @@ function isSearchTick(cron = ''): boolean {
 }
 
 /**
- * The tasks one cron tick runs, as the kit's phase registry.
- *
- * Phase 1 and phase 2 run in order, each internally parallel under `allSettled`, so one failing task neither aborts
- * its phase-mates nor stops phase 2. `SearchBackfillTask` is registered only on the search tick.
- */
+The tasks one cron tick runs, as the kit's phase registry.
+
+Phase 1 and phase 2 run in order, each internally parallel under `allSettled`, so one failing task neither aborts
+its phase-mates nor stops phase 2. `SearchBackfillTask` is registered only on the search tick.
+*/
 function createCronRegistry(cron = ''): TaskRegistry {
   const searchTick = isSearchTick(cron);
   if (!searchTick) logger.info('Skipping SearchBackfillTask (off search tick)');

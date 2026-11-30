@@ -152,7 +152,9 @@ export function CloneButton({ owner, repo }: { owner: string; repo: string }) {
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-[var(--color-text-secondary)]">{t('repos.httpsHint', 'Use A Personal Access Token As The Password For Private Fetch And Push.')}</p>
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  {t('repos.httpsHint', 'Use A Personal Access Token As The Password For Private Fetch And Push.')}
+                </p>
                 <p className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-base)] px-3 py-2 font-mono text-xs text-[var(--color-text-secondary)] break-all">
                   git clone {httpsUrl}
                 </p>

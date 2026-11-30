@@ -113,11 +113,11 @@ describe('web helpers parity', () => {
   });
 
   it('prefers authed path with public fallback', async () => {
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     let calls = 0;
     (globalThis as { fetch: typeof fetch }).fetch = (async (url: string | URL | Request) => {
       calls += 1;
-      const href = String(url);
+      const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
       if (href.includes('/user/')) return new Response('boom', { status: 500 });
       return Response.json({ ok: true });
     }) as typeof fetch;

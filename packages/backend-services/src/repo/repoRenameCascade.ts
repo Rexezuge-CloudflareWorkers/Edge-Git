@@ -9,10 +9,7 @@ interface RepoRenameCascadeDeps {
   repositoryDAO: () => Promise<Pick<RepositoryDAO, 'renameOwner'>>;
 }
 
-async function cascadeOwnerRepos(
-  deps: RepoRenameCascadeDeps,
-  input: { oldOwnerCi: string; newOwner: string; now: number },
-): Promise<void> {
+async function cascadeOwnerRepos(deps: RepoRenameCascadeDeps, input: { oldOwnerCi: string; newOwner: string; now: number }): Promise<void> {
   const repoDAO = await deps.repositoryDAO();
   await repoDAO.renameOwner(input.oldOwnerCi, input.newOwner, input.now);
 }

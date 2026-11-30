@@ -96,7 +96,7 @@ describe('GitCache mixin', () => {
     cache.clearCache();
     expect(cache.getCache()).not.toBe(marker);
     cache.ensureFreshCache(0);
-    cache.ensureFreshCache(Number.NaN);
+    cache.ensureFreshCache(NaN);
     expect(() => cache.ensureFreshCache(3600)).not.toThrow();
   });
 });

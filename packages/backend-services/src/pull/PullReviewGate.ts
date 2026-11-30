@@ -1,11 +1,11 @@
 /**
- * Pure pull-request review gate (Otter `DigestSectionBuilder` pattern).
- *
- * Extracted from `PullRequestService` so the merge-block rule is unit
- * testable without D1. List order is oldest-first: the last entry per
- * author wins (same-second reviews share `created_at`, making timestamp
- * comparison unreliable). Dismissed reviews never block.
- */
+Pure pull-request review gate (Otter `DigestSectionBuilder` pattern).
+
+Extracted from `PullRequestService` so the merge-block rule is unit
+testable without D1. List order is oldest-first: the last entry per
+author wins (same-second reviews share `created_at`, making timestamp
+comparison unreliable). Dismissed reviews never block.
+*/
 interface ReviewGateInput {
   author_email: string;
   state: string;

@@ -27,7 +27,7 @@ describe('ObjectReader edges', () => {
     reader.clearCache();
     expect(await reader.readObject('abc')).toBeDefined();
     reader.ensureFreshCache(0); // non-positive TTL is a no-op
-    reader.ensureFreshCache(Number.NaN);
+    reader.ensureFreshCache(NaN);
     expect(await reader.hasObject('abc')).toBe(true);
     expect(await reader.hasObject('missing')).toBe(false);
   });

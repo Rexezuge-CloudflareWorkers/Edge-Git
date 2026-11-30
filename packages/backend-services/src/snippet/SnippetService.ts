@@ -55,8 +55,8 @@ function normalizeFiles(raw: unknown, maxFiles: number, maxBytes: number): Array
     const { filename, body } = entry as { filename?: unknown; body?: unknown };
     if (typeof filename !== 'string' || !filename.trim()) throw new BadRequestError('each file needs a filename');
     const name = filename.trim();
-    if (name.length > MAX_FILENAME || !FILENAME_RE.test(name)) throw new BadRequestError(`invalid filename: ${name}`);
-    if (name.includes('..') || name.includes('/') || name.includes('\\')) throw new BadRequestError(`invalid filename: ${name}`);
+    if (name.length > MAX_FILENAME || !FILENAME_RE.test(name) || name.includes('..') || name.includes('/') || name.includes('\\'))
+      throw new BadRequestError(`invalid filename: ${name}`);
     if (seen.has(name.toLowerCase())) throw new BadRequestError(`duplicate filename: ${name}`);
     seen.add(name.toLowerCase());
     if (typeof body !== 'string') throw new BadRequestError('each file needs a string body');

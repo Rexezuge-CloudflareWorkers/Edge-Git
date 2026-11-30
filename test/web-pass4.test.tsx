@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (_key: string, def?: string) => def ?? _key, i18n: { language: 'en' } }),
-  initReactI18next: { type: '3rdParty', init: () => undefined },
+  initReactI18next: { type: '3rdParty', init: () => {} },
   Trans: ({ children }: { children?: React.ReactNode }) => children ?? null,
 }));
 
@@ -96,17 +96,17 @@ import { listProjects } from '../apps/web/src/services/projectService';
 import { listDiscussions } from '../apps/web/src/services/discussionService';
 import { listTeams } from '../apps/web/src/services/teamService';
 
-const notice = () => undefined;
+const notice = () => {};
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 /**
- * Pass-4 web splits: the refactored tabs render their empty states and the
- * extracted hooks drive the mocked services. Snapshots pin the
- * Container/Presenter structure (web stays out of V8 coverage by design).
- */
+Pass-4 web splits: the refactored tabs render their empty states and the
+extracted hooks drive the mocked services. Snapshots pin the
+Container/Presenter structure (web stays out of V8 coverage by design).
+*/
 describe('pass4 web: releases split', () => {
   it('renders an empty releases tab', async () => {
     const { container } = render(<ReleasesTab owner="a" repo="b" canWrite={false} showNotice={notice} />);
@@ -125,7 +125,7 @@ describe('pass4 web: releases split', () => {
         release={{ id: 'r1', tagName: 'v1', name: '', isDraft: true, body: 'notes', createdBy: 'a@x.com', createdAt: 1 } as never}
         canWrite={false}
         showNotice={notice}
-        onChanged={() => undefined}
+        onChanged={() => {}}
       />,
     );
     await waitFor(() => expect(screen.getByText('bin.tar.gz')).toBeTruthy());
@@ -154,9 +154,9 @@ describe('pass4 web: projects split', () => {
       <ProjectCardItem
         card={{ id: 'c1', kind: 'note', noteTitle: 'Todo', columnId: 'k1' } as never}
         columnTitles={[{ id: 'k2', title: 'Done' }]}
-        onMove={() => undefined}
+        onMove={() => {}}
         onArchive={onArchive}
-        onDelete={() => undefined}
+        onDelete={() => {}}
         moveLabel={(t) => `→ ${t}`}
       />,
     );

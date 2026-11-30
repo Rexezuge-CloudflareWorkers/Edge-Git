@@ -129,7 +129,9 @@ export function RepoView({
     return (
       <AppPage>
         <Card>
-          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('repos.repositoryNotFound', 'Repository Not Found')}</h1>
+          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">
+            {t('repos.repositoryNotFound', 'Repository Not Found')}
+          </h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             {t('repos.repositoryNotFoundDescription', '{{owner}}/{{repo}} Does Not Exist Or You Do Not Have Access To It.', {
               owner,

@@ -20,7 +20,7 @@ function createPermFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM namespaces WHERE username_ci = ?')) {
@@ -115,7 +115,7 @@ function createPermFakeDb() {
         if (q.startsWith('INSERT INTO namespaces')) {
           const [username_ci, kind, user_email, org_id, created_at] = params as Array<string | number | null>;
           if (q.includes('OR IGNORE')) {
-            if (!state.namespaces.some((n) => n.username_ci === username_ci))
+            if (state.namespaces.every((n) => n.username_ci !== username_ci))
               state.namespaces.push({ username_ci, kind, user_email, org_id, created_at });
           } else {
             state.namespaces.push({ username_ci, kind, user_email, org_id, created_at });
@@ -149,7 +149,7 @@ function createPermFakeDb() {
           const normalized = String(user_email).toLowerCase();
           // Collapse legacy case-variant duplicates like the real DAO.
           state.members = state.members.filter(
-            (m) => !(m.org_id === org_id && String(m.user_email).toLowerCase() === normalized && m.user_email !== normalized),
+            (m) => !(m.org_id === org_id && String(m.user_email).toLowerCase() === normalized) || m.user_email === normalized,
           );
           const existing = state.members.find((m) => m.org_id === org_id && m.user_email === normalized);
           if (existing) existing.role = role;
@@ -160,11 +160,8 @@ function createPermFakeDb() {
           if (params.length >= 3) {
             state.members = state.members.filter(
               (m) =>
-                !(
-                  m.org_id === params[0] &&
-                  String(m.user_email).toLowerCase() === String(params[1]).toLowerCase() &&
-                  m.user_email !== params[2]
-                ),
+                !(m.org_id === params[0] && String(m.user_email).toLowerCase() === String(params[1]).toLowerCase()) ||
+                m.user_email === params[2],
             );
           } else {
             state.members = state.members.filter(
@@ -182,7 +179,7 @@ function createPermFakeDb() {
           const normalized = String(user_email).toLowerCase();
           const normalizedGrant = granted_by == null ? null : String(granted_by).toLowerCase();
           state.collabs = state.collabs.filter(
-            (c) => !(c.repo_id === repo_id && String(c.user_email).toLowerCase() === normalized && c.user_email !== normalized),
+            (c) => !(c.repo_id === repo_id && String(c.user_email).toLowerCase() === normalized) || c.user_email === normalized,
           );
           const existing = state.collabs.find((c) => c.repo_id === repo_id && c.user_email === normalized);
           if (existing) {
@@ -195,11 +192,8 @@ function createPermFakeDb() {
           if (params.length >= 3) {
             state.collabs = state.collabs.filter(
               (c) =>
-                !(
-                  c.repo_id === params[0] &&
-                  String(c.user_email).toLowerCase() === String(params[1]).toLowerCase() &&
-                  c.user_email !== params[2]
-                ),
+                !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === String(params[1]).toLowerCase()) ||
+                c.user_email === params[2],
             );
           } else {
             state.collabs = state.collabs.filter(
@@ -214,7 +208,8 @@ function createPermFakeDb() {
         }
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email, username: null, updated_at: null });
+          if (state.users.every((u) => u.email !== email))
+            state.users.push({ email, created_at, id, current_email, username: null, updated_at: null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET username')) {
@@ -272,15 +267,17 @@ function createPermFakeDb() {
         }
         if (q.startsWith('UPDATE repositories SET owner')) {
           for (const r of state.repos) {
-            const target = params[params.length - 1] as string;
-            if ((r.owner as string).toLowerCase() === target.toLowerCase?.() || r.owner === target || r.owner_ci === target) {
-              r.owner = params[0];
-              // Single-path rename: (owner, owner_ci, updated_at, where owner_ci).
-              if (params.length === 4) {
-                r.owner_ci = params[1];
-                r.updated_at = params[2];
-              } else if (params.length === 3) r.owner_ci = params[1];
+            const target = params.at(-1) as string;
+            if (!((r.owner as string).toLowerCase() === target.toLowerCase?.() || r.owner === target || r.owner_ci === target)) {
+              continue;
             }
+
+            r.owner = params[0];
+            // Single-path rename: (owner, owner_ci, updated_at, where owner_ci).
+            if (params.length === 4) {
+              r.owner_ci = params[1];
+              r.updated_at = params[2];
+            } else if (params.length === 3) r.owner_ci = params[1];
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }

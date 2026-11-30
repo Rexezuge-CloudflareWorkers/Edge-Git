@@ -10,7 +10,7 @@ function createLifecycle(rmdirImpl?: (path: string) => Promise<void>) {
   const rmdirs: string[] = [];
   const deletedKeys: string[] = [];
   const storage = {
-    deleteAll: vi.fn(async () => undefined),
+    deleteAll: vi.fn(async () => {}),
     delete: vi.fn(async (key: string) => {
       deletedKeys.push(key);
     }),
@@ -24,7 +24,7 @@ function createLifecycle(rmdirImpl?: (path: string) => Promise<void>) {
       stat: vi.fn(async () => ({}) as never),
     },
   };
-  const git = { initRepo: vi.fn(async () => undefined) };
+  const git = { initRepo: vi.fn(async () => {}) };
   const lifecycle = new RepoLifecycle(
     { storage } as never,
     {} as never,
@@ -32,8 +32,8 @@ function createLifecycle(rmdirImpl?: (path: string) => Promise<void>) {
     isoGitFs as never,
     git as never,
     {} as never,
-    () => undefined,
-    async () => undefined,
+    () => {},
+    async () => {},
   );
   return { lifecycle, rmdirs, deletedKeys, storage, isoGitFs, git };
 }

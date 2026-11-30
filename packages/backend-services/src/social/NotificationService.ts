@@ -169,7 +169,7 @@ class NotificationService {
           subjectNumber: input.subjectNumber ?? null,
           now,
         })
-        .catch(() => undefined);
+        .catch(() => {});
       notified += 1;
       delivered.push(recipient);
       if (recipientUserId) deliveredIds.push(recipientUserId);

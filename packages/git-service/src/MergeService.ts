@@ -32,13 +32,13 @@ interface MergePreview {
 // `./RefValidation` — never from this module.
 
 /**
- * Merge orchestration over isomorphic-git (Template Method pattern).
- *
- * `squashMerge` / `rebaseMerge` / `mergeBranches` share one preamble
- * (`resolveMergeBase`) that validates the base branch + head oid, resolves
- * the base ref, and computes the merge-base outcome. Each variant then
- * executes only its own commit strategy.
- */
+Merge orchestration over isomorphic-git (Template Method pattern).
+
+`squashMerge` / `rebaseMerge` / `mergeBranches` share one preamble
+(`resolveMergeBase`) that validates the base branch + head oid, resolves
+the base ref, and computes the merge-base outcome. Each variant then
+executes only its own commit strategy.
+*/
 export class MergeService {
   private readonly fs: PromiseFsClient;
   private readonly gitdir: string;
@@ -110,10 +110,10 @@ export class MergeService {
   }
 
   /**
-   * Oid-based preview for cross-repo (cross-DO) pull requests, where the head
-   * ref lives in another Durable Object and its objects were materialized
-   * into this repo via `importPack` beforehand.
-   */
+  Oid-based preview for cross-repo (cross-DO) pull requests, where the head
+  ref lives in another Durable Object and its objects were materialized
+  into this repo via `importPack` beforehand.
+  */
   public async getPreviewByOids(baseOid: string, headOid: string): Promise<MergePreview | null> {
     if (!/^[0-9a-f]{40}$/.test(baseOid) || !/^[0-9a-f]{40}$/.test(headOid)) return null;
     if (baseOid === headOid) {
@@ -135,10 +135,10 @@ export class MergeService {
   }
 
   /**
-   * Shared merge preamble (Template Method step): validate inputs, resolve
-   * the base ref, and classify the already-merged cases. Returns the base
-   * ref/oid plus merge-base so variants only implement their strategy.
-   */
+  Shared merge preamble (Template Method step): validate inputs, resolve
+  the base ref, and classify the already-merged cases. Returns the base
+  ref/oid plus merge-base so variants only implement their strategy.
+  */
   private async resolveMergeBase(
     baseBranch: string,
     headOid: string,
@@ -155,10 +155,10 @@ export class MergeService {
   }
 
   /**
-   * Squash merge: single new commit on the base branch with the head tree.
-   * Always succeeds when both oids exist (no 3-way content merge), which is
-   * why GitHub offers it alongside merge commits.
-   */
+  Squash merge: single new commit on the base branch with the head tree.
+  Always succeeds when both oids exist (no 3-way content merge), which is
+  why GitHub offers it alongside merge commits.
+  */
   public async squashMerge(input: { baseBranch: string; headOid: string; author: MergeAuthor; message?: string }): Promise<MergeOutcome> {
     const preamble = await this.resolveMergeBase(input.baseBranch, input.headOid);
     if ('alreadyMerged' in preamble) return { type: 'already-merged', commitOid: preamble.alreadyMerged };
@@ -187,10 +187,10 @@ export class MergeService {
   }
 
   /**
-   * Rebase merge v1: fast-forward when possible, else single-commit replay.
-   * Multi-commit non-fast-forward heads return a conflict (use squash/merge)
-   * rather than risking an incorrect tree replay.
-   */
+  Rebase merge v1: fast-forward when possible, else single-commit replay.
+  Multi-commit non-fast-forward heads return a conflict (use squash/merge)
+  rather than risking an incorrect tree replay.
+  */
   public async rebaseMerge(input: { baseBranch: string; headOid: string; author: MergeAuthor }): Promise<MergeOutcome> {
     const preamble = await this.resolveMergeBase(input.baseBranch, input.headOid);
     if ('alreadyMerged' in preamble) return { type: 'already-merged', commitOid: preamble.alreadyMerged };

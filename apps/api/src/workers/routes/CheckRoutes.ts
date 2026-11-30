@@ -49,7 +49,7 @@ function enqueueChecksBestEffort(
 ): void {
   try {
     const stub = getCheckRunnerStub(env, fullName);
-    void stub.enqueueChecks(input).catch(() => undefined);
+    void stub.enqueueChecks(input).catch(() => {});
   } catch {
     // DO unavailable (tests/legacy env) — cron stale task still times out rows.
   }

@@ -35,7 +35,7 @@ describe('branch name schema hardening', () => {
 
   it('rejects empty/overlong', () => {
     expect(branchNameSchema.safeParse('').success).toBe(false);
-    expect(branchNameSchema.safeParse('   ').success).toBe(false);
+    expect(branchNameSchema.safeParse(' '.repeat(3)).success).toBe(false);
     expect(branchNameSchema.safeParse('a'.repeat(256)).success).toBe(false);
   });
 });
@@ -48,7 +48,7 @@ describe('asset name schema hardening', () => {
   });
 
   it('rejects traversal and separators', () => {
-    for (const bad of ['../escape', '..', 'a/b', 'a\\b', '.git', 'a\0b', '']) {
+    for (const bad of ['../escape', '..', 'a/b', String.raw`a\b`, '.git', 'a\0b', '']) {
       expect(assetNameSchema.safeParse(bad).success, bad).toBe(false);
     }
   });

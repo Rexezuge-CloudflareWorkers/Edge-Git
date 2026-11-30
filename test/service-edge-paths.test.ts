@@ -15,14 +15,28 @@ describe('TokenService.resolveAccountEmail', () => {
   });
 
   it('falls back to the stored anchor for a row with no account, or an account that is gone', async () => {
-    await expect(resolve(withIdentity(async () => null), { userEmail: 'Old@X.co', userId: 'u1' })).resolves.toBe('old@x.co');
-    await expect(resolve(withIdentity(async () => ({ email: 'never@x.co' })), { userEmail: 'Old@X.co', userId: null })).resolves.toBe('old@x.co');
+    await expect(
+      resolve(
+        withIdentity(async () => null),
+        { userEmail: 'Old@X.co', userId: 'u1' },
+      ),
+    ).resolves.toBe('old@x.co');
+    await expect(
+      resolve(
+        withIdentity(async () => ({ email: 'never@x.co' })),
+        { userEmail: 'Old@X.co', userId: null },
+      ),
+    ).resolves.toBe('old@x.co');
   });
 
   it('degrades to the anchor on a missing registry, and refuses on any other fault', async () => {
-    const legacy = withIdentity(async () => Promise.reject(new Error('D1_ERROR: no such table: user_emails')));
+    const legacy = withIdentity(async () => {
+      throw new Error('D1_ERROR: no such table: user_emails');
+    });
     await expect(resolve(legacy, { userEmail: 'Old@X.co', userId: 'u1' })).resolves.toBe('old@x.co');
-    const outage = withIdentity(async () => Promise.reject(new Error('D1_ERROR: network connection lost')));
+    const outage = withIdentity(async () => {
+      throw new Error('D1_ERROR: network connection lost');
+    });
     await expect(resolve(outage, { userEmail: 'Old@X.co', userId: 'u1' })).rejects.toThrow('network connection lost');
   });
 });
@@ -43,7 +57,7 @@ describe('UserService.upsertUser derives a handle from the address', () => {
             ensureUsername: async (_id: string, handle: string) => void ensured.push(handle),
           }) as never,
         userEmailDAO: async () => ({ get: async () => null }) as never,
-        namespaceDAO: async () => ({ isTaken: async (ci: string) => taken.has(ci), claimIgnore: async () => undefined }) as never,
+        namespaceDAO: async () => ({ isTaken: async (ci: string) => taken.has(ci), claimIgnore: async () => {} }) as never,
         organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
       },
     );
@@ -81,7 +95,7 @@ describe('ReleaseAssetStore.removeAll', () => {
           if (failing.has(path)) throw new Error('EACCES');
           removed.push(path);
         },
-        rmdir: async () => undefined,
+        rmdir: async () => {},
       },
     };
     return { fs: fs as never, removed };
@@ -96,7 +110,13 @@ describe('ReleaseAssetStore.removeAll', () => {
   it('refuses a traversal id and tolerates a missing directory', async () => {
     const { fs } = fsWith([]);
     await expect(new ReleaseAssetStore(fs, {} as Env).removeAll({ releaseId: '../evil' })).resolves.toEqual({ deleted: 0 });
-    const gone = { promises: { readdir: async () => Promise.reject(new Error('ENOENT')) } } as never;
+    const gone = {
+      promises: {
+        readdir: async () => {
+          throw new Error('ENOENT');
+        },
+      },
+    } as never;
     await expect(new ReleaseAssetStore(gone, {} as Env).removeAll({ releaseId: 'rel1' })).resolves.toEqual({ deleted: 0 });
   });
 });

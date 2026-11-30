@@ -52,11 +52,11 @@ interface CodeTabOverview {
 }
 
 /**
- * Overview data slice extracted from `CodeTab` (500 LOC god-file).
- * Owns the aggregate overview DO RPC + lazy last-commit enrichment + inflight
- * sharing so auth upgrades never double-fetch. The component keeps only
- * selection state + rendering.
- */
+Overview data slice extracted from `CodeTab` (500 LOC god-file).
+Owns the aggregate overview DO RPC + lazy last-commit enrichment + inflight
+sharing so auth upgrades never double-fetch. The component keeps only
+selection state + rendering.
+*/
 function useCodeTabOverview(
   owner: string,
   repo: string,
@@ -146,8 +146,7 @@ function useCodeTabOverview(
         // Enrichment re-reads the tree with per-file last-commit data (one log
         // walk per entry in the DO). Capped at 10 entries and delayed so fast
         // navigation never fans out into dozens of DO rows per page view.
-        const shouldEnrich =
-          overview.tree.length <= 10 && (typeof document === 'undefined' || !document.hidden);
+        const shouldEnrich = overview.tree.length <= 10 && (typeof document === 'undefined' || !document.hidden);
         const enrichKey = `${key}/${treeRef ?? ''}/${dir ?? ''}`;
         if (shouldEnrich && st.enrichedKey !== enrichKey) {
           await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -183,7 +182,8 @@ function useCodeTabOverview(
           }
         }
       } catch (error) {
-        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadFiles', 'Failed To Load Repository Files.'));
+        if (!cancelled)
+          showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadFiles', 'Failed To Load Repository Files.'));
         if (!cancelled) setLoading(false);
       }
     };

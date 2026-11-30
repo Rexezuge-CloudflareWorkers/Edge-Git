@@ -62,7 +62,10 @@ class ProjectDAO extends BaseDAO {
     creatorEmail: string;
     now: number;
   }): Promise<void> {
-    await this.run("INSERT INTO projects (id, repository_id, number, title, description, status, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?)", [input.id, input.repositoryId, input.number, input.title, input.description, input.creatorEmail, input.now, input.now]);
+    await this.run(
+      "INSERT INTO projects (id, repository_id, number, title, description, status, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?)",
+      [input.id, input.repositoryId, input.number, input.title, input.description, input.creatorEmail, input.now, input.now],
+    );
   }
 
   public async listByRepo(repositoryId: string): Promise<ProjectRow[]> {
@@ -123,17 +126,23 @@ class ProjectDAO extends BaseDAO {
       .prepare('DELETE FROM project_cards WHERE project_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.database
       .prepare('DELETE FROM project_columns WHERE project_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.run('DELETE FROM projects WHERE id = ? AND repository_id = ?', [id, repositoryId]);
   }
 
   public async createColumn(input: { id: string; projectId: string; title: string; position: number; now: number }): Promise<void> {
-    await this.run('INSERT INTO project_columns (id, project_id, title, position, created_at) VALUES (?, ?, ?, ?, ?)', [input.id, input.projectId, input.title, input.position, input.now]);
+    await this.run('INSERT INTO project_columns (id, project_id, title, position, created_at) VALUES (?, ?, ?, ?, ?)', [
+      input.id,
+      input.projectId,
+      input.title,
+      input.position,
+      input.now,
+    ]);
   }
 
   public async listColumns(projectId: string): Promise<ProjectColumnRow[]> {
@@ -162,7 +171,7 @@ class ProjectDAO extends BaseDAO {
       .prepare('DELETE FROM project_cards WHERE column_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.run('DELETE FROM project_columns WHERE id = ? AND project_id = ?', [id, projectId]);
   }
 
@@ -179,7 +188,23 @@ class ProjectDAO extends BaseDAO {
     creatorEmail: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO project_cards (id, project_id, column_id, kind, note_title, note_body, issue_id, pull_request_id, position, archived, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)', [input.id, input.projectId, input.columnId, input.kind, input.noteTitle, input.noteBody, input.issueId, input.pullRequestId, input.position, input.creatorEmail, input.now, input.now]);
+    await this.run(
+      'INSERT INTO project_cards (id, project_id, column_id, kind, note_title, note_body, issue_id, pull_request_id, position, archived, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)',
+      [
+        input.id,
+        input.projectId,
+        input.columnId,
+        input.kind,
+        input.noteTitle,
+        input.noteBody,
+        input.issueId,
+        input.pullRequestId,
+        input.position,
+        input.creatorEmail,
+        input.now,
+        input.now,
+      ],
+    );
   }
 
   public async listCards(projectId: string, includeArchived = false): Promise<ProjectCardRow[]> {
@@ -206,11 +231,22 @@ class ProjectDAO extends BaseDAO {
   }
 
   public async moveCard(id: string, projectId: string, columnId: string, position: number, now: number): Promise<void> {
-    await this.run('UPDATE project_cards SET column_id = ?, position = ?, updated_at = ? WHERE id = ? AND project_id = ?', [columnId, position, now, id, projectId]);
+    await this.run('UPDATE project_cards SET column_id = ?, position = ?, updated_at = ? WHERE id = ? AND project_id = ?', [
+      columnId,
+      position,
+      now,
+      id,
+      projectId,
+    ]);
   }
 
   public async setCardArchived(id: string, projectId: string, archived: boolean, now: number): Promise<void> {
-    await this.run('UPDATE project_cards SET archived = ?, updated_at = ? WHERE id = ? AND project_id = ?', [archived ? 1 : 0, now, id, projectId]);
+    await this.run('UPDATE project_cards SET archived = ?, updated_at = ? WHERE id = ? AND project_id = ?', [
+      archived ? 1 : 0,
+      now,
+      id,
+      projectId,
+    ]);
   }
 
   public async deleteCard(id: string, projectId: string): Promise<void> {
@@ -229,7 +265,7 @@ class ProjectDAO extends BaseDAO {
   public async deleteByRepo(repositoryId: string): Promise<void> {
     const projects = await this.listByRepo(repositoryId).catch(() => []);
     for (const project of projects) {
-      await this.deleteProject(project.id, repositoryId).catch(() => undefined);
+      await this.deleteProject(project.id, repositoryId).catch(() => {});
     }
   }
 }

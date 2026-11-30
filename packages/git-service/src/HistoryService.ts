@@ -7,12 +7,9 @@ import { TreeReader } from './TreeReader';
 import { TreeDiffer } from './TreeDiffer';
 import type { FileStateChange } from './TreeDiffer';
 import { BlameReader } from './BlameReader';
+import { consoleGitLogger } from './GitLogger';
 
-const logger = {
-  warn: (...args: unknown[]): void => console.warn('[WARN] [GitService]', ...args),
-  info: (...args: unknown[]): void => console.info('[INFO] [GitService]', ...args),
-  error: (...args: unknown[]): void => console.error('[ERROR] [GitService]', ...args),
-};
+const logger = consoleGitLogger;
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
@@ -190,10 +187,10 @@ export class HistoryService {
   }
 
   /**
-   * Blame v1: attribute each line of `filepath` at `ref` to the most recent
-   * commit that last touched it. Delegates to `BlameReader` (SRP); see that
-   * class for the walk-forward attribution algorithm and caps.
-   */
+  Blame v1: attribute each line of `filepath` at `ref` to the most recent
+  commit that last touched it. Delegates to `BlameReader` (SRP); see that
+  class for the walk-forward attribution algorithm and caps.
+  */
   async getBlame(
     ref: string,
     filepath: string,

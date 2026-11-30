@@ -62,12 +62,16 @@ class SearchService {
 
   public static isIndexablePath(path: string): boolean {
     const p = path.trim();
-    if (!p || p.length > 512) return false;
-    if (p.includes('..') || p.startsWith('/') || p.includes(String.fromCodePoint(0))) return false;
+    if (!p || p.length > 512 || p.includes('..') || p.startsWith('/') || p.includes(String.fromCodePoint(0))) return false;
     // Skip vendored/minified/lock artifacts to keep the index small.
-    if (p.startsWith('node_modules/') || p.includes('/node_modules/')) return false;
-    if (p === 'pnpm-lock.yaml' || p === 'package-lock.json' || p.endsWith('.min.js') || p.endsWith('.map')) return false;
-    return true;
+    return !(
+      p.startsWith('node_modules/') ||
+      p.includes('/node_modules/') ||
+      p === 'pnpm-lock.yaml' ||
+      p === 'package-lock.json' ||
+      p.endsWith('.min.js') ||
+      p.endsWith('.map')
+    );
   }
 
   public static truncateForIndex(content: string): string {
@@ -93,10 +97,10 @@ class SearchService {
   }
 
   /**
-   * Template for visibility-filtered search (why: 5 search* methods duplicated
-   * sanitize -> over-fetch -> getRole loop; sequential N+1 dominated latency).
-   * Resolves roles concurrently (cap 10) and preserves candidate order.
-   */
+  Template for visibility-filtered search (why: 5 search* methods duplicated
+  sanitize -> over-fetch -> getRole loop; sequential N+1 dominated latency).
+  Resolves roles concurrently (cap 10) and preserves candidate order.
+  */
   private async filterVisibleRepos(rows: RepositoryRow[], viewer: string | null, limit: number): Promise<RepositoryRow[]> {
     if (rows.length === 0) return [];
     const permission = await this.resolvePermission();
@@ -152,11 +156,11 @@ class SearchService {
   }
 
   /**
-   * Strategy for repo-scoped visibility search (why: searchIssues/Pulls/Code/
-   * Discussions duplicated over-fetch → batch repo load → concurrent
-   * visibility → truncate). Callers supply only the DAO fetch and the repo-id
-   * extractor; ordering and truncation stay in one place.
-   */
+  Strategy for repo-scoped visibility search (why: searchIssues/Pulls/Code/
+  Discussions duplicated over-fetch → batch repo load → concurrent
+  visibility → truncate). Callers supply only the DAO fetch and the repo-id
+  extractor; ordering and truncation stay in one place.
+  */
   private async runVisibilitySearch<T, R = T>(
     query: string,
     viewerEmail: string | null,
@@ -240,8 +244,7 @@ class SearchService {
   }
 
   public async indexFile(input: { repoId: string; path: string; oid: string | null; content: string }): Promise<boolean> {
-    if (!SearchService.isIndexablePath(input.path)) return false;
-    if (input.content.includes(String.fromCodePoint(0))) return false;
+    if (!SearchService.isIndexablePath(input.path) || input.content.includes(String.fromCodePoint(0))) return false;
     const dao = await this.deps.searchDAO();
     await dao.upsertCodeFile({
       repoId: input.repoId,
@@ -274,8 +277,7 @@ class SearchService {
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const rows: Array<{ repoId: string; path: string; oid: string | null; content: string; now: number }> = [];
     for (const entry of entries) {
-      if (!SearchService.isIndexablePath(entry.path)) continue;
-      if (entry.content.includes(String.fromCodePoint(0))) continue;
+      if (!SearchService.isIndexablePath(entry.path) || entry.content.includes(String.fromCodePoint(0))) continue;
       rows.push({ repoId: entry.repoId, path: entry.path, oid: entry.oid, content: SearchService.truncateForIndex(entry.content), now });
     }
     if (rows.length === 0) return 0;

@@ -2,9 +2,9 @@ import { defineContract, defineEndpoint } from '@rexezuge/contracts';
 import { z } from 'zod';
 
 /**
- * The signed-in caller, as `GET /user/me` answers it. `username` is absent when the profile could not be read: the
- * caller is still signed in, and the SPA falls back to the address.
- */
+The signed-in caller, as `GET /user/me` answers it. `username` is absent when the profile could not be read: the
+caller is still signed in, and the SPA falls back to the address.
+*/
 const currentUserSchema = z.object({
   email: z.string(),
   username: z.string().nullable().optional(),

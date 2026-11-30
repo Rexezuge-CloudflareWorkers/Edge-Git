@@ -17,7 +17,10 @@ describe('AuditLogDAO.query', () => {
   it('turns every filter into a bound condition, newest first', async () => {
     const db = createMemoryD1();
     const dao = new AuditLogDAO(db.asD1());
-    await dao.query({ orgId: 'o1', repoId: 'r1', userEmail: 'A@x.co', action: 'push', resourcePrefix: 'alice/de_mo%', startTime: 5, endTime: 9 }, 25);
+    await dao.query(
+      { orgId: 'o1', repoId: 'r1', userEmail: 'A@x.co', action: 'push', resourcePrefix: 'alice/de_mo%', startTime: 5, endTime: 9 },
+      25,
+    );
     const call = db.calls.at(-1);
     expect(call?.sql).toContain('org_id = ?');
     expect(call?.sql).toContain('repo_id = ?');

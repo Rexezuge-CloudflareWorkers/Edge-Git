@@ -88,8 +88,7 @@ async function resolveEvents(dao: WebhookDAO, hookId: string): Promise<WebhookEv
 }
 
 function normalizeSecret(input: unknown): string {
-  if (input === undefined || input === null) return generateHookSecret();
-  if (input === '') return generateHookSecret();
+  if (input === undefined || input === null || input === '') return generateHookSecret();
   if (typeof input !== 'string' || input.length < MIN_CUSTOM_SECRET_LENGTH || input.length > MAX_SECRET_LENGTH) {
     throw new BadRequestError(`secret must be ${MIN_CUSTOM_SECRET_LENGTH}-${MAX_SECRET_LENGTH} characters (omit to auto-generate)`);
   }

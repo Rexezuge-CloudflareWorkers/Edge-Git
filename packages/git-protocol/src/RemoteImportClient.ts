@@ -19,9 +19,9 @@ interface RemotePack {
 }
 
 /**
- * Minimal injected HTTP surface so the client stays testable without
- * network access. Production call sites adapt the global `fetch`.
- */
+Minimal injected HTTP surface so the client stays testable without
+network access. Production call sites adapt the global `fetch`.
+*/
 interface RemoteGitFetcher {
   get(
     url: string,
@@ -52,19 +52,18 @@ function readPackets(body: Uint8Array): Uint8Array[] {
 }
 
 /**
- * Parse a Smart HTTP `info/refs?service=git-upload-pack` advertisement
- * into ref→oid pairs (heads + tags only) plus the advertised `HEAD` symref
- * target, if any. Skips the `# service=` header and capability suffixes
- * after NUL. The symref lets import/mirror preserve the upstream default
- * branch instead of leaving HEAD dangling at the fresh-repo `main`.
- */
+Parse a Smart HTTP `info/refs?service=git-upload-pack` advertisement
+into ref→oid pairs (heads + tags only) plus the advertised `HEAD` symref
+target, if any. Skips the `# service=` header and capability suffixes
+after NUL. The symref lets import/mirror preserve the upstream default
+branch instead of leaving HEAD dangling at the fresh-repo `main`.
+*/
 function parseUploadPackAdvertisement(body: Uint8Array, maxRefs: number): { refs: RemoteRef[]; symbolicHead: string | null } {
   const refs: RemoteRef[] = [];
   let symbolicHead: string | null = null;
   for (const payload of readPackets(body)) {
     const text = PktLine.decodeText(payload);
-    if (text.startsWith('# service=')) continue;
-    if (text === 'NAK\n' || text === 'NAK') continue;
+    if (text.startsWith('# service=') || text === 'NAK\n' || text === 'NAK') continue;
     const nul = text.indexOf('\0');
     const line = (nul === -1 ? text : text.slice(0, nul)).trim();
     if (nul !== -1 && symbolicHead === null && /^[0-9a-f]{40} HEAD\s*$/.test(line)) {
@@ -83,10 +82,10 @@ function parseUploadPackAdvertisement(body: Uint8Array, maxRefs: number): { refs
 }
 
 /**
- * Build a protocol-v0 `git-upload-pack` request wanting every oid (full
- * history import into an empty repo). First want line carries the
- * capabilities; the request ends with flush + `done`.
- */
+Build a protocol-v0 `git-upload-pack` request wanting every oid (full
+history import into an empty repo). First want line carries the
+capabilities; the request ends with flush + `done`.
+*/
 function buildUploadPackRequest(wants: string[]): Uint8Array {
   if (wants.length === 0) throw new Error('at least one want is required');
   for (const oid of wants) {
@@ -108,10 +107,10 @@ interface DecodedPack {
 }
 
 /**
- * Decode a sideband-64k upload-pack response into raw pack bytes. Progress
- * (band 2) is dropped; remote errors (band 3) throw. A leading `NAK`
- * line is accepted and skipped.
- */
+Decode a sideband-64k upload-pack response into raw pack bytes. Progress
+(band 2) is dropped; remote errors (band 3) throw. A leading `NAK`
+line is accepted and skipped.
+*/
 function decodeUploadPackResponse(body: Uint8Array, maxPackBytes: number): DecodedPack {
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -146,9 +145,9 @@ function decodeUploadPackResponse(body: Uint8Array, maxPackBytes: number): Decod
 }
 
 /**
- * Fetch every head/tag pack from a public remote: advertise → want-all →
- * sideband decode. All bounds are enforced before returning.
- */
+Fetch every head/tag pack from a public remote: advertise → want-all →
+sideband decode. All bounds are enforced before returning.
+*/
 async function fetchRemotePack(
   fetcher: RemoteGitFetcher,
   sourceUrl: string,

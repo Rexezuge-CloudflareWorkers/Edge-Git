@@ -48,15 +48,14 @@ import { registerWikiPublicRoutes, registerWikiUserRoutes } from './routes/WikiR
 import { registerSnippetPublicRoutes, registerSnippetUserRoutes } from './routes/SnippetRoutes';
 import { registerCollabPublicRoutes, registerCollabUserRoutes } from './routes/CollabRoutes';
 
-
 const logger = createLogger('EdgeGitWorker');
 
 /**
- * The git smart-HTTP plane: `info/refs`, `git-upload-pack`, `git-receive-pack`.
- *
- * Its callers are git clients (anonymous, or PAT / deploy-key Basic or Bearer), not browsers. Every option below that
- * is scoped to that plane matches exactly these three suffixes and nothing else.
- */
+The git smart-HTTP plane: `info/refs`, `git-upload-pack`, `git-receive-pack`.
+
+Its callers are git clients (anonymous, or PAT / deploy-key Basic or Bearer), not browsers. Every option below that
+is scoped to that plane matches exactly these three suffixes and nothing else.
+*/
 const GIT_PLANE = /^\/[^/]+\/[^/]+\/(?:info\/refs|git-upload-pack|git-receive-pack)$/;
 const GIT_RECEIVE_PACK = /^\/[^/]+\/[^/]+\/git-receive-pack$/;
 const GIT_UPLOAD_PACK = /^\/[^/]+\/[^/]+\/git-upload-pack$/;
@@ -70,20 +69,20 @@ const ceiling = (configured: number): number => Math.max(DEFAULT_BODY_BYTES, con
 const base64Ceiling = (rawBytes: number): number => Math.ceil(rawBytes * 1.4) + 4096;
 
 /**
- * Paths whose responses must not be cached besides `/user/*`: anything that reflects issues, pulls or the audit log.
- * Public `/repos/*` stays cacheable otherwise. The kit applies `no-store` to every response on a sensitive path, error
- * envelopes and 404s included.
- */
+Paths whose responses must not be cached besides `/user/*`: anything that reflects issues, pulls or the audit log.
+Public `/repos/*` stays cacheable otherwise. The kit applies `no-store` to every response on a sensitive path, error
+envelopes and 404s included.
+*/
 const isReflectedPrivatePath = (path: string): boolean => path.includes('/issues') || path.includes('/pulls') || path.includes('/audit');
 
 /**
- * One cron Durable Object instance per schedule.
- *
- * The kit's default forwards every tick to `idFromName('global')`, whose in-flight guard is one flag for the whole
- * object. This worker has two schedules (the 10-minute tick and the 4-hour code-search tick), and a long search
- * backfill used to answer `already_running` to the fast tick and drop token pruning. Naming the instance after the
- * schedule keeps the per-schedule single-flight the old Durable Object had.
- */
+One cron Durable Object instance per schedule.
+
+The kit's default forwards every tick to `idFromName('global')`, whose in-flight guard is one flag for the whole
+object. This worker has two schedules (the 10-minute tick and the 4-hour code-search tick), and a long search
+backfill used to answer `already_running` to the fast tick and drop token pruning. Naming the instance after the
+schedule keeps the per-schedule single-flight the old Durable Object had.
+*/
 // TODO(sdk): offer a per-schedule instance name on the default `onScheduled` (e.g. a `cronInstanceName(event)` hook) so this override can go.
 const cronInstanceName = (cron: string): string => (cron === '' ? 'global' : `cron:${cron}`);
 
@@ -158,7 +157,8 @@ class EdgeGitWorker extends AbstractEntrypointWorker {
         afterAuth: [{ path: '/user/*', handler: MiddlewareHandlers.webhookFlush() }],
       },
 
-      routes: (_app, { hono: app, registerContract }) => {
+      routes: (_app, raw) => {
+        const app = raw.hono;
         // User home (public shell; data is gated per-endpoint).
         app.get('/', (c) => c.html(SPA_HTML));
         app.get('/health', (c) => c.json({ ok: true, service: 'edge-git' }));
@@ -184,7 +184,7 @@ class EdgeGitWorker extends AbstractEntrypointWorker {
 
         // Protected UI/API surface (behind the `/user/*` auth step).
         // `GET /user/me` and the token group are `@rexezuge/contracts` endpoints (`@edge-git/contracts`).
-        registerContractRoutes(registerContract);
+        registerContractRoutes(raw);
         registerUserRepoRoutes(app);
         registerUserSettingsRoutes(app);
         registerOrgRoutes(app);
@@ -240,22 +240,14 @@ class EdgeGitWorker extends AbstractEntrypointWorker {
             if (!RESERVED_NAMESPACE_NAMES.has(segment)) return c.html(SPA_HTML);
             return c.notFound();
           }
-          if (/^\/[^/]+\/[^/]+\/?$/.test(path)) {
-            return c.html(SPA_HTML);
-          }
-          if (/^\/[^/]+\/[^/]+\/issues\/[^/]+\/?$/.test(path)) {
-            return c.html(SPA_HTML);
-          }
-          if (/^\/[^/]+\/[^/]+\/pulls\/[^/]+\/?$/.test(path)) {
-            return c.html(SPA_HTML);
-          }
-          if (/^\/[^/]+\/[^/]+\/commit\/[^/]+\/?$/.test(path)) {
-            return c.html(SPA_HTML);
-          }
-          if (/^\/[^/]+\/[^/]+\/compare\/?$/.test(path)) {
-            return c.html(SPA_HTML);
-          }
-          if (/^\/[^/]+\/[^/]+\/commits\/?$/.test(path)) {
+          if (
+            /^\/[^/]+\/[^/]+\/?$/.test(path) ||
+            /^\/[^/]+\/[^/]+\/issues\/[^/]+\/?$/.test(path) ||
+            /^\/[^/]+\/[^/]+\/pulls\/[^/]+\/?$/.test(path) ||
+            /^\/[^/]+\/[^/]+\/commit\/[^/]+\/?$/.test(path) ||
+            /^\/[^/]+\/[^/]+\/compare\/?$/.test(path) ||
+            /^\/[^/]+\/[^/]+\/commits\/?$/.test(path)
+          ) {
             return c.html(SPA_HTML);
           }
           return c.notFound();
@@ -269,12 +261,12 @@ class EdgeGitWorker extends AbstractEntrypointWorker {
   }
 
   /**
-   * The sink for an unhandled rejection at this base's boundary.
-   *
-   * The kit's default logs the class name and a short type/code only, which is safe but blind. This worker's call path
-   * can carry a secret (a token, a webhook signing secret, a bearer header), so the message stays the kit's static
-   * one and the *value* is redacted here, where the threat model lives.
-   */
+  The sink for an unhandled rejection at this base's boundary.
+  
+  The kit's default logs the class name and a short type/code only, which is safe but blind. This worker's call path
+  can carry a secret (a token, a webhook signing secret, a bearer header), so the message stays the kit's static
+  one and the *value* is redacted here, where the threat model lives.
+  */
   protected override reportUnhandled(message: string, error: unknown): void {
     logger.error(message, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
   }

@@ -14,7 +14,10 @@ const db = { prepare: () => ({ bind: () => ({}) }) };
 describe('service default wiring', () => {
   const services = Object.entries(modules).flatMap(([file, mod]) =>
     Object.entries(mod)
-      .filter(([name, value]) => typeof value === 'function' && /Service$/.test(name) && /^class\s/.test(Function.prototype.toString.call(value)))
+      .filter(
+        ([name, value]) =>
+          typeof value === 'function' && name.endsWith('Service') && /^class\s/.test(Function.prototype.toString.call(value)),
+      )
       .map(([name, value]) => ({ file, name, ctor: value as Constructible })),
   );
 

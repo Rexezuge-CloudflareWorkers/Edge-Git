@@ -30,10 +30,10 @@ interface PermissionServiceDeps {
   teamMemberDAO?: () => Promise<TeamMemberDAO>;
   teamGrantDAO?: () => Promise<TeamRepoGrantDAO>;
   /**
-   * Address → account id. Required for an address to keep its access after it
-   * changes: membership and ownership are keyed on the id, and only the
-   * authenticated address is available at the call site.
-   */
+  Address → account id. Required for an address to keep its access after it
+  changes: membership and ownership are keyed on the id, and only the
+  authenticated address is available at the call site.
+  */
   userIdentity?: () => Promise<UserIdentityService>;
   // Fail-closed schema mode: when true, missing-table/column errors throw
   // DatabaseError instead of degrading to public-read/collaborator fallbacks.
@@ -71,11 +71,11 @@ class PermissionService {
   }
 
   /**
-   * Whether a missing-table/column error may degrade to a fallback.
-   * Centralizes the fail-open guard: every `catch` in `getRole`/`getTeamRole`
-   * routes through here so strict mode (production) fails closed with
-   * DatabaseError instead of silently treating outage/skew as public-read.
-   */
+  Whether a missing-table/column error may degrade to a fallback.
+  Centralizes the fail-open guard: every `catch` in `getRole`/`getTeamRole`
+  routes through here so strict mode (production) fails closed with
+  DatabaseError instead of silently treating outage/skew as public-read.
+  */
   private isTolerableSchemaError(error: unknown): boolean {
     if (this.deps.strictSchema) return false;
     return isMissingSchemaError(error);
@@ -105,15 +105,15 @@ class PermissionService {
   }
 
   /**
-   * Account id for the viewing address, or null when unknown.
-   *
-   * Only the address is available at the call site, so it is resolved here and
-   * memoized for the request. Every grant below is then matched on the id, which
-   * is what makes an address change non-destructive: the grant is attached to
-   * the account, not to the string the viewer happens to present. Rows written
-   * before 0028 still match on the address, since their `user_id` is backfilled
-   * but the viewer may not be.
-   */
+  Account id for the viewing address, or null when unknown.
+  
+  Only the address is available at the call site, so it is resolved here and
+  memoized for the request. Every grant below is then matched on the id, which
+  is what makes an address change non-destructive: the grant is attached to
+  the account, not to the string the viewer happens to present. Rows written
+  before 0028 still match on the address, since their `user_id` is backfilled
+  but the viewer may not be.
+  */
   private async resolveViewerId(viewer: string): Promise<string | null> {
     const key = viewer.toLowerCase();
     const cached = this.viewerIds.get(key);
@@ -165,7 +165,9 @@ class PermissionService {
           if (maybeOrg && (repo.org_id === maybeOrg.id || repo.owner_type === 'org')) orgId = maybeOrg.id;
         } catch (error) {
           if (!this.isTolerableSchemaError(error))
-            throw new DatabaseError(`Failed to resolve organization: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+            throw new DatabaseError(`Failed to resolve organization: ${error instanceof Error ? error.message : String(error)}`, false, {
+              cause: error,
+            });
           // ignore — legacy DB without organizations table
         }
       }
@@ -173,30 +175,34 @@ class PermissionService {
       if (!this.isTolerableSchemaError(error))
         throw error instanceof DatabaseError
           ? error
-          : new DatabaseError(`Failed to resolve permission: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+          : new DatabaseError(`Failed to resolve permission: ${error instanceof Error ? error.message : String(error)}`, false, {
+              cause: error,
+            });
       orgId = null;
     }
 
     if (orgId) {
       try {
         const memberDAO = await this.deps.organizationMemberDAO();
-        const membership =
-          (viewerId ? await memberDAO.getByUserId(orgId, viewerId) : null) ?? (await memberDAO.get(orgId, viewer));
+        const membership = (viewerId ? await memberDAO.getByUserId(orgId, viewerId) : null) ?? (await memberDAO.get(orgId, viewer));
         if (membership?.role === 'owner') return 'admin';
       } catch (error) {
         if (!this.isTolerableSchemaError(error))
-          throw new DatabaseError(`Failed to check org membership: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+          throw new DatabaseError(`Failed to check org membership: ${error instanceof Error ? error.message : String(error)}`, false, {
+            cause: error,
+          });
         // missing table → fall through to collaborator/public checks
       }
       let best: RepoPermission | null = null;
       try {
         const collabDAO = await this.deps.repoCollaboratorDAO();
-        const grant =
-          (viewerId ? await collabDAO.getByUserId(repo.id, viewerId) : null) ?? (await collabDAO.get(repo.id, viewer));
+        const grant = (viewerId ? await collabDAO.getByUserId(repo.id, viewerId) : null) ?? (await collabDAO.get(repo.id, viewer));
         if (grant) best = grant.role;
       } catch (error) {
         if (!this.isTolerableSchemaError(error))
-          throw new DatabaseError(`Failed to check collaborator grant: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+          throw new DatabaseError(`Failed to check collaborator grant: ${error instanceof Error ? error.message : String(error)}`, false, {
+            cause: error,
+          });
       }
       // Team-derived grants (org repos only): max of direct + team grants.
       // Missing team tables (legacy DBs/fakes) fall through silently.
@@ -207,7 +213,9 @@ class PermissionService {
         if (!this.isTolerableSchemaError(error))
           throw error instanceof DatabaseError
             ? error
-            : new DatabaseError(`Failed to check team grants: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+            : new DatabaseError(`Failed to check team grants: ${error instanceof Error ? error.message : String(error)}`, false, {
+                cause: error,
+              });
       }
       if (best) return best;
       return isPrivate ? null : 'read';
@@ -223,25 +231,26 @@ class PermissionService {
     }
     try {
       const collabDAO = await this.deps.repoCollaboratorDAO();
-      const grant =
-        (viewerId ? await collabDAO.getByUserId(repo.id, viewerId) : null) ?? (await collabDAO.get(repo.id, viewer));
+      const grant = (viewerId ? await collabDAO.getByUserId(repo.id, viewerId) : null) ?? (await collabDAO.get(repo.id, viewer));
       if (grant) return grant.role;
     } catch (error) {
       if (!this.isTolerableSchemaError(error))
-        throw new DatabaseError(`Failed to check collaborator grant: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+        throw new DatabaseError(`Failed to check collaborator grant: ${error instanceof Error ? error.message : String(error)}`, false, {
+          cause: error,
+        });
     }
     return isPrivate ? null : 'read';
   }
 
   /**
-   * Best team-derived role for a viewer on an org repo: for every grant on
-   * this repo, checks membership in the granting team (scoped to the same
-   * org) and returns the max role. Teams never apply to user-owned repos.
-   *
-   * Batched (Otter `RepositoryHelper` pattern): team rows + membership rows
-   * load concurrently with per-request dedup so the git-auth hot path is
-   * `1 grant list + 1 fan-out` instead of sequential N+1 round-trips.
-   */
+  Best team-derived role for a viewer on an org repo: for every grant on
+  this repo, checks membership in the granting team (scoped to the same
+  org) and returns the max role. Teams never apply to user-owned repos.
+  
+  Batched (Otter `RepositoryHelper` pattern): team rows + membership rows
+  load concurrently with per-request dedup so the git-auth hot path is
+  `1 grant list + 1 fan-out` instead of sequential N+1 round-trips.
+  */
   private async getTeamRole(orgId: string, repoId: string, viewer: string, viewerId: string | null): Promise<RepoPermission | null> {
     const grantDAO = await this.deps.teamGrantDAO();
     let grants: Array<{ team_id: string; role: RepoPermission }>;
@@ -249,7 +258,9 @@ class PermissionService {
       grants = await grantDAO.listByRepo(repoId);
     } catch (error) {
       if (!this.isTolerableSchemaError(error))
-        throw new DatabaseError(`Failed to list team grants: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+        throw new DatabaseError(`Failed to list team grants: ${error instanceof Error ? error.message : String(error)}`, false, {
+          cause: error,
+        });
       return null;
     }
     if (grants.length === 0) return null;
@@ -261,7 +272,9 @@ class PermissionService {
         return await op;
       } catch (error) {
         if (!this.isTolerableSchemaError(error))
-          throw new DatabaseError(`Failed to resolve team role: ${error instanceof Error ? error.message : String(error)}`, false, { cause: error });
+          throw new DatabaseError(`Failed to resolve team role: ${error instanceof Error ? error.message : String(error)}`, false, {
+            cause: error,
+          });
         return null;
       }
     };

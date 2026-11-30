@@ -16,7 +16,7 @@ function api(path: string, init?: RequestInit): Promise<Response> {
 function json(init?: RequestInit & { body?: unknown }): RequestInit {
   return {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
     body: JSON.stringify((init as { body?: unknown })?.body ?? {}),
   };
 }

@@ -212,10 +212,12 @@ class FetchHandler {
       for (const tag of tags) {
         if (packed.has(tag.oid)) continue;
         const target = await git.peelTag(tag.oid);
-        if (target && packed.has(target)) {
-          extra.push(tag.oid);
-          packed.add(tag.oid);
+        if (!(target && packed.has(target))) {
+          continue;
         }
+
+        extra.push(tag.oid);
+        packed.add(tag.oid);
       }
       return extra.length > 0 ? [...oids, ...extra] : oids;
     } catch {

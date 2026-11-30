@@ -90,8 +90,7 @@ export function PullsTab({
         setHeadRepos(merged.options);
         setHeadRepo(merged.selected);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadPulls', 'Failed To Load Pull Requests.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadPulls', 'Failed To Load Pull Requests.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

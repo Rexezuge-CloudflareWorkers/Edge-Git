@@ -7,10 +7,10 @@ export interface TokenRow {
   token_id: string;
   user_email: string;
   /**
-   * Owning account (0028). `user_email` is the account's frozen anchor, so a
-   * token keeps authenticating as its owner across an address change only
-   * because the owner is resolved through this key. NULL pre-migration.
-   */
+  Owning account (0028). `user_email` is the account's frozen anchor, so a
+  token keeps authenticating as its owner across an address change only
+  because the owner is resolved through this key. NULL pre-migration.
+  */
   user_id?: string | null;
   token_hash: string;
   name: string;
@@ -52,14 +52,21 @@ class UserAccessTokenDAO extends BaseDAO {
     tokenPrefix?: string | null,
     userId: string | null = null,
   ): Promise<void> {
-    await this.run('INSERT INTO user_access_tokens (token_id, user_email, token_hash, name, expires_at, last_used_at, created_at, token_prefix, user_id) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)', [tokenId, userEmail.toLowerCase(), tokenHash, name, expiresAt, now, tokenPrefix ?? null, userId]);
+    await this.run(
+      'INSERT INTO user_access_tokens (token_id, user_email, token_hash, name, expires_at, last_used_at, created_at, token_prefix, user_id) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)',
+      [tokenId, userEmail.toLowerCase(), tokenHash, name, expiresAt, now, tokenPrefix ?? null, userId],
+    );
     // Scopes live only in the junction table: fail closed by rolling back
     // the row when the junction write fails (a token without scopes must
     // never silently exist as unrestricted).
     try {
       await this.replaceScopes(tokenId, scopes ?? [], now);
     } catch (error) {
-      await this.database.prepare('DELETE FROM user_access_tokens WHERE token_id = ?').bind(tokenId).run().catch(() => undefined);
+      await this.database
+        .prepare('DELETE FROM user_access_tokens WHERE token_id = ?')
+        .bind(tokenId)
+        .run()
+        .catch(() => {});
       throw error;
     }
   }
@@ -114,12 +121,18 @@ class UserAccessTokenDAO extends BaseDAO {
   }
 
   public async delete(tokenId: string, userEmail: string): Promise<boolean> {
-    const result = await this.run('DELETE FROM user_access_tokens WHERE token_id = ? AND lower(user_email) = lower(?)', [tokenId, userEmail]);
+    const result = await this.run('DELETE FROM user_access_tokens WHERE token_id = ? AND lower(user_email) = lower(?)', [
+      tokenId,
+      userEmail,
+    ]);
     return ((result.meta as { changes?: number })?.changes ?? 0) > 0;
   }
 
   public async rotate(tokenId: string, userEmail: string, newHash: string, newPrefix: string, newExpiresAt: number): Promise<boolean> {
-    const result = await this.run('UPDATE user_access_tokens SET token_hash = ?, token_prefix = ?, expires_at = ?, last_used_at = NULL WHERE token_id = ? AND lower(user_email) = lower(?)', [newHash, newPrefix, newExpiresAt, tokenId, userEmail]);
+    const result = await this.run(
+      'UPDATE user_access_tokens SET token_hash = ?, token_prefix = ?, expires_at = ?, last_used_at = NULL WHERE token_id = ? AND lower(user_email) = lower(?)',
+      [newHash, newPrefix, newExpiresAt, tokenId, userEmail],
+    );
     return ((result.meta as { changes?: number })?.changes ?? 0) > 0;
   }
 

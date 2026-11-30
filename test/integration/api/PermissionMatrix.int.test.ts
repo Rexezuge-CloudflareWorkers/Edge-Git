@@ -15,7 +15,7 @@ function api(path: string, init?: RequestInit): Promise<Response> {
 }
 
 function json(init?: RequestInit): RequestInit {
-  return { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } };
+  return { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } };
 }
 
 describe('permission matrix on real D1 (git trust boundary)', () => {
@@ -80,7 +80,6 @@ describe('permission matrix on real D1 (git trust boundary)', () => {
   });
 
   it('manages collaborators as owner and revokes back to hidden', async () => {
-    const testEnv = env as unknown as TestEnv;
     const put = await api(
       `/user/repos/${OWNER}/${PRIV}/collaborators/second`,
       json({ method: 'PUT', body: JSON.stringify({ role: 'read' }) }),

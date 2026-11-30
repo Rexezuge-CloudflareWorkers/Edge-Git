@@ -6,7 +6,7 @@ vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>();
   return {
     ...actual,
-    useTranslation: () => ({ t: (_k: string, fallback?: string) => fallback ?? _k, i18n: { language: 'en' } }),
+    useTranslation: () => ({ t: (key: string, fallback = key) => fallback, i18n: { language: 'en' } }),
   };
 });
 

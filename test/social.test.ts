@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { EventDAO } from '@edge-git/backend-data/dao/EventDAO';
@@ -23,7 +23,7 @@ function createSocialFakeDb(): D1Queryable & { state: FakeState } {
   const db = {
     state,
     prepare(query: string) {
-      const q = query.replace(/\s+/g, ' ').trim();
+      const q = query.replaceAll(/\s+/g, ' ').trim();
       let params: unknown[] = [];
       const stmt = {
         bind(...args: unknown[]) {
@@ -99,7 +99,7 @@ function createSocialFakeDb(): D1Queryable & { state: FakeState } {
         async run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
           if (q.startsWith('INSERT OR IGNORE INTO repo_stars')) {
             const [repo_id, user_email, created_at] = params as [string, string, number];
-            if (!state.stars.some((s) => s.repo_id === repo_id && s.user_email === user_email)) {
+            if (state.stars.every((s) => !(s.repo_id === repo_id && s.user_email === user_email))) {
               state.stars.push({ repo_id, user_email, created_at });
               return { success: true, meta: { changes: 1 } };
             }
@@ -117,7 +117,7 @@ function createSocialFakeDb(): D1Queryable & { state: FakeState } {
           }
           if (q.startsWith('INSERT OR IGNORE INTO repo_watches')) {
             const [repo_id, user_email, created_at] = params as [string, string, number];
-            if (!state.watches.some((s) => s.repo_id === repo_id && s.user_email === user_email)) {
+            if (state.watches.every((s) => !(s.repo_id === repo_id && s.user_email === user_email))) {
               state.watches.push({ repo_id, user_email, created_at });
               return { success: true, meta: { changes: 1 } };
             }
@@ -134,8 +134,9 @@ function createSocialFakeDb(): D1Queryable & { state: FakeState } {
             return { success: true, meta: { changes: before - state.watches.length } };
           }
           if (q.startsWith('INSERT INTO repo_events')) {
-            const [id, repository_id, actor_email, type, subject_type, subject_number, subject_oid, payload, created_at] =
-              params as Array<string | number | null>;
+            const [id, repository_id, actor_email, type, subject_type, subject_number, subject_oid, payload, created_at] = params as Array<
+              string | number | null
+            >;
             state.events.push({
               id,
               repository_id,
@@ -162,9 +163,10 @@ function createSocialFakeDb(): D1Queryable & { state: FakeState } {
             return { success: true, meta: { changes: victims.length } };
           }
           if (q.startsWith('INSERT OR IGNORE INTO notifications')) {
-            const [id, user_email, repository_id, actor_email, type, title, subject_type, subject_number, created_at] =
-              params as Array<string | number | null>;
-            if (!state.notifications.some((n) => n.id === id)) {
+            const [id, user_email, repository_id, actor_email, type, title, subject_type, subject_number, created_at] = params as Array<
+              string | number | null
+            >;
+            if (state.notifications.every((n) => n.id !== id)) {
               state.notifications.push({
                 id,
                 user_email,
@@ -192,10 +194,12 @@ function createSocialFakeDb(): D1Queryable & { state: FakeState } {
           if (q.startsWith('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0')) {
             let changed = 0;
             for (const n of state.notifications) {
-              if (n.user_email === params[0] && n.is_read === 0) {
-                n.is_read = 1;
-                changed += 1;
+              if (!(n.user_email === params[0] && n.is_read === 0)) {
+                continue;
               }
+
+              n.is_read = 1;
+              changed += 1;
             }
             return { success: true, meta: { changes: changed } };
           }
@@ -396,14 +400,16 @@ describe('social services', () => {
         notificationDAO: async () => ({ insert: async (input: { userEmail: string }) => void inserted.push(input.userEmail) }) as never,
         watchDAO: async () => ({ listWatchers: async () => ['Watcher@Example.COM', 'actor@example.com'] }) as never,
         userDAO: async () =>
-          ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async (u: string) => (u === 'mentioned' ? { email: 'Mentioned@Example.COM' } : null) }) as never,
+          ({
+            getByCurrentEmail: async () => null,
+            getByUsernameCi: async (u: string) => (u === 'mentioned' ? { email: 'Mentioned@Example.COM' } : null),
+          }) as never,
         repositoryDAO: async () => ({ getById: async () => ({ id: 'r1', owner: 'o', name: 'r', is_private: 0 }) }) as never,
         permissionService: async () =>
           ({
             getRole: async (email: string) => (email === 'watcher@example.com' || email === 'mentioned@example.com' ? 'read' : null),
           }) as never,
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     const result = await svc.fanOut({

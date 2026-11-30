@@ -15,20 +15,20 @@ function isRetryableImportStatus(status: number): boolean {
 }
 
 /**
- * Pure retry backoff (Strategy pattern): capped exponential starting at 1s.
- * Keeps delay math unit-testable without timers; callers `await sleep()`.
- */
+Pure retry backoff (Strategy pattern): capped exponential starting at 1s.
+Keeps delay math unit-testable without timers; callers `await sleep()`.
+*/
 function importBackoffMs(attempt: number): number {
   if (!Number.isSafeInteger(attempt) || attempt < 0) return 1000;
   return Math.min(MAX_IMPORT_BACKOFF_MS, 1000 * 2 ** Math.min(attempt, 5));
 }
 
 /**
- * Thin timeout + redirect-budget facade over a `RemoteGitFetcher`.
- * `maxRedirects` is now honored (previously accepted but ignored — the
- * adapter hardcoded 3 hops). Invalid budgets/timeouts fail fast instead of
- * silently degrading the transfer.
- */
+Thin timeout + redirect-budget facade over a `RemoteGitFetcher`.
+`maxRedirects` is now honored (previously accepted but ignored — the
+adapter hardcoded 3 hops). Invalid budgets/timeouts fail fast instead of
+silently degrading the transfer.
+*/
 class RemoteImportClient {
   private readonly fetcher: RemoteGitFetcher;
   private readonly timeoutMs: number;

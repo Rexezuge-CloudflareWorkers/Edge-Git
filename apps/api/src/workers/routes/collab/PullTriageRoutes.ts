@@ -138,7 +138,7 @@ function registerCollabPullTriageRoutes(app: CollabApp): void {
         subjectNumber: pull.number,
         participantEmails: [pull.creator_email],
         mentionText: Array.isArray(body.reviewers) ? body.reviewers.join(' ') : null,
-      }).catch(() => undefined);
+      }).catch(() => {});
       return c.json({ ok: true }, 201);
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed to request reviewers'), toServiceStatus(error));

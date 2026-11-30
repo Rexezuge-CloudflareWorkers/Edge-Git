@@ -39,7 +39,7 @@ function sidebandPack(): Uint8Array {
 }
 
 function stubFetch(handler: (url: string) => Response) {
-  const realFetch = globalThis.fetch;
+  const realFetch = fetch;
   const calls: string[] = [];
   globalThis.fetch = ((url: unknown, init?: RequestInit) => {
     calls.push(String(url));
@@ -121,7 +121,7 @@ function seedRunnerState(): RunnerState {
 function runnerDb(state: RunnerState): D1Queryable {
   return {
     prepare(query: string) {
-      const q = query.replace(/\s+/g, ' ').trim();
+      const q = query.replaceAll(/\s+/g, ' ').trim();
       return {
         bind(...params: unknown[]) {
           return {
@@ -160,7 +160,7 @@ function runnerDb(state: RunnerState): D1Queryable {
               }
               if (q.includes('UPDATE repo_mirrors SET last_run_at')) {
                 const ok = q.includes("last_status = 'ok'");
-                state.runs.push({ repo: String(params[params.length - 1]), ok });
+                state.runs.push({ repo: String(params.at(-1)), ok });
                 return { success: true };
               }
               if (q.startsWith('DELETE FROM repo_mirrors WHERE')) {
@@ -178,7 +178,7 @@ function runnerDb(state: RunnerState): D1Queryable {
 
 function repoStub(refs: Array<{ ref: string; oid: string }>, calls: Record<string, unknown[]>, opts: { ancestor?: boolean } = {}) {
   return {
-    setFullName: async () => undefined,
+    setFullName: async () => {},
     listRefs: async () => ({ refs, symbolicHead: 'refs/heads/main' }),
     importPack: async (pack: Uint8Array, refsArg?: Array<{ ref: string; oid: string }>) => {
       (calls.imports ??= []).push({ pack: pack.byteLength, refs: refsArg });

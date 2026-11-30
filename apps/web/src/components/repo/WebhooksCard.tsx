@@ -53,8 +53,7 @@ export function WebhooksCard({ owner, repo, showNotice }: { owner: string; repo:
           setAvailableEvents(events.filter((e) => e !== 'ping'));
         }
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'webhooks.failedToLoad', 'Failed To Load Webhooks.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'webhooks.failedToLoad', 'Failed To Load Webhooks.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

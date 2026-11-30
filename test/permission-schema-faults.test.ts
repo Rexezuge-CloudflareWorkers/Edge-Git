@@ -11,7 +11,14 @@ const missing = new Error('D1_ERROR: no such table: repo_collaborators');
 const outage = new Error('D1_ERROR: network connection lost');
 
 const orgRepo = { id: 'r1', is_private: 1, org_id: 'org1', owner: 'acme', owner_ci: 'acme', owner_type: 'org' } as unknown as RepositoryRow;
-const userRepo = { id: 'r2', is_private: 0, owner: 'alice', owner_ci: 'alice', owner_type: 'user', owner_email: 'alice@x.co' } as unknown as RepositoryRow;
+const userRepo = {
+  id: 'r2',
+  is_private: 0,
+  owner: 'alice',
+  owner_ci: 'alice',
+  owner_type: 'user',
+  owner_email: 'alice@x.co',
+} as unknown as RepositoryRow;
 const privateUserRepo = { ...userRepo, id: 'r3', is_private: 1 } as unknown as RepositoryRow;
 
 const identity = { resolveAccountId: async () => null };
@@ -32,14 +39,34 @@ function service(overrides: Record<string, unknown>, strictSchema: boolean): Per
   } as never);
 }
 
-const throwing = (error: Error) => async () => ({ get: async () => Promise.reject(error), getByUserId: async () => Promise.reject(error) }) as never;
+const throwing = (error: Error) => async () =>
+  ({
+    get: async () => {
+      throw error;
+    },
+    getByUserId: async () => {
+      throw error;
+    },
+  }) as never;
 
 describe('PermissionService fails closed on a database fault', () => {
   it('refuses the org membership check, the collaborator grant and the team grant list', async () => {
     await expect(service({ organizationMemberDAO: throwing(outage) }, true).getRole('bob@x.co', orgRepo)).rejects.toThrow(/org membership/);
-    await expect(service({ repoCollaboratorDAO: throwing(outage) }, true).getRole('bob@x.co', orgRepo)).rejects.toThrow(/collaborator grant/);
+    await expect(service({ repoCollaboratorDAO: throwing(outage) }, true).getRole('bob@x.co', orgRepo)).rejects.toThrow(
+      /collaborator grant/,
+    );
     await expect(
-      service({ teamGrantDAO: async () => ({ listByRepo: async () => Promise.reject(outage) }) as never }, true).getRole('bob@x.co', orgRepo),
+      service(
+        {
+          teamGrantDAO: async () =>
+            ({
+              listByRepo: async () => {
+                throw outage;
+              },
+            }) as never,
+        },
+        true,
+      ).getRole('bob@x.co', orgRepo),
     ).rejects.toThrow(/team grants/);
   });
 
@@ -53,7 +80,12 @@ describe('PermissionService fails closed on a database fault', () => {
     const faulty = service(
       {
         teamGrantDAO: async () => grants as never,
-        teamDAO: async () => ({ getById: async () => Promise.reject(outage) }) as never,
+        teamDAO: async () =>
+          ({
+            getById: async () => {
+              throw outage;
+            },
+          }) as never,
         teamMemberDAO: async () => ({ get: async () => null, getByUserId: async () => null }) as never,
       },
       true,
@@ -62,7 +94,17 @@ describe('PermissionService fails closed on a database fault', () => {
   });
 
   it('rethrows an identity registry fault that is not a missing table', async () => {
-    const faulty = service({ userIdentity: async () => ({ resolveAccountId: async () => Promise.reject(outage) }) as never }, true);
+    const faulty = service(
+      {
+        userIdentity: async () =>
+          ({
+            resolveAccountId: async () => {
+              throw outage;
+            },
+          }) as never,
+      },
+      true,
+    );
     await expect(faulty.getRole('bob@x.co', userRepo)).rejects.toThrow();
   });
 });
@@ -73,8 +115,18 @@ describe('PermissionService degrades only on a missing table, and only outside s
       {
         organizationMemberDAO: throwing(missing),
         repoCollaboratorDAO: throwing(missing),
-        teamGrantDAO: async () => ({ listByRepo: async () => Promise.reject(missing) }) as never,
-        userIdentity: async () => ({ resolveAccountId: async () => Promise.reject(missing) }) as never,
+        teamGrantDAO: async () =>
+          ({
+            listByRepo: async () => {
+              throw missing;
+            },
+          }) as never,
+        userIdentity: async () =>
+          ({
+            resolveAccountId: async () => {
+              throw missing;
+            },
+          }) as never,
       },
       false,
     );

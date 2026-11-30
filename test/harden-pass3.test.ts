@@ -9,14 +9,14 @@ import { appendUniqueEmails, decodeBlobContent } from '@/workers/routes/Codeowne
 import { deduplicateRepoRows, parseLimit } from '@/workers/routes/UserProfileVisibility';
 
 /**
- * Hardening pass 3: covers the refactored specifications/factories.
- * - `DofsFsAdapter.validateChunkSize` + `trySetDofsDeviceSize` (loaded via
- *   transpile like `dofs-adapter.test.ts` — direct import pulls `dofs`).
- * - `RemoteImportClient` honoring `maxRedirects` (previously ignored) +
- *   timeout validation + `importBackoffMs` retry policy.
- * - `ftsOrLike` deduplicated fallback contract.
- * - Pure CODEOWNERS/profile helpers extracted for testability.
- */
+Hardening pass 3: covers the refactored specifications/factories.
+- `DofsFsAdapter.validateChunkSize` + `trySetDofsDeviceSize` (loaded via
+  transpile like `dofs-adapter.test.ts` — direct import pulls `dofs`).
+- `RemoteImportClient` honoring `maxRedirects` (previously ignored) +
+  timeout validation + `importBackoffMs` retry policy.
+- `ftsOrLike` deduplicated fallback contract.
+- Pure CODEOWNERS/profile helpers extracted for testability.
+*/
 function loadAdapter() {
   const src = fs.readFileSync(new URL('../packages/git-service/src/DofsFsAdapter.ts', import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(src, {
@@ -29,6 +29,7 @@ function loadAdapter() {
   const nodeRequire = createRequire(import.meta.url);
   const fakeRequire = (id: string) => (id === 'dofs' ? { Fs: FakeFs } : nodeRequire(id));
   const mod = { exports: {} as Record<string, never> };
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval, sonarjs/code-eval -- evaluates the transpiled dofs adapter in isolation: the `dofs` runtime cannot load in node, and the input is this repo's own source
   new Function('require', 'exports', 'module', outputText)(fakeRequire, mod.exports, mod);
   return mod.exports as unknown as {
     createDofsFs(c: unknown, e: unknown, o?: unknown): unknown;
@@ -47,7 +48,7 @@ describe('harden pass3: DofsFsAdapter specifications', () => {
     expect(() => adapter.validateChunkSize(0)).toThrow(/Invalid chunkSize/);
     expect(() => adapter.validateChunkSize(-1)).toThrow(/Invalid chunkSize/);
     expect(() => adapter.validateChunkSize(adapter.MAX_CHUNK_SIZE + 1)).toThrow(/Invalid chunkSize/);
-    expect(() => adapter.validateChunkSize(Number.NaN)).toThrow(/Invalid chunkSize/);
+    expect(() => adapter.validateChunkSize(NaN)).toThrow(/Invalid chunkSize/);
   });
 
   it('createDofsFs rejects invalid sizes fail-fast', () => {
@@ -105,8 +106,8 @@ describe('harden pass3: RemoteImportClient honors redirect budget', () => {
   });
 
   it('validates timeouts fail-fast and exposes budget accessors', () => {
-    const client = new RemoteImportClient(undefined, { timeoutMs: 5_000, maxRedirects: 1 });
-    expect(client.getTimeoutMs()).toBe(5_000);
+    const client = new RemoteImportClient(undefined, { timeoutMs: 5000, maxRedirects: 1 });
+    expect(client.getTimeoutMs()).toBe(5000);
     expect(client.getMaxRedirects()).toBe(1);
     expect(() => new RemoteImportClient(undefined, { timeoutMs: 0 })).toThrow(/Invalid timeoutMs/);
     expect(() => new RemoteImportClient(undefined, { timeoutMs: 999_999 })).toThrow(/Invalid timeoutMs/);
@@ -125,7 +126,7 @@ describe('harden pass3: RemoteImportClient honors redirect budget', () => {
         return { status: 200, body: new Uint8Array() };
       },
     };
-    const client = new RemoteImportClient(fetcher, { timeoutMs: 1_000 });
+    const client = new RemoteImportClient(fetcher, { timeoutMs: 1000 });
     await client.get('https://example.com/a', {});
     await client.post('https://example.com/b', {}, new Uint8Array([1]));
     expect(calls).toEqual(['get', 'post']);
@@ -136,15 +137,15 @@ describe('harden pass3: RemoteImportClient honors redirect budget', () => {
     expect(isRetryableImportStatus(503)).toBe(true);
     expect(isRetryableImportStatus(404)).toBe(false);
     expect(isRetryableImportStatus(200)).toBe(false);
-    expect(importBackoffMs(0)).toBe(1_000);
-    expect(importBackoffMs(1)).toBe(2_000);
+    expect(importBackoffMs(0)).toBe(1000);
+    expect(importBackoffMs(1)).toBe(2000);
     expect(importBackoffMs(99)).toBe(30_000);
-    expect(importBackoffMs(-1)).toBe(1_000);
+    expect(importBackoffMs(-1)).toBe(1000);
   });
 });
 
 describe('harden pass3: ftsOrLike fallback contract', () => {
-  const missing = (e: unknown) => /no such table/i.test(String((e as Error)?.message ?? e));
+  const missing = (e: unknown) => /no such table/i.test((e as Error)?.message ?? e);
 
   it('returns FTS rows without touching LIKE', async () => {
     let likeCalls = 0;

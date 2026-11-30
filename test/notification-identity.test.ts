@@ -4,21 +4,23 @@ import { NotificationService } from '@edge-git/backend-services/social';
 import { RealtimeService } from '@edge-git/backend-services/realtime';
 
 /**
- * The inbox follows the account, not the address.
- *
- * Notifications used to be matched on `user_email`, and the realtime inbox shard
- * was `sha256(email)`. Both meant an address change stranded a user's history
- * and silently re-sharded their live subscription.
- *
- * The DAO assertions target the generated SQL and its binds rather than
- * simulating SQLite: the predicate is the contract, it is what decides whose
- * rows a caller can read, and asserting it directly is not a tautology.
- */
+The inbox follows the account, not the address.
+
+Notifications used to be matched on `user_email`, and the realtime inbox shard
+was `sha256(email)`. Both meant an address change stranded a user's history
+and silently re-sharded their live subscription.
+
+The DAO assertions target the generated SQL and its binds rather than
+simulating SQLite: the predicate is the contract, it is what decides whose
+rows a caller can read, and asserting it directly is not a tautology.
+*/
 
 const ALICE = 'usr_'.padEnd(36, 'a');
 const BOB = 'usr_'.padEnd(36, 'b');
 
-/** Captures the statement the DAO builds, without emulating a database. */
+/**
+Captures the statement the DAO builds, without emulating a database.
+*/
 function capture(): { db: unknown; last: () => { sql: string; params: unknown[] } } {
   let lastQuery = '';
   let lastParams: unknown[] = [];
@@ -105,12 +107,10 @@ describe('NotificationService.fanOut', () => {
     const service = new NotificationService({ DB: {} } as never, {
       notificationDAO: async () => ({ insert: async (i: Record<string, unknown>) => void inserted.push(i) }) as never,
       watchDAO: async () => ({ listWatchers: async () => [] }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
       repositoryDAO: async () => ({ getById: async () => null }) as never,
       permissionService: async () => ({ getRole: async () => 'read' }) as never,
-      userIdentity: async () =>
-        ({ resolveAccountId: async (email: string) => (email === 'alice@old.test' ? ALICE : null) }) as never,
+      userIdentity: async () => ({ resolveAccountId: async (email: string) => (email === 'alice@old.test' ? ALICE : null) }) as never,
     });
 
     const result = await service.fanOut({
@@ -136,8 +136,7 @@ getByUsernameCi: async () => null }) as never,
     const service = new NotificationService({ DB: {} } as never, {
       notificationDAO: async () => ({ insert: async (i: Record<string, unknown>) => void inserted.push(i) }) as never,
       watchDAO: async () => ({ listWatchers: async () => [] }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
       repositoryDAO: async () => ({ getById: async () => null }) as never,
       permissionService: async () => ({ getRole: async () => 'read' }) as never,
       userIdentity: async () => ({ resolveAccountId: async () => null }) as never,

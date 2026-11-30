@@ -9,15 +9,15 @@ import type { AuditEvent } from '../audit/AuditEventBuilder';
 const CHECK_SHA_RE = /^[0-9a-f]{4,64}$/i;
 
 /**
- * Default transport subscribers (Mediator wiring).
- *
- * Each handler mirrors the best-effort contract of the `SocialEmit`
- * functions it replaces: resolve best-effort, degrade silently, never
- * throw (the bus additionally settles all handlers). Registered once per
- * request scope via `registerDomainEventDefaults` (bound as
- * `Tokens.DomainEventBus`); `apps/api` emitters supply only data plus the
- * `IRealtimePublisher` port.
- */
+Default transport subscribers (Mediator wiring).
+
+Each handler mirrors the best-effort contract of the `SocialEmit`
+functions it replaces: resolve best-effort, degrade silently, never
+throw (the bus additionally settles all handlers). Registered once per
+request scope via `registerDomainEventDefaults` (bound as
+`Tokens.DomainEventBus`); `apps/api` emitters supply only data plus the
+`IRealtimePublisher` port.
+*/
 async function handleAuditRecord(container: Container, event: AuditEvent): Promise<void> {
   await container.get(Tokens.AuditService).record(event);
 }
@@ -49,8 +49,7 @@ async function handleRealtimePublish(
   input: RealtimePublishInput,
   publishToShard: (shard: string, message: Record<string, unknown>) => Promise<void>,
 ): Promise<void> {
-  if (!container.get(Tokens.AppConfig).isRealtimeEnabled()) return;
-  if (!isChannel(input.channel)) return;
+  if (!container.get(Tokens.AppConfig).isRealtimeEnabled() || !isChannel(input.channel)) return;
   await publishToShard(repoShardFor(input.fullName), {
     channel: input.channel,
     type: input.type,
@@ -60,7 +59,7 @@ async function handleRealtimePublish(
     subjectNumber: input.subjectNumber ?? null,
     sha: input.subjectOid ?? null,
     extra: input.extra ?? {},
-  }).catch(() => undefined);
+  }).catch(() => {});
   // Inbox tags are derived from account ids, not addresses, so a recipient who
   // changes address keeps receiving live updates on the same shard.
   const recipientIds = input.recipientUserIds ?? [];
@@ -77,7 +76,7 @@ async function handleRealtimePublish(
     sha: input.subjectOid ?? null,
     extra: { ...input.extra, fullName: input.fullName },
     recipientHashes: hashes,
-  }).catch(() => undefined);
+  }).catch(() => {});
 }
 
 async function handleCheckUpdated(
@@ -85,8 +84,7 @@ async function handleCheckUpdated(
   input: CheckUpdatedInput,
   publishToShard: (shard: string, message: Record<string, unknown>) => Promise<void>,
 ): Promise<void> {
-  if (!container.get(Tokens.AppConfig).isRealtimeEnabled()) return;
-  if (!CHECK_SHA_RE.test(input.headSha)) return;
+  if (!container.get(Tokens.AppConfig).isRealtimeEnabled() || !CHECK_SHA_RE.test(input.headSha)) return;
   const channel = `checks:${input.headSha.toLowerCase()}`;
   if (!isChannel(channel)) return;
   await publishToShard(repoShardFor(input.fullName), {
@@ -96,7 +94,7 @@ async function handleCheckUpdated(
     title: input.title ?? `${input.context}: ${input.conclusion ?? input.status}`,
     sha: input.headSha.toLowerCase(),
     extra: { check_run_id: input.checkId ?? null, context: input.context, status: input.status, conclusion: input.conclusion ?? null },
-  }).catch(() => undefined);
+  }).catch(() => {});
 }
 
 function registerDomainEventDefaults(bus: DomainEventBus, container: Container): DomainEventBus {

@@ -34,10 +34,6 @@ export async function listForks(
   repo: string,
   opts?: { isAuthed?: boolean | null },
 ): Promise<{ forks: Repo[]; count: number }> {
-  const data = await apiAuthedFirst<{ forks?: Repo[]; count?: number }>(
-    authedForks(owner, repo),
-    publicForks(owner, repo),
-    opts?.isAuthed,
-  );
+  const data = await apiAuthedFirst<{ forks?: Repo[]; count?: number }>(authedForks(owner, repo), publicForks(owner, repo), opts?.isAuthed);
   return { forks: data.forks ?? [], count: data.count ?? data.forks?.length ?? 0 };
 }

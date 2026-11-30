@@ -11,11 +11,7 @@ interface RepoSocial {
 // Extracted from `RepoRoutes.ts` (god-file guard): shared social read for the
 // repo payload. Counts always resolve (0 on error), viewer flags resolve
 // best-effort and default to false for anonymous visitors.
-async function getRepoSocial(
-  scope: ReturnType<typeof getScope>,
-  repoId: string,
-  viewerEmail: string | null,
-): Promise<RepoSocial> {
+async function getRepoSocial(scope: ReturnType<typeof getScope>, repoId: string, viewerEmail: string | null): Promise<RepoSocial> {
   const [starsCount, watchersCount, viewerStarred, viewerWatching] = await Promise.all([
     scope
       .get(Tokens.StarService)

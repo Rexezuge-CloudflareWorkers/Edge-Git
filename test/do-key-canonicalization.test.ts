@@ -29,7 +29,7 @@ describe('hardening: canonical DO keys (breaking)', () => {
             setFullName: async (display: string) => {
               stored = display;
             },
-            ensureRepoInitialized: async () => undefined,
+            ensureRepoInitialized: async () => {},
           };
         },
       },
@@ -92,7 +92,7 @@ describe('hardening: RepoLifecycle single-flight init', () => {
       fakeGit as never,
       config,
       () => 'foo/bar',
-      async () => undefined,
+      async () => {},
     );
     await Promise.all([lifecycle.ensureRepoInitialized(), lifecycle.ensureRepoInitialized()]);
     expect(inits).toBe(1);
@@ -124,7 +124,7 @@ describe('hardening: RepoLifecycle single-flight init', () => {
       fakeGit as never,
       AppConfiguration.fromEnv({}),
       () => 'foo/bar',
-      async () => undefined,
+      async () => {},
     );
     await expect(lifecycle.ensureRepoInitialized()).rejects.toThrow('init boom');
     await lifecycle.ensureRepoInitialized();

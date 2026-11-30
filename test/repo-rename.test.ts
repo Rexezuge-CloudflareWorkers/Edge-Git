@@ -29,16 +29,16 @@ describe('rename services cascade the owner only', () => {
       userDAO: async () =>
         ({
           getByCurrentEmail: async () => null,
-getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
+          getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
           getById: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
           getByUsernameCi: async () => null,
-          setUsername: async () => undefined,
+          setUsername: async () => {},
         }) as never,
       namespaceDAO: async () =>
         ({
           isTaken: async () => false,
-          claim: async () => undefined,
-          release: async () => undefined,
+          claim: async () => {},
+          release: async () => {},
         }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
       repositoryDAO: async () =>
@@ -48,7 +48,7 @@ getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', 
             renamed.push({ oldCi, next });
           },
         }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await svc.renameUsername('a@x.co', 'newhandle');
     expect(renamed).toEqual([{ oldCi: 'old', next: 'newhandle' }]);
@@ -61,24 +61,23 @@ userEmailDAO: async () => emptyUserEmailRegistry() as never,
         ({
           getByUsernameCi: async (ci: string) => (ci === 'acme' ? { id: 'o1', username: 'acme', username_ci: 'acme' } : null),
           getById: async () => ({ id: 'o1', username: 'acme-new', username_ci: 'acme-new' }),
-          rename: async () => undefined,
+          rename: async () => {},
         }) as never,
       organizationMemberDAO: async () => ({ get: async () => ({ role: 'owner' }) }) as never,
       namespaceDAO: async () =>
         ({
           isTaken: async () => false,
-          release: async () => undefined,
-          claim: async () => undefined,
+          release: async () => {},
+          claim: async () => {},
         }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
       repositoryDAO: async () =>
         ({
           renameOwner: async (oldCi: string, next: string) => {
             renamed.push({ oldCi, next });
           },
         }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await svc.rename('acme', 'owner@x.co', 'acme-new');
     expect(renamed).toEqual([{ oldCi: 'acme', next: 'acme-new' }]);

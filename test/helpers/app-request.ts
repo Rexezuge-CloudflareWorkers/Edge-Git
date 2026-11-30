@@ -1,12 +1,12 @@
 /**
- * A request the way the SPA sends it to the worker.
- *
- * The worker's kit guards (`createApiApp` hardening) refuse a `/user/*` mutation that carries no `Origin` (or
- * `Referer`) and one whose body is not declared `application/json`. A browser always sends both, so a suite that drives
- * the worker with a bare `new Request(url, init)` would measure the guards instead of the route. This fills in what a
- * same-origin `fetch` would add and leaves anything the test sets itself alone, so a guard test can still send a
- * hostile `Origin` or `text/plain`.
- */
+A request the way the SPA sends it to the worker.
+
+The worker's kit guards (`createApiApp` hardening) refuse a `/user/*` mutation that carries no `Origin` (or
+`Referer`) and one whose body is not declared `application/json`. A browser always sends both, so a suite that drives
+the worker with a bare `new Request(url, init)` would measure the guards instead of the route. This fills in what a
+same-origin `fetch` would add and leaves anything the test sets itself alone, so a guard test can still send a
+hostile `Origin` or `text/plain`.
+*/
 const MUTATING_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 function appRequest(url: string, init: RequestInit = {}): Request {

@@ -92,8 +92,7 @@ export function ActivityTab({
         setEvents(data.events);
         setCursor(data.nextCursor);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'social.failedToLoadActivity', 'Failed To Load Activity.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'social.failedToLoadActivity', 'Failed To Load Activity.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

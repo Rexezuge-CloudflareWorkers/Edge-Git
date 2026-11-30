@@ -46,10 +46,10 @@ function matchCodeowners(rules: readonly CodeownerRule[], path: string): string[
 export { matchCodeowners, parseCodeowners, normalizeCodeownerHandle, parseCodeownerTeam };
 
 /**
- * Normalize a CODEOWNERS owner token to a resolvable username, or null when
- * the token cannot map to a single user (teams `org/team`, emails are passed
- * through by the caller, malformed tokens are skipped).
- */
+Normalize a CODEOWNERS owner token to a resolvable username, or null when
+the token cannot map to a single user (teams `org/team`, emails are passed
+through by the caller, malformed tokens are skipped).
+*/
 function normalizeCodeownerHandle(raw: string): string | null {
   const handle = raw.trim();
   if (!handle || handle.includes('/')) return null;
@@ -59,10 +59,10 @@ function normalizeCodeownerHandle(raw: string): string | null {
 }
 
 /**
- * Parse an `org/team` CODEOWNERS token (optionally `@`-prefixed) into its
- * org + team slugs, or null when the token is a plain user/email handle.
- * Previously such tokens were skipped entirely (normalize → null).
- */
+Parse an `org/team` CODEOWNERS token (optionally `@`-prefixed) into its
+org + team slugs, or null when the token is a plain user/email handle.
+Previously such tokens were skipped entirely (normalize → null).
+*/
 function parseCodeownerTeam(raw: string): { org: string; team: string } | null {
   const handle = raw.trim().replace(/^@/, '');
   const parts = handle.split('/');

@@ -39,7 +39,7 @@ function packResponse(): Uint8Array {
 }
 
 function withFetchStub(handler: (url: string, init?: RequestInit) => Promise<Response> | Response) {
-  const realFetch = globalThis.fetch;
+  const realFetch = fetch;
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   globalThis.fetch = ((url: unknown, init?: RequestInit) => {
     calls.push({ url: String(url), init });
@@ -90,7 +90,7 @@ function checkRow(overrides: Record<string, unknown> = {}): Record<string, unkno
 
 function createFakeDb(tables: FakeTables): D1Queryable {
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE id = ?')) {
@@ -143,8 +143,8 @@ function createFakeDb(tables: FakeTables): D1Queryable {
           return Promise.resolve({ results: rows as T[] });
         }
         if (q.includes('FROM check_runs WHERE status IN (')) {
-          const limit = params[params.length - 1] as number;
-          const olderThan = params[params.length - 2] as number;
+          const limit = params.at(-1) as number;
+          const olderThan = params.at(-2) as number;
           const statuses = params.slice(0, -2) as string[];
           const rows = tables.checks
             .filter((r) => statuses.includes(r.status as string) && (r.updated_at as number) < olderThan)
@@ -334,7 +334,7 @@ describe('SearchBackfillTask catch-up', () => {
           getBlob: async ({ filepath }: { filepath: string }) => {
             if (filepath === 'ok.txt') return textBlob('hello');
             if (filepath === 'bin.dat') return { contentBase64: textBlob('hi').contentBase64, isBinary: true };
-            return textBlob('x'.repeat(30000));
+            return textBlob('x'.repeat(30_000));
           },
         }),
       },
@@ -350,7 +350,7 @@ describe('SearchBackfillTask catch-up', () => {
       DB: db,
       REPO: {
         getByName: (name: string) => {
-          if (String(name).endsWith('/bad'))
+          if (name.endsWith('/bad'))
             return {
               listAllFiles: async () => {
                 throw new Error('do down');
@@ -547,7 +547,7 @@ describe('SearchBackfill scheduling', () => {
   });
 
   it('search backfill tunables default with env overrides', () => {
-    expect(new AppConfiguration({}).getSearchBackfillIntervalSeconds()).toBe(14400);
+    expect(new AppConfiguration({}).getSearchBackfillIntervalSeconds()).toBe(14_400);
     expect(new AppConfiguration({}).getSearchBackfillReposPerTick()).toBe(4);
     expect(new AppConfiguration({}).getSearchBackfillFilesPerRepo()).toBe(25);
     expect(new AppConfiguration({ SEARCH_BACKFILL_INTERVAL_SECONDS: '3600' }).getSearchBackfillIntervalSeconds()).toBe(3600);
@@ -627,7 +627,10 @@ describe('ImportSweeperTask stale cleanup', () => {
   });
 
   it('reclaims stale-running jobs for retry', async () => {
-    const tables = seedTables({ repos: [repoRow({ id: 'r1' })], imports: [await importJob({ id: 'stale', status: 'running', updated_at: 1 })] });
+    const tables = seedTables({
+      repos: [repoRow({ id: 'r1' })],
+      imports: [await importJob({ id: 'stale', status: 'running', updated_at: 1 })],
+    });
     const db = createFakeDb(tables);
     const env = {
       DB: db,
@@ -667,8 +670,8 @@ describe('check retention and stuck-context pruning', () => {
     const now = Math.floor(Date.now() / 1000);
     const tables = seedTables({
       checks: [
-        checkRow({ id: 'old', created_at: now - 100 * 86400 }),
-        checkRow({ id: 'fresh', context: 'diff-limit', created_at: now - 10 * 86400 }),
+        checkRow({ id: 'old', created_at: now - 100 * 86_400 }),
+        checkRow({ id: 'fresh', context: 'diff-limit', created_at: now - 10 * 86_400 }),
       ],
     });
     await new CheckPruneTask().run({ DB: createFakeDb(tables) } as unknown as Env);
@@ -677,7 +680,7 @@ describe('check retention and stuck-context pruning', () => {
 
   it('honors CHECK_RETENTION_DAYS overrides', async () => {
     const now = Math.floor(Date.now() / 1000);
-    const tables = seedTables({ checks: [checkRow({ id: 'mid', created_at: now - 31 * 86400 })] });
+    const tables = seedTables({ checks: [checkRow({ id: 'mid', created_at: now - 31 * 86_400 })] });
     await new CheckPruneTask().run({ DB: createFakeDb(tables), CHECK_RETENTION_DAYS: '30' } as unknown as Env);
     expect(tables.checks).toHaveLength(0);
   });
@@ -743,7 +746,11 @@ describe('MirrorSyncTask retry', () => {
 
   it('syncs due mirrors and records ok', async () => {
     const tables = seedTables({ repos: [repoRow({ id: 'r1' })], mirrors: [await mirrorRow()] });
-    const env = { DB: createFakeDb(tables), MIRROR_ENCRYPTION_KEY_SECRET: keyBinding, REPO: { getByName: () => mirrorStub() } } as unknown as Env;
+    const env = {
+      DB: createFakeDb(tables),
+      MIRROR_ENCRYPTION_KEY_SECRET: keyBinding,
+      REPO: { getByName: () => mirrorStub() },
+    } as unknown as Env;
     const stub = smartHttpStub();
     try {
       await new MirrorSyncTask().run(env);
@@ -777,7 +784,11 @@ describe('MirrorSyncTask retry', () => {
 
   it('records failures with retry state instead of throwing', async () => {
     const tables = seedTables({ repos: [repoRow({ id: 'r1' })], mirrors: [await mirrorRow()] });
-    const env = { DB: createFakeDb(tables), MIRROR_ENCRYPTION_KEY_SECRET: keyBinding, REPO: { getByName: () => mirrorStub() } } as unknown as Env;
+    const env = {
+      DB: createFakeDb(tables),
+      MIRROR_ENCRYPTION_KEY_SECRET: keyBinding,
+      REPO: { getByName: () => mirrorStub() },
+    } as unknown as Env;
     const stub = withFetchStub(() => new Response('nope', { status: 500 }));
     try {
       await new MirrorSyncTask().run(env);
@@ -795,7 +806,11 @@ describe('MirrorSyncTask retry', () => {
         await mirrorRow({ repository_id: 'r2', source_url: 'https://github.com/o/good' }),
       ],
     });
-    const env = { DB: createFakeDb(tables), MIRROR_ENCRYPTION_KEY_SECRET: keyBinding, REPO: { getByName: () => mirrorStub() } } as unknown as Env;
+    const env = {
+      DB: createFakeDb(tables),
+      MIRROR_ENCRYPTION_KEY_SECRET: keyBinding,
+      REPO: { getByName: () => mirrorStub() },
+    } as unknown as Env;
     const stub = withFetchStub((url) => {
       if (url.includes('/info/refs') && url.includes('/o/bad')) return new Response('nope', { status: 500 });
       if (url.includes('/info/refs')) {

@@ -124,7 +124,7 @@ class DeployKeyService {
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const row = await dao.getByTokenHash(await DeployKeyService.hashKey(key), now).catch(() => null);
     if (!row) return null;
-    await dao.updateLastUsedByHash(row.token_hash, now).catch(() => undefined);
+    await dao.updateLastUsedByHash(row.token_hash, now).catch(() => {});
     return { repositoryId: row.repository_id, permission: row.permission };
   }
 }

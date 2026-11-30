@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import { ZERO_OID as SHARED_ZERO_OID } from '@edge-git/shared/constants';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -53,25 +53,25 @@ function createLinkFakeDb() {
     },
     run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
       if (query.startsWith('DELETE FROM')) {
-        const name = query.split(' ')[2];
+        const name = query.split(' ', 3)[2];
         const rows = table(name);
         const kept = rows.filter((r) => !Object.values(r).includes(params[0]));
         tables.set(name, kept);
         return Promise.resolve({ success: true, meta: { changes: rows.length - kept.length } });
       }
       if (query.startsWith('INSERT OR IGNORE INTO')) {
-        const name = query.split(' ')[4];
+        const name = query.split(' ', 5)[4];
         const rows = table(name);
         if (name.endsWith('labels')) {
           const [subjectId, labelId] = params as [string, string];
           const idColumn = name === 'issue_labels' ? 'issue_id' : 'pull_request_id';
-          if (!rows.some((r) => r[idColumn] === subjectId && r.label_id === labelId)) {
+          if (rows.every((r) => !(r[idColumn] === subjectId && r.label_id === labelId))) {
             rows.push({ [idColumn]: subjectId, label_id: labelId });
           }
         } else {
           const [subjectId, email, now] = params as [string, string, number];
           const idColumn = name === 'issue_assignees' ? 'issue_id' : 'pull_request_id';
-          if (!rows.some((r) => r[idColumn] === subjectId && r.user_email === email)) {
+          if (rows.every((r) => !(r[idColumn] === subjectId && r.user_email === email))) {
             rows.push({ [idColumn]: subjectId, user_email: email, created_at: now });
           }
         }
@@ -177,7 +177,7 @@ describe('hardening sweep: CollaborationDAO subject mirrors', () => {
 describe('hardening sweep: SearchDAO degrade paths', () => {
   it('short-circuits empty queries before touching D1', async () => {
     const dao = new SearchDAO(createUnreachableDb());
-    await expect(dao.searchRepos('   ')).resolves.toEqual([]);
+    await expect(dao.searchRepos(' '.repeat(3))).resolves.toEqual([]);
     await expect(dao.searchIssues('')).resolves.toEqual([]);
     await expect(dao.searchPulls('')).resolves.toEqual([]);
     await expect(dao.searchCode('')).resolves.toEqual([]);
@@ -212,8 +212,12 @@ describe('hardening sweep: TeamService quota + validation', () => {
   it('fails closed when the org is at its team quota', async () => {
     const svc = new TeamService(
       { DB: createUnreachableDb(), MAX_TEAMS_PER_ORG: '1' },
-      { teamDAO: async () => teamDao, organizationDAO: async () => orgDao, organizationMemberDAO: async () => orgMemberDao ,
-userIdentity: async () => stubIdentityService() as never,},
+      {
+        teamDAO: async () => teamDao,
+        organizationDAO: async () => orgDao,
+        organizationMemberDAO: async () => orgMemberDao,
+        userIdentity: async () => stubIdentityService() as never,
+      },
     );
     await expect(svc.createTeam('acme', 'boss@x.com', { slug: 'team-a' })).rejects.toThrow('Maximum of 1 teams reached');
   });
@@ -221,8 +225,12 @@ userIdentity: async () => stubIdentityService() as never,},
   it('rejects invalid slugs and roles before D1', async () => {
     const svc = new TeamService(
       { DB: createUnreachableDb() },
-      { teamDAO: async () => teamDao, organizationDAO: async () => orgDao, organizationMemberDAO: async () => orgMemberDao ,
-userIdentity: async () => stubIdentityService() as never,},
+      {
+        teamDAO: async () => teamDao,
+        organizationDAO: async () => orgDao,
+        organizationMemberDAO: async () => orgMemberDao,
+        userIdentity: async () => stubIdentityService() as never,
+      },
     );
     expect(() => TeamService.validateTeamSlug('Bad Slug!')).toThrow();
     await expect(svc.addMember('acme', 'team-a', 'boss@x.com', 'a@x.com', 'super' as never)).rejects.toThrow('Invalid role');

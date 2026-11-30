@@ -40,7 +40,7 @@ function registerImportRoutes(app: TransferApp): void {
       const job = await scope.get(Tokens.ImportService).createJob(repo.id, body.sourceUrl, email);
       const fullName = `${owner}/${repoName}`;
       const waitUntil = waitUntilOf(c);
-      if (waitUntil) waitUntil(runImportJob(c.env, fullName, job.id).catch(() => undefined));
+      if (waitUntil) waitUntil(runImportJob(c.env, fullName, job.id).catch(() => {}));
       return c.json({ job: await presentSingle(scope, job) }, 202);
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed to start import'), toServiceStatus(error));

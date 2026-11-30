@@ -82,7 +82,7 @@ class ImportService {
     try {
       const active = await dao.countActiveForRepo(repositoryId).catch(() => 1);
       if (active > 1) {
-        await dao.markCancelled(id, TimestampUtil.getCurrentUnixTimestampInSeconds()).catch(() => undefined);
+        await dao.markCancelled(id, TimestampUtil.getCurrentUnixTimestampInSeconds()).catch(() => {});
         throw new BadRequestError('An import is already in progress for this repository');
       }
     } catch (error) {

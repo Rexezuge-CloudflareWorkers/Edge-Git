@@ -49,7 +49,7 @@ export function RepoSettingsTab({
         setBranches(b.branches);
         setDefaultBranchName(b.currentBranch ?? '');
       })
-      .catch(() => undefined);
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -63,10 +63,7 @@ export function RepoSettingsTab({
       setDefaultBranchName(updated.defaultBranch);
       showNotice('success', t('branches.defaultUpdated', 'Default Branch Updated.'));
     } catch (error) {
-      showNotice(
-        'error',
-        toLocalizedErrorMessage(t, error, 'errors.failedToUpdateDefaultBranch', 'Failed To Update Default Branch.'),
-      );
+      showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToUpdateDefaultBranch', 'Failed To Update Default Branch.'));
     } finally {
       setSavingDefault(false);
     }
@@ -193,9 +190,7 @@ export function RepoSettingsTab({
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-sm font-medium text-[var(--color-text-primary)]">
-                {t('repos.changeVisibility', 'Change Visibility')}
-              </p>
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">{t('repos.changeVisibility', 'Change Visibility')}</p>
               <p className="text-sm text-[var(--color-text-secondary)]">
                 {t(
                   'repos.visibilityDescription',
@@ -214,7 +209,9 @@ export function RepoSettingsTab({
           </div>
           <div className="flex items-center justify-between gap-3 flex-wrap border-t border-[var(--color-border)] pt-4">
             <div>
-              <p className="text-sm font-medium text-[var(--color-text-primary)]">{t('repos.deleteThisRepository', 'Delete This Repository')}</p>
+              <p className="text-sm font-medium text-[var(--color-text-primary)]">
+                {t('repos.deleteThisRepository', 'Delete This Repository')}
+              </p>
               <p className="text-sm text-[var(--color-text-secondary)]">
                 {t(
                   'repos.deleteRepositoryDescription',

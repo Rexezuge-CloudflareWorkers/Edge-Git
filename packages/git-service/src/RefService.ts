@@ -124,10 +124,7 @@ export class RefService {
     if (!isValidBranchName(name)) {
       return { ok: false, error: `invalid branch name: ${name}`, status: 400 };
     }
-    if (!/^[0-9a-f]{40}$/i.test(startOid)) {
-      return { ok: false, error: 'unknown start point', status: 404 };
-    }
-    if (!(await this.hasCommit(startOid))) {
+    if (!/^[0-9a-f]{40}$/i.test(startOid) || !(await this.hasCommit(startOid))) {
       return { ok: false, error: 'unknown start point', status: 404 };
     }
     const ref = `refs/heads/${name}`;

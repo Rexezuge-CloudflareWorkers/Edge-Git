@@ -129,7 +129,7 @@ describe('hardening coverage push: RepoLifecycle device + limits + prepare', () 
   function makeLifecycle() {
     const stat = vi.fn(async () => ({}) as never);
     const isoGitFs = { promises: { stat } };
-    const git = { initRepo: vi.fn(async () => undefined), ensureFreshCache: vi.fn() };
+    const git = { initRepo: vi.fn(async () => {}), ensureFreshCache: vi.fn() };
     const lifecycle = new RepoLifecycle(
       {} as never,
       {} as never,
@@ -138,7 +138,7 @@ describe('hardening coverage push: RepoLifecycle device + limits + prepare', () 
       git as never,
       AppConfiguration.fromEnv({ DO_DEVICE_BYTES: '789', GIT_CACHE_TTL_SECONDS: '11' }),
       () => 'foo/bar',
-      async () => undefined,
+      async () => {},
     );
     return { lifecycle, stat, git };
   }

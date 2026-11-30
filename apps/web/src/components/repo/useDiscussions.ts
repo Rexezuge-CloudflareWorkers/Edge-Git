@@ -13,10 +13,10 @@ export interface UseDiscussionsOptions {
 }
 
 /**
- * Discussion list slice: categories + filtered discussions with a `reload`
- * refresh. Detail-level state (open discussion, comments) lives in
- * `useDiscussionDetail`; the create form stays in `DiscussionsTab`.
- */
+Discussion list slice: categories + filtered discussions with a `reload`
+refresh. Detail-level state (open discussion, comments) lives in
+`useDiscussionDetail`; the create form stays in `DiscussionsTab`.
+*/
 export function useDiscussions({ owner, repo, category, authorized, showNotice }: UseDiscussionsOptions) {
   const { t } = useTranslation();
   const [categories, setCategories] = useState<DiscussionCategory[]>([]);

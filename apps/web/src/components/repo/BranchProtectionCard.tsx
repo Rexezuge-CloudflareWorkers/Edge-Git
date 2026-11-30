@@ -39,8 +39,7 @@ export function BranchProtectionCard({
         const list = await listRules(owner, repo);
         if (!cancelled) setRules(list);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'rules.failedToLoad', 'Failed To Load Protection Rules.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'rules.failedToLoad', 'Failed To Load Protection Rules.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

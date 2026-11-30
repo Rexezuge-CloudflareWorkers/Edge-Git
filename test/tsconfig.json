@@ -23,5 +23,5 @@
     }
   },
   "include": ["../worker-configuration.d.ts", "../packages/backend-runtime/src/env.d.ts", "**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "integration"]
+  "exclude": ["node_modules"]
 }

@@ -82,7 +82,7 @@ describe('issue lifecycle on real D1', () => {
     const empty = await api(`/user/repos/${OWNER}/${REPO}/issues/1/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: '   ' }),
+      body: JSON.stringify({ body: ' '.repeat(3) }),
     });
     expect(empty.status).toBe(400);
   });

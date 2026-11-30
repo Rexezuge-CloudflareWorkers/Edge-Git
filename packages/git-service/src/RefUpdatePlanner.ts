@@ -2,6 +2,7 @@ import * as git from 'isomorphic-git';
 import type { IsoGitFs } from './IsoGitFs';
 import type { RefUpdateResult } from '@edge-git/git-protocol';
 import { classifyRefCommand, ZERO_OID } from './RefValidation';
+import { consoleGitLogger } from './GitLogger';
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
@@ -11,16 +12,14 @@ interface RefUpdateCommand {
   ref: string;
 }
 
-const logger = {
-  info: (...args: unknown[]): void => console.info('[INFO] [GitService]', ...args),
-};
+const logger = consoleGitLogger;
 
 /**
- * Ref-update validation phase extracted from `RefService.applyRefUpdates`
- * (SRP). Plans each command — existence, old-OID match, create/delete
- * preconditions, fast-forward check — without mutating refs, so the plan
- * is inspectable and `RefService` keeps only the atomic gate + write loop.
- */
+Ref-update validation phase extracted from `RefService.applyRefUpdates`
+(SRP). Plans each command — existence, old-OID match, create/delete
+preconditions, fast-forward check — without mutating refs, so the plan
+is inspectable and `RefService` keeps only the atomic gate + write loop.
+*/
 class RefUpdatePlanner {
   constructor(
     private readonly fs: PromiseFsClient,
@@ -81,9 +80,9 @@ class RefUpdatePlanner {
   }
 
   /**
-   * Atomic gate: when any plan entry failed, every entry fails so callers
-   * never partially apply (matches the previous inline behavior).
-   */
+  Atomic gate: when any plan entry failed, every entry fails so callers
+  never partially apply (matches the previous inline behavior).
+  */
   applyAtomicGate(results: RefUpdateResult[]): RefUpdateResult[] {
     if (results.some((r) => !r.ok)) {
       return results.map((r) => ({ ...r, ok: false, error: r.error || 'atomic transaction failed' }));

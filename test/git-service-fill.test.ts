@@ -46,17 +46,19 @@ function fakeDevice(seen: string[] = []) {
     },
     stat: (p: string) => {
       seen.push(`stat:${p}`);
-      return { isFile: true, isDirectory: false, size: 2, mode: 0o100644 } as never;
+      return { isFile: true, isDirectory: false, size: 2, mode: 0o10_0644 } as never;
     },
     readlink: (p: string) => {
       seen.push(`readlink:${p}`);
       throw new Error('ENOENT');
     },
-    symlink: () => undefined,
+    symlink: () => {},
   } as never;
 }
 
-/** Load the real DofsFsAdapter module with a fake `dofs` (no real import). */
+/**
+Load the real DofsFsAdapter module with a fake `dofs` (no real import).
+*/
 function loadAdapter() {
   const src = fs.readFileSync(new URL('../packages/git-service/src/DofsFsAdapter.ts', import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(src, {
@@ -76,6 +78,7 @@ function loadAdapter() {
   const nodeRequire = createRequire(import.meta.url);
   const fakeRequire = (id: string) => (id === 'dofs' ? { Fs: FakeFs } : nodeRequire(id));
   const mod = { exports: {} as Record<string, never> };
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval, sonarjs/code-eval -- evaluates the transpiled dofs adapter in isolation: the `dofs` runtime cannot load in node, and the input is this repo's own source
   new Function('require', 'exports', 'module', outputText)(fakeRequire, mod.exports, mod);
   return {
     adapter: mod.exports as unknown as {
@@ -89,7 +92,9 @@ function loadAdapter() {
   };
 }
 
-/** Legacy redirect shim: `applyRefUpdates` used to hardcode `/repo`; it now honors `this.gitdir`. Kept so older branches calling with `/repo` still resolve onto tmp. */
+/**
+Legacy redirect shim: `applyRefUpdates` used to hardcode `/repo`; it now honors `this.gitdir`. Kept so older branches calling with `/repo` still resolve onto tmp.
+*/
 function redirectClient(tmpGitdir: string): { promises: unknown } {
   const target = fs.promises as unknown as Record<string, unknown>;
   const promises = new Proxy(target, {
@@ -162,7 +167,7 @@ describe('git-service fs path handling', () => {
   it('normalizePath collapses traversal above root (no escape)', () => {
     expect(normalizePath('/a/../../..')).toBe('/');
     expect(normalizePath('/repo/../..')).toBe('/');
-    expect(normalizePath('..\\..\\etc')).toBe('/etc');
+    expect(normalizePath(String.raw`..\..\etc`)).toBe('/etc');
     expect(normalizePath('/a/./b/../c')).toBe('/a/c');
   });
 
@@ -170,7 +175,7 @@ describe('git-service fs path handling', () => {
     const seen: string[] = [];
     const client = new IsoGitFs(fakeDevice(seen)).getPromiseFsClient().promises;
     await client.readFile('/a/../b.txt', 'utf8');
-    await client.writeFile('sub\\..\\b.txt', new TextEncoder().encode('x'));
+    await client.writeFile(String.raw`sub\..\b.txt`, new TextEncoder().encode('x'));
     await client.mkdir('//x/./y');
     expect(seen).toContain('read:/b.txt');
     expect(seen).toContain('write:/b.txt');
@@ -394,9 +399,8 @@ describe('GitService delegation', () => {
     }
   });
 
-  async function makeSvc(
-    files: Record<string, string> = { 'hello.txt': 'hello\n' },
-  ): Promise<{ svc: GitService; dir: string; gitdir: string; commitOid: string; blobOid: string }> {
+  async function makeSvc(): Promise<{ svc: GitService; dir: string; gitdir: string; commitOid: string; blobOid: string }> {
+    const files: Record<string, string> = { 'hello.txt': 'hello\n' };
     const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'edge-git-svc-'));
     tmpDirs.push(dir);
     await git.init({ fs, dir });

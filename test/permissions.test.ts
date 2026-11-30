@@ -49,7 +49,7 @@ describe('PermissionService roles', () => {
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
       organizationMemberDAO: async () => ({ get: async () => null }) as never,
       repoCollaboratorDAO: async () => ({ get: async () => null }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     const pub = userRepo('r1', { is_private: 0 });
     await expect(svc.getRole('alice@example.com', pub as never)).resolves.toBe('admin');
@@ -82,7 +82,7 @@ userIdentity: async () => stubIdentityService() as never,
       teamDAO: async () => ({ getById: async () => null }) as never,
       teamMemberDAO: async () => ({ get: async () => null }) as never,
       teamGrantDAO: async () => ({ listByRepo: async () => [] }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     const repo = orgRepo();
     await expect(svc.getRole('owner@example.com', repo as never)).resolves.toBe('admin');
@@ -99,9 +99,8 @@ describe('OrganizationService namespace and members', () => {
     const svc = new OrganizationService({ DB: {} } as never, {
       namespaceDAO: async () => ({ isTaken: async () => true }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(svc.createOrganization('a@x.co', 'alice')).rejects.toThrow('taken');
   });
@@ -113,12 +112,11 @@ userIdentity: async () => stubIdentityService() as never,
         ({
           get: async () => ({ role: 'owner' }),
           countOwners: async () => 1,
-          upsert: async () => undefined,
-          remove: async () => undefined,
+          upsert: async () => {},
+          remove: async () => {},
         }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => ({ email: 'a@x.co' }) }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => ({ email: 'a@x.co' }) }) as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(svc.setMemberRole('acme', 'a@x.co', 'a@x.co', 'member')).rejects.toThrow('last owner');
     await expect(svc.removeMember('acme', 'a@x.co', 'a@x.co')).rejects.toThrow('last owner');
@@ -128,9 +126,8 @@ userIdentity: async () => stubIdentityService() as never,
     const svc = new OrganizationService({ DB: {} } as never, {
       organizationDAO: async () => ({ getByUsernameCi: async () => ({ id: 'o1', username: 'acme', username_ci: 'acme' }) }) as never,
       organizationMemberDAO: async () => ({ get: async () => ({ role: 'member' }) }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(svc.addMember('acme', 'member@x.co', 'new@x.co', 'member')).rejects.toThrow();
   });
@@ -188,7 +185,7 @@ describe('UserService usernames', () => {
             renamedOwners.push({ oldCi, next });
           },
         }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await svc.upsertUser('Alice@Example.com'.toLowerCase());
     expect(users.get('alice@example.com')?.username).toBe('alice');
@@ -206,13 +203,13 @@ userEmailDAO: async () => emptyUserEmailRegistry() as never,
       userDAO: async () =>
         ({
           getByCurrentEmail: async () => null,
-getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
+          getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
           getById: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
           getByUsernameCi: async () => null,
         }) as never,
       namespaceDAO: async () => ({ isTaken: async () => true }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await expect(svc.renameUsername('a@x.co', 'taken')).rejects.toThrow('taken');
   });
@@ -233,7 +230,7 @@ describe('RepoService org creation', () => {
       userDAO: async () =>
         ({
           getByCurrentEmail: async () => null,
-getByEmail: async (email: string) => ({ email, username: email.split('@', 1)[0] }),
+          getByEmail: async (email: string) => ({ email, username: email.split('@', 1)[0] }),
         }) as never,
       organizationDAO: async () =>
         ({
@@ -254,7 +251,7 @@ getByEmail: async (email: string) => ({ email, username: email.split('@', 1)[0] 
           listByUser: async () => [],
         }) as never,
       namespaceDAO: async () => ({ get: async () => null }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await svc.createRepo('owner@x.co', 'acme', 'api', null, false);
     await svc.createRepo('member@x.co', 'acme', 'web', null, true);
@@ -327,16 +324,16 @@ describe('OrganizationService happy paths', () => {
         userDAO: async () =>
           ({
             getByCurrentEmail: async () => null,
-getByUsernameCi: async (ci: string) => (ci === 'alice' ? { email: 'alice@x.co', username: 'alice' } : null),
+            getByUsernameCi: async (ci: string) => (ci === 'alice' ? { email: 'alice@x.co', username: 'alice' } : null),
             getByEmail: async (email: string) => ({ email, username: email.split('@', 1)[0] }),
           }) as never,
         repositoryDAO: async () =>
           ({
-            renameOwner: async () => undefined,
+            renameOwner: async () => {},
             listByOrgId: async () => [],
             listByOwner: async () => [],
           }) as never,
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       }),
     };
   }
@@ -367,12 +364,11 @@ userIdentity: async () => stubIdentityService() as never,
     await h.service.createOrganization('alice@x.co', 'acme');
     const withRepos = new OrganizationService({ DB: {} } as never, {
       organizationDAO: async () => ({ getByUsernameCi: async () => ({ id: 'o1', username: 'acme', username_ci: 'acme' }) }) as never,
-      organizationMemberDAO: async () => ({ get: async () => ({ role: 'owner' }), deleteByOrg: async () => undefined }) as never,
-      namespaceDAO: async () => ({ release: async () => undefined }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
+      organizationMemberDAO: async () => ({ get: async () => ({ role: 'owner' }), deleteByOrg: async () => {} }) as never,
+      namespaceDAO: async () => ({ release: async () => {} }) as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
       repositoryDAO: async () => ({ listByOrgId: async () => [{ id: 'r1' }], listByOwner: async () => [] }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(withRepos.disband('acme', 'alice@x.co')).rejects.toThrow('repositories');
   });

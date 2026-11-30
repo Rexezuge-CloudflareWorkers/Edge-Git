@@ -10,7 +10,7 @@ function fakeT(calls: Array<{ key: string; fallback: string }>) {
 }
 
 function envelope(type: string, message: string): Response {
-  return new Response(JSON.stringify({ Exception: { Type: type, Message: message } }), { status: 403 });
+  return Response.json({ Exception: { Type: type, Message: message } }, { status: 403 });
 }
 
 describe('BackendError (web api)', () => {
@@ -29,7 +29,7 @@ describe('BackendError (web api)', () => {
   });
 
   it('resolves JSON bodies on success', async () => {
-    const ok = new Response(JSON.stringify({ hello: 'world' }), { status: 200 });
+    const ok = Response.json({ hello: 'world' }, { status: 200 });
     await expect(readJson<{ hello: string }>(ok)).resolves.toEqual({ hello: 'world' });
   });
 });

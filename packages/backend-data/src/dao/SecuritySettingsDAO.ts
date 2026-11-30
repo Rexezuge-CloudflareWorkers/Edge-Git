@@ -21,9 +21,12 @@ class SecuritySettingsDAO extends BaseDAO {
   }
 
   public async setScanMode(repositoryId: string, mode: SecretScanMode, updatedBy: string, now: number): Promise<void> {
-    await this.run(`INSERT INTO repo_security_settings (repository_id, secret_scan_mode, updated_by, updated_at)
+    await this.run(
+      `INSERT INTO repo_security_settings (repository_id, secret_scan_mode, updated_by, updated_at)
              VALUES (?, ?, ?, ?)
-             ON CONFLICT (repository_id) DO UPDATE SET secret_scan_mode = excluded.secret_scan_mode, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, [repositoryId, mode, updatedBy, now]);
+             ON CONFLICT (repository_id) DO UPDATE SET secret_scan_mode = excluded.secret_scan_mode, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+      [repositoryId, mode, updatedBy, now],
+    );
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {

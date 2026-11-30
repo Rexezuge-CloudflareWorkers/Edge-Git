@@ -16,12 +16,14 @@ describe('error masking sweep', () => {
   });
 
   it('falls back on empty messages', () => {
+    // eslint-disable-next-line unicorn/error-message -- the case under test is an error with an empty message
     expect(toSafeErrorMessage(new Error(''), 'Failed to sync fork')).toBe('Failed to sync fork');
     expect(toSafeErrorMessage('string boom', 'Merge failed')).toBe('Merge failed');
   });
 
   it('never leaks stack traces via fallback path', () => {
     const withStack = new Error('boom');
+    // eslint-disable-next-line unicorn/no-error-property-assignment -- the case under test is an error whose stack names internal paths
     withStack.stack = 'Error: boom\n    at D1.query (internal.js:1:1)\n    at secret-do-path';
     const out = toSafeErrorMessage(withStack, 'Internal error');
     expect(out).toBe('Internal error');

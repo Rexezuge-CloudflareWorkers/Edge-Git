@@ -13,12 +13,12 @@ const MAX_BLAME_COMMITS = 200;
 const MAX_BLAME_BYTES = 200_000;
 
 /**
- * Line-attribution reader extracted from `HistoryService.getBlame` (SRP,
- * following the `TreeReader` precedent). Walks file history oldest-first
- * and replays hunks with a position-anchored heuristic; capped to
- * 5000 lines / 200 commits / 200KB. `HistoryService.getBlame` delegates
- * here for backward compatibility.
- */
+Line-attribution reader extracted from `HistoryService.getBlame` (SRP,
+following the `TreeReader` precedent). Walks file history oldest-first
+and replays hunks with a position-anchored heuristic; capped to
+5000 lines / 200 commits / 200KB. `HistoryService.getBlame` delegates
+here for backward compatibility.
+*/
 class BlameReader {
   constructor(
     private readonly fs: PromiseFsClient,

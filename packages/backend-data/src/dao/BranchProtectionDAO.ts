@@ -48,13 +48,30 @@ class BranchProtectionDAO extends BaseDAO {
     createdBy: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO branch_protection_rules (id, repository_id, pattern, require_pr, required_approvals, block_force_push, block_deletion, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.pattern, input.requirePr ? 1 : 0, input.requiredApprovals, input.blockForcePush ? 1 : 0, input.blockDeletion ? 1 : 0, input.createdBy.toLowerCase(), input.now]);
+    await this.run(
+      'INSERT INTO branch_protection_rules (id, repository_id, pattern, require_pr, required_approvals, block_force_push, block_deletion, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.pattern,
+        input.requirePr ? 1 : 0,
+        input.requiredApprovals,
+        input.blockForcePush ? 1 : 0,
+        input.blockDeletion ? 1 : 0,
+        input.createdBy.toLowerCase(),
+        input.now,
+      ],
+    );
     // Checks live only in the junction table: fail closed by rolling back
     // the rule when the junction write fails.
     try {
       await this.replaceContexts(input.id, input.requireStatusChecks, input.now);
     } catch (error) {
-      await this.database.prepare('DELETE FROM branch_protection_rules WHERE id = ?').bind(input.id).run().catch(() => undefined);
+      await this.database
+        .prepare('DELETE FROM branch_protection_rules WHERE id = ?')
+        .bind(input.id)
+        .run()
+        .catch(() => {});
       throw error;
     }
   }
@@ -70,7 +87,11 @@ class BranchProtectionDAO extends BaseDAO {
   public async replaceContexts(ruleId: string, contexts: readonly string[], now: number): Promise<void> {
     await this.run('DELETE FROM branch_protection_required_checks WHERE rule_id = ?', [ruleId]);
     for (const context of contexts) {
-      await this.run('INSERT OR IGNORE INTO branch_protection_required_checks (rule_id, context, created_at) VALUES (?, ?, ?)', [ruleId, context, now]);
+      await this.run('INSERT OR IGNORE INTO branch_protection_required_checks (rule_id, context, created_at) VALUES (?, ?, ?)', [
+        ruleId,
+        context,
+        now,
+      ]);
     }
   }
 
@@ -115,11 +136,14 @@ class BranchProtectionDAO extends BaseDAO {
 
   public async delete(id: string, repositoryId: string): Promise<void> {
     await this.run('DELETE FROM branch_protection_rules WHERE id = ? AND repository_id = ?', [id, repositoryId]);
-    await this.run('DELETE FROM branch_protection_required_checks WHERE rule_id = ?', [id]).catch(() => undefined);
+    await this.run('DELETE FROM branch_protection_required_checks WHERE rule_id = ?', [id]).catch(() => {});
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {
-    await this.run('DELETE FROM branch_protection_required_checks WHERE rule_id IN (SELECT id FROM branch_protection_rules WHERE repository_id = ?)', [repositoryId]).catch(() => undefined);
+    await this.run(
+      'DELETE FROM branch_protection_required_checks WHERE rule_id IN (SELECT id FROM branch_protection_rules WHERE repository_id = ?)',
+      [repositoryId],
+    ).catch(() => {});
     await this.run('DELETE FROM branch_protection_rules WHERE repository_id = ?', [repositoryId]);
   }
 }

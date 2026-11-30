@@ -50,7 +50,7 @@ export function PullReviews({
       .then((res) => {
         if (!cancelled) setCodeowners(res.owners ?? []);
       })
-      .catch(() => undefined);
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -96,10 +96,7 @@ export function PullReviews({
                 void requestReviewers(owner, repo, number, codeowners)
                   .then(() => showNotice('success', t('pulls.reviewRequested', 'Review Requested.')))
                   .catch((error) =>
-                    showNotice(
-                      'error',
-                      toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.'),
-                    ),
+                    showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.')),
                   );
               }}
               className="text-xs text-[var(--color-accent)] hover:underline"
@@ -120,10 +117,7 @@ export function PullReviews({
                 showNotice('success', t('pulls.reviewRequested', 'Review Requested.'));
               })
               .catch((error) =>
-                showNotice(
-                  'error',
-                  toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.'),
-                ),
+                showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.')),
               );
           }}
           className="mb-3 flex gap-2"

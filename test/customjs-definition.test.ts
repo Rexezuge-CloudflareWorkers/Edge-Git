@@ -123,8 +123,8 @@ describe('loadCheckDefinition', () => {
 describe('loadCheckScript', () => {
   it('loads text scripts and rejects missing ones', async () => {
     const stub = stubWithFiles({ '.edgegit/checks/lint.js': 'function main() {}' });
-    expect(await loadCheckScript(stub, 'a'.repeat(40), '.edgegit/checks/lint.js', 65536)).toBe('function main() {}');
-    expect(await loadCheckScript(stub, 'a'.repeat(40), '.edgegit/checks/nope.js', 65536)).toBeNull();
+    expect(await loadCheckScript(stub, 'a'.repeat(40), '.edgegit/checks/lint.js', 65_536)).toBe('function main() {}');
+    expect(await loadCheckScript(stub, 'a'.repeat(40), '.edgegit/checks/nope.js', 65_536)).toBeNull();
   });
 
   it('rejects oversized scripts', async () => {

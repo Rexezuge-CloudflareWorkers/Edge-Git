@@ -26,10 +26,15 @@ const MAX_STATUS_CHECKS = 20;
 const RULE_PATTERN_RE = /^[\w./*-]{1,255}$/i;
 
 function isValidRulePattern(pattern: string): boolean {
-  if (!RULE_PATTERN_RE.test(pattern)) return false;
-  if (pattern.startsWith('/') || pattern.endsWith('/')) return false;
-  if (pattern.includes('..') || pattern.includes('//')) return false;
-  if (pattern.includes('**')) return false;
+  if (
+    !RULE_PATTERN_RE.test(pattern) ||
+    pattern.startsWith('/') ||
+    pattern.endsWith('/') ||
+    pattern.includes('..') ||
+    pattern.includes('//') ||
+    pattern.includes('**')
+  )
+    return false;
   return pattern.split('/').every((seg) => seg.length > 0 && seg !== '.' && seg !== '..');
 }
 
@@ -59,20 +64,20 @@ class BranchProtectionService {
   }
 
   /**
-   * Longest matching pattern wins (most specific rule). Ties prefer the
-   * lexicographically smaller pattern for determinism.
-   */
+  Longest matching pattern wins (most specific rule). Ties prefer the
+  lexicographically smaller pattern for determinism.
+  */
   public static matchRule(rules: readonly BranchProtectionRuleMetadata[], branch: string): BranchProtectionRuleMetadata | null {
     return matchRulePolicy(rules, branch);
   }
 
   /**
-   * Count distinct approvers from latest-per-author reviews, excluding the
-   * PR creator (self-approval never counts). `commented` reviews are neutral.
-   * Dismissed reviews never count.
-   * @deprecated Import countApprovals from BranchProtectionPolicy directly;
-   * kept for test compat.
-   */
+  Count distinct approvers from latest-per-author reviews, excluding the
+  PR creator (self-approval never counts). `commented` reviews are neutral.
+  Dismissed reviews never count.
+  @deprecated Import countApprovals from BranchProtectionPolicy directly;
+  kept for test compat.
+  */
   public static countApprovals(
     reviews: Array<{ author_email: string; state: string; dismissed?: number | null }>,
     creatorEmail: string,
@@ -81,12 +86,12 @@ class BranchProtectionService {
   }
 
   /**
-   * Merge gate for a protected base branch: `changes_requested` vetoes
-   * (shared with PullReviewGate.isBlockedByReviews), then the approval
-   * quorum applies, then the CODEOWNERS quorum (when owners resolve for the
-   * changed paths: at least one non-creator owner approval is required).
-   * Returns a human-readable reason when blocked.
-   */
+  Merge gate for a protected base branch: `changes_requested` vetoes
+  (shared with PullReviewGate.isBlockedByReviews), then the approval
+  quorum applies, then the CODEOWNERS quorum (when owners resolve for the
+  changed paths: at least one non-creator owner approval is required).
+  Returns a human-readable reason when blocked.
+  */
   public static checkMergeBlocked(input: {
     rule: BranchProtectionRuleMetadata | null;
     reviews: Array<{ author_email: string; state: string; dismissed?: number | null }>;

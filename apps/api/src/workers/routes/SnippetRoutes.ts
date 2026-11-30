@@ -91,7 +91,7 @@ function registerSnippetUserRoutes(app: SnippetApp): void {
         title: `Snippet ${result.snippet.id} created`,
         subjectType: 'snippet',
         subjectOid: result.snippet.id,
-      }).catch(() => undefined);
+      }).catch(() => {});
       return c.json({ snippet: await presentSingle(scope, result.snippet), files: result.files }, 201);
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed to create snippet'), toServiceStatus(error));

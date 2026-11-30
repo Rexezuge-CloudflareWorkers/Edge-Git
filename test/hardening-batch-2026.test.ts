@@ -1,5 +1,5 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
-import { describe, expect, it, vi } from 'vitest';
+import { stubIdentityService } from './mocks/identity';
+import { describe, expect, it } from 'vitest';
 import { TokenService } from '@edge-git/backend-services/auth';
 import { DEFAULT_TOKEN_SCOPES, normalizeTokenScopes, coversScope } from '@edge-git/backend-services/auth';
 import { readJsonBody } from '@/workers/routes/BodyParser';
@@ -14,7 +14,7 @@ function tokenDb() {
     grants,
     db: {
       prepare(query: string) {
-        const q = query.replace(/\s+/g, ' ').trim();
+        const q = query.replaceAll(/\s+/g, ' ').trim();
         return {
           bind(...params: unknown[]) {
             return {
@@ -58,7 +58,7 @@ function tokenDb() {
                   const idx = tokens.findIndex(
                     (t) => t.token_id === params[0] && String(t.user_email).toLowerCase() === String(params[1]).toLowerCase(),
                   );
-                  if (idx >= 0) {
+                  if (idx !== -1) {
                     tokens.splice(idx, 1);
                     return Promise.resolve({ success: true, meta: { changes: 1 } });
                   }
@@ -142,17 +142,17 @@ describe('hardening batch 2026: token defaults + fail-closed', () => {
             prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }), run: async () => ({}) }) }),
           } as never);
         },
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     // Should still authenticate despite lastUsed failure.
     const identity = await flakySvc.authenticateWithPAT(created.token).catch(() => null);
     // If DAO override path is complex, at least assert the real path works when D1 is healthy.
-    if (!identity) {
+    if (identity) {
+      expect(identity.email).toBe('alice@example.com');
+    } else {
       const healthy = await svc.authenticateWithPAT(created.token);
       expect(healthy.email).toBe('alice@example.com');
-    } else {
-      expect(identity.email).toBe('alice@example.com');
     }
   });
 });

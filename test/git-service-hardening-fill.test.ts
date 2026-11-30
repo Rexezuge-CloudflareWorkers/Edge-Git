@@ -17,7 +17,9 @@ import { splitFilePath } from '../packages/git-service/src/WriteService';
 
 const AUTHOR = { name: 'tester', email: 'tester@example.com' };
 
-/** Legacy redirect shim: `applyRefUpdates` used to hardcode `/repo`; it now honors `this.gitdir`. Kept so older branches calling with `/repo` still resolve onto tmp. */
+/**
+Legacy redirect shim: `applyRefUpdates` used to hardcode `/repo`; it now honors `this.gitdir`. Kept so older branches calling with `/repo` still resolve onto tmp.
+*/
 function redirectClient(tmpGitdir: string): { promises: unknown } {
   const target = fs.promises as unknown as Record<string, unknown>;
   const promises = new Proxy(target, {
@@ -39,7 +41,7 @@ function fakeDofs(overrides: Record<string, unknown> = {}) {
       if (p === '/missing') throw new Error('ENOENT');
       return new TextEncoder().encode(`content:${p}`);
     },
-    writeFile: () => undefined,
+    writeFile: () => {},
     unlink: (p: string) => {
       if (p === '/missing') throw new Error('ENOENT');
     },
@@ -47,17 +49,17 @@ function fakeDofs(overrides: Record<string, unknown> = {}) {
       if (p === '/empty') return [] as string[];
       return ['.', '..', 'a.txt'];
     },
-    mkdir: () => undefined,
-    rmdir: () => undefined,
+    mkdir: () => {},
+    rmdir: () => {},
     stat: (p: string) => {
       if (p === '/missing') throw new Error('ENOENT');
-      return { isFile: true, isDirectory: false, size: 5, mode: 0o100644 } as never;
+      return { isFile: true, isDirectory: false, size: 5, mode: 0o10_0644 } as never;
     },
     readlink: (p: string) => {
       if (p === '/link') return '/target';
       throw new Error('ENOENT');
     },
-    symlink: () => undefined,
+    symlink: () => {},
     ...overrides,
   } as never;
 }
@@ -216,8 +218,8 @@ describe('GitService hardening: cache controls and TTL', () => {
     expect(() => svc.ensureFreshCache(3600)).not.toThrow();
     expect(() => svc.ensureFreshCache(0)).not.toThrow();
     expect(() => svc.ensureFreshCache(-1)).not.toThrow();
-    expect(() => svc.ensureFreshCache(Number.NaN)).not.toThrow();
-    expect(() => svc.ensureFreshCache(Number.POSITIVE_INFINITY)).not.toThrow();
+    expect(() => svc.ensureFreshCache(NaN)).not.toThrow();
+    expect(() => svc.ensureFreshCache(Infinity)).not.toThrow();
   });
 
   it('ensureFreshCache rotates sub-caches after TTL expiry', async () => {
@@ -234,7 +236,7 @@ describe('GitService hardening: cache controls and TTL', () => {
   it('HistoryService/PackCollector/ObjectReader TTL paths clear and ignore bad TTLs', async () => {
     const hrs = new HistoryService({} as never, '/repo');
     hrs.ensureFreshCache(0);
-    hrs.ensureFreshCache(Number.NaN);
+    hrs.ensureFreshCache(NaN);
     hrs.ensureFreshCache(3600);
     hrs.clearCache();
     const realNow = Date.now();
@@ -487,7 +489,7 @@ describe('GitService hardening: history reads', () => {
     await git.add({ fs, dir, filepath: 'bin.dat' });
     await fs.promises.writeFile(path.join(dir, 'many.txt'), `${'x\n'.repeat(6000)}`);
     await git.add({ fs, dir, filepath: 'many.txt' });
-    await fs.promises.writeFile(path.join(dir, 'huge.txt'), 'a'.repeat(200001));
+    await fs.promises.writeFile(path.join(dir, 'huge.txt'), 'a'.repeat(200_001));
     await git.add({ fs, dir, filepath: 'huge.txt' });
     await git.commit({ fs, dir, author: AUTHOR, message: 'm' });
     const svc2 = new GitService(fs as never, path.join(dir, '.git'));
@@ -666,7 +668,7 @@ describe('GitService hardening: merge preview and operations', () => {
   });
 
   it('MergeService removeWorkdir tolerates missing rm/rmdir', async () => {
-    const withoutRm = new MergeService({ promises: { rmdir: async () => undefined } } as never, '/repo');
+    const withoutRm = new MergeService({ promises: { rmdir: async () => {} } } as never, '/repo');
     await expect((withoutRm as unknown as { removeWorkdir(w: string): Promise<void> }).removeWorkdir('/tmp-nope')).resolves.toBeUndefined();
     const failing = new MergeService(
       {
@@ -997,7 +999,7 @@ describe('IsoGitFs hardening: error and encoding paths', () => {
           isFile: false,
           isDirectory: true,
           size: 0,
-          mode: 0o040000,
+          mode: 0o04_0000,
           atime: '2024-01-02T00:00:00.000Z',
           mtime: '2024-01-03T00:00:00.000Z',
           ctime: '2024-01-04T00:00:00.000Z',

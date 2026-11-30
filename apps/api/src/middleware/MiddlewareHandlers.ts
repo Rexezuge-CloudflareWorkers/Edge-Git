@@ -6,17 +6,16 @@ import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import { DEMO_USER_EMAIL } from '@edge-git/shared/constants';
 import { flushDueWebhookDeliveries } from '@/workers/routes/SocialEmit';
 import { getScope } from './GitAuth';
-import type { RequestContext } from './GitAuth';
 
 /**
- * Cloudflare Access for `/user/*`, as the kit's `accessAuth`.
- *
- * Resolution order (demo, dev, JWT, `ACCESS` binding), the `email_verified` refusal and the single rejection message
- * are the kit's. The demo and dev bypasses are an allow-list decision (`ConfigurationManager.auth.isBypassAllowed`:
- * only an explicit development `ENVIRONMENT`). The account id is what identifies the caller for anything id-keyed
- * (notifications, realtime inbox), so it is published next to the address; a request whose account cannot be
- * resolved (no id) is refused rather than continued under the address alone.
- */
+Cloudflare Access for `/user/*`, as the kit's `accessAuth`.
+
+Resolution order (demo, dev, JWT, `ACCESS` binding), the `email_verified` refusal and the single rejection message
+are the kit's. The demo and dev bypasses are an allow-list decision (`ConfigurationManager.auth.isBypassAllowed`:
+only an explicit development `ENVIRONMENT`). The account id is what identifies the caller for anything id-keyed
+(notifications, realtime inbox), so it is published next to the address; a request whose account cannot be
+resolved (no id) is refused rather than continued under the address alone.
+*/
 const userAuthentication: FamilyMiddleware<Env> = accessAuth<Env>({
   teamDomain: (env) => env.TEAM_DOMAIN,
   policyAud: (env) => env.POLICY_AUD,
@@ -31,7 +30,7 @@ const webhookFlushHandler: FamilyMiddleware<Env> = async (c, next) => {
   try {
     const waitUntil = (c.executionCtx as ExecutionContext | undefined)?.waitUntil?.bind(c.executionCtx);
     if (typeof waitUntil === 'function') {
-      waitUntil(flushDueWebhookDeliveries(c.env).catch(() => undefined));
+      waitUntil(flushDueWebhookDeliveries(c.env).catch(() => {}));
     }
   } catch {
     // Flush is best-effort; cron covers the gap.
@@ -69,7 +68,7 @@ const activityAuditHandler: FamilyMiddleware<Env> = async (c, next) => {
       const record = scope
         .get(Tokens.DomainEventBus)
         .emit({ type: 'audit.record', event })
-        .catch(() => undefined);
+        .catch(() => {});
       const waitUntil = (c.executionCtx as ExecutionContext | undefined)?.waitUntil?.bind(c.executionCtx);
       if (typeof waitUntil === 'function') {
         waitUntil(record);

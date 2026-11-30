@@ -18,7 +18,7 @@ describe('buildKvKey', () => {
   it('rejects unknown domains, empty parts, and empty segments', () => {
     expect(() => buildKvKey('nope' as never, ['x'])).toThrow(/Unknown KV domain/);
     expect(() => buildKvKey('refs', [])).toThrow(/at least one key part/);
-    expect(() => buildKvKey('refs', ['   '])).toThrow(/must not be empty/);
+    expect(() => buildKvKey('refs', [' '.repeat(3)])).toThrow(/must not be empty/);
   });
 
   it('hashes overlong keys deterministically within the length cap', () => {
@@ -45,8 +45,8 @@ describe('clampTtl', () => {
 
   it('clamps below the platform minimum and falls back on a non-finite value', () => {
     expect(clampTtl(1, 'ratelimit')).toBe(60);
-    expect(clampTtl(Number.NaN, 'jwks')).toBe(KV_DOMAINS.jwks.ttlSeconds);
-    expect(clampTtl(Number.POSITIVE_INFINITY, 'jwks')).toBe(KV_DOMAINS.jwks.ttlSeconds);
+    expect(clampTtl(NaN, 'jwks')).toBe(KV_DOMAINS.jwks.ttlSeconds);
+    expect(clampTtl(Infinity, 'jwks')).toBe(KV_DOMAINS.jwks.ttlSeconds);
   });
 });
 

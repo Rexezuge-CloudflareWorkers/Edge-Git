@@ -24,10 +24,10 @@ export interface DiscussionDetail {
 }
 
 /**
- * Open-discussion slice: detail loading plus comment/status mutations.
- * The parent owns URL selection and list refresh; deletion reports back
- * so the parent can clear the selection (`onDeleted`).
- */
+Open-discussion slice: detail loading plus comment/status mutations.
+The parent owns URL selection and list refresh; deletion reports back
+so the parent can clear the selection (`onDeleted`).
+*/
 export function useDiscussionDetail({ owner, repo, selected, authorized, showNotice }: UseDiscussionDetailOptions) {
   const { t } = useTranslation();
   const [detail, setDetail] = useState<DiscussionDetail | null>(null);
@@ -74,7 +74,7 @@ export function useDiscussionDetail({ owner, repo, selected, authorized, showNot
   };
 
   const setStatus = (number: number, status: 'open' | 'answered' | 'locked') => {
-    void updateDiscussion(owner, repo, number, { status }).then(() => reloadDetail(number).then(() => undefined));
+    void updateDiscussion(owner, repo, number, { status }).then(() => reloadDetail(number).then(() => {}));
   };
 
   const removeDiscussion = async (number: number): Promise<void> => {

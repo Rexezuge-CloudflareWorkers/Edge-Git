@@ -1,7 +1,7 @@
 /**
- * Repository git read-model types (extracted from `types.ts` god-file).
- * `types.ts` re-exports everything here so existing imports keep working.
- */
+Repository git read-model types (extracted from `types.ts` god-file).
+`types.ts` re-exports everything here so existing imports keep working.
+*/
 export interface BranchesResponse {
   branches: string[];
   currentBranch: string | null;

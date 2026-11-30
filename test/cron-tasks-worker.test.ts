@@ -17,7 +17,7 @@ describe('CronTasksWorker (kit CronTasksDurableObject)', () => {
   });
 
   it('answers 500 failed when a task rejects, and 200 completed when none does', async () => {
-    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       // No DB binding: the first task that touches D1 rejects, which the run reports as `failed`.
       const failed = await runCronTick({}, '*/10 * * * *');
@@ -61,10 +61,13 @@ describe('EdgeGitWorker cron dispatch', () => {
       },
     } as unknown as Env;
     const pending: Array<Promise<unknown>> = [];
-    const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException: () => undefined } as unknown as ExecutionContext;
+    const ctx = {
+      waitUntil: (p: Promise<unknown>) => pending.push(p),
+      passThroughOnException: () => {},
+    } as unknown as ExecutionContext;
     const worker = new EdgeGitWorker();
-    await worker.scheduled({ cron: '*/10 * * * *', scheduledTime: 1, noRetry: () => undefined } as ScheduledController, env, ctx);
-    await worker.scheduled({ cron: SEARCH_TICK_CRON, scheduledTime: 2, noRetry: () => undefined } as ScheduledController, env, ctx);
+    await worker.scheduled({ cron: '*/10 * * * *', scheduledTime: 1, noRetry: () => {} } as ScheduledController, env, ctx);
+    await worker.scheduled({ cron: SEARCH_TICK_CRON, scheduledTime: 2, noRetry: () => {} } as ScheduledController, env, ctx);
     await Promise.all(pending);
     // Two schedules, two instances: a long search backfill cannot answer `already_running` to the fast tick.
     expect(new Set(seen).size).toBe(2);

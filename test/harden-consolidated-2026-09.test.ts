@@ -158,7 +158,7 @@ describe('harden consolidated: extracted modules', () => {
   it('enqueueVacuumTombstone never throws', async () => {
     const deps = { deletedRepoDoDAO: () => Promise.reject(new Error('D1 down')) } as never;
     await expect(enqueueVacuumTombstone(deps, { owner: 'a', name: 'r', id: 'id1' } as never)).resolves.toBeUndefined();
-    const ok = { deletedRepoDoDAO: () => Promise.resolve({ enqueue: async () => undefined }) } as never;
+    const ok = { deletedRepoDoDAO: () => Promise.resolve({ enqueue: async () => {} }) } as never;
     await expect(enqueueVacuumTombstone(ok, { owner: 'a', name: 'r', id: 'id1' } as never)).resolves.toBeUndefined();
   });
 

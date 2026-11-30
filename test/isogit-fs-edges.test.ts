@@ -8,7 +8,7 @@ function fakeDofs(overrides: Record<string, unknown> = {}) {
       if (path === '/missing') throw new Error('ENOENT');
       return new TextEncoder().encode(`content:${path}`);
     },
-    writeFile: () => undefined,
+    writeFile: () => {},
     unlink: (path: string) => {
       if (path === '/missing') throw new Error('ENOENT');
     },
@@ -16,17 +16,17 @@ function fakeDofs(overrides: Record<string, unknown> = {}) {
       if (path === '/empty') return [] as string[];
       return ['.', '..', 'a.txt', 'b.txt'];
     },
-    mkdir: () => undefined,
-    rmdir: () => undefined,
+    mkdir: () => {},
+    rmdir: () => {},
     stat: (path: string) => {
       if (path === '/missing') throw new Error('ENOENT');
-      return { isFile: true, isDirectory: false, size: 5, mode: 0o100644 } as never;
+      return { isFile: true, isDirectory: false, size: 5, mode: 0o10_0644 } as never;
     },
     readlink: (path: string) => {
       if (path === '/link') return '/target';
       throw new Error('ENOENT');
     },
-    symlink: () => undefined,
+    symlink: () => {},
     ...overrides,
   } as never;
 }
@@ -95,7 +95,7 @@ describe('IsoGitFs edge cases', () => {
   });
 
   it('normalizePath collapses escapes and backslashes', () => {
-    expect(normalizePath('a\\b\\c')).toBe('/a/b/c');
+    expect(normalizePath(String.raw`a\b\c`)).toBe('/a/b/c');
     expect(normalizePath('/a/./b')).toBe('/a/b');
     expect(normalizePath('/a/../b')).toBe('/b');
     expect(normalizePath('')).toBe('/');

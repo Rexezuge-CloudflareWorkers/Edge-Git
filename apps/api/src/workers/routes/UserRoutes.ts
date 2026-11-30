@@ -25,8 +25,8 @@ export {
 } from './UserProfileVisibility';
 
 /**
- * Shared outsider-org lookups for one request (null-DAO tolerant).
- */
+Shared outsider-org lookups for one request (null-DAO tolerant).
+*/
 function orgVisibilityDeps(
   permission: { getRole(viewerEmail: string | null, repo: RepositoryRow): Promise<string | null> },
   repoDao: { listByOrgId(orgId: string, limit: number): Promise<RepositoryRow[]> } | null,
@@ -267,7 +267,7 @@ function registerUserSettingsRoutes(app: UserApp): void {
             await scope
               .get(Tokens.UserService)
               .renameUsername(email, before.username)
-              .catch(() => undefined);
+              .catch(() => {});
             if (isPackLimitError(moveError)) {
               return jsonError(c, moveError instanceof Error ? moveError.message : 'Repository too large to move', 413);
             }

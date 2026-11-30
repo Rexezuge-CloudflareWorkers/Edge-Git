@@ -18,7 +18,7 @@ describe('harden cleanup single: TeamRoutes member helpers', () => {
   it('normalizeMemberTarget trims and lowercases emails only', () => {
     expect(normalizeMemberTarget('  Foo@Bar.COM  ')).toBe('foo@bar.com');
     expect(normalizeMemberTarget('  Alice  ')).toBe('Alice');
-    expect(normalizeMemberTarget('   ')).toBe('');
+    expect(normalizeMemberTarget(' '.repeat(3))).toBe('');
   });
 });
 
@@ -28,7 +28,7 @@ describe('harden cleanup single: SocialEmit channel policy', () => {
     expect(channelForRepoEvent('pr_merged', 'pull', 34)).toBe('pr:34');
     expect(channelForRepoEvent('push', null, null)).toBe('activity');
     expect(channelForRepoEvent('push', 'issue', null)).toBe('activity');
-    expect(channelForRepoEvent('push', 'issue', Number.NaN)).toBe('activity');
+    expect(channelForRepoEvent('push', 'issue', NaN)).toBe('activity');
     expect(channelForRepoEvent('push', 'issue', Number.MAX_SAFE_INTEGER + 1)).toBe('activity');
     expect(channelForRepoEvent('push', 'project', 3)).toBe('activity');
   });

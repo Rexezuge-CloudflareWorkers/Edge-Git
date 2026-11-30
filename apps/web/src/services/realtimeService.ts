@@ -24,6 +24,6 @@ export async function fetchInboxTicket(): Promise<RealtimeTicket> {
 }
 
 export function realtimeWsUrl(shard: string, ticket: string): string {
-  const protocol = globalThis.location.protocol === 'https:' ? 'wss' : 'ws';
-  return `${protocol}://${globalThis.location.host}/realtime/ws?shard=${encodeURIComponent(shard)}&ticket=${encodeURIComponent(ticket)}`;
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${protocol}://${location.host}/realtime/ws?shard=${encodeURIComponent(shard)}&ticket=${encodeURIComponent(ticket)}`;
 }

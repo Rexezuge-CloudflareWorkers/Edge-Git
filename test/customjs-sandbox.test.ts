@@ -7,8 +7,8 @@ const LIMITS: SandboxLimits = {
   memoryMb: 16,
   maxFetches: 2,
   fetchTimeoutMs: 5000,
-  maxResponseBytes: 65536,
-  wallMs: 15000,
+  maxResponseBytes: 65_536,
+  wallMs: 15_000,
   maxLogBytes: 4096,
 };
 

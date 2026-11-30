@@ -134,7 +134,7 @@ function createFillFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     const P = (i: number): string => String(params[i] ?? '');
     return {
       first<T>(): Promise<T | null> {
@@ -155,7 +155,9 @@ function createFillFakeDb() {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
           return Promise.resolve(
             (state.repos.find(
-              (r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase() && String(r.name_ci ?? r.name).toLowerCase() === P(1).toLowerCase(),
+              (r) =>
+                String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase() &&
+                String(r.name_ci ?? r.name).toLowerCase() === P(1).toLowerCase(),
             ) ?? null) as T | null,
           );
         }
@@ -277,7 +279,9 @@ function createFillFakeDb() {
           });
         }
         if (q.includes('FROM repositories WHERE owner_ci = ?')) {
-          return Promise.resolve({ results: state.repos.filter((r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase()) as T[] });
+          return Promise.resolve({
+            results: state.repos.filter((r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase()) as T[],
+          });
         }
         if (q.includes('FROM repositories WHERE lower(owner) = ?')) {
           return Promise.resolve({ results: state.repos.filter((r) => String(r.owner).toLowerCase() === P(0).toLowerCase()) as T[] });
@@ -347,16 +351,17 @@ function createFillFakeDb() {
       },
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO users')) {
-          if (!state.users.some((u) => u.email === params[0])) state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
+          if (state.users.every((u) => u.email !== params[0]))
+            state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET')) {
-          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params[params.length - 1]).toLowerCase());
+          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params.at(-1)).toLowerCase());
           if (row && !row.username) row.username = params[0];
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
-          if (!state.namespaces.some((n) => n.username_ci === params[0]))
+          if (state.namespaces.every((n) => n.username_ci !== params[0]))
             state.namespaces.push({ username_ci: params[0], kind: params[1], user_email: params[2] ?? null, org_id: params[3] ?? null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -373,9 +378,9 @@ function createFillFakeDb() {
         }
         if (q.startsWith('DELETE FROM organization_members WHERE org_id = ? AND lower(user_email)')) {
           state.orgMembers = state.orgMembers.filter(
-            !q.includes('user_email != ?')
-              ? (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase())
-              : (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase() && m.user_email !== params[2]),
+            q.includes('user_email != ?')
+              ? (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()) || m.user_email === params[2]
+              : (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()),
           );
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -420,10 +425,9 @@ function createFillFakeDb() {
         }
         if (q.startsWith('DELETE FROM team_members WHERE team_id = ? AND lower(user_email)')) {
           state.teamMembers = state.teamMembers.filter(
-            !q.includes('user_email != ?')
-              ? (m) => !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase())
-              : (m) =>
-                  !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase() && m.user_email !== params[2]),
+            q.includes('user_email != ?')
+              ? (m) => !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()) || m.user_email === params[2]
+              : (m) => !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()),
           );
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -476,10 +480,9 @@ function createFillFakeDb() {
         }
         if (q.startsWith('DELETE FROM repo_collaborators WHERE repo_id = ? AND lower(user_email)')) {
           state.collaborators = state.collaborators.filter(
-            !q.includes('user_email != ?')
-              ? (c) => !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase())
-              : (c) =>
-                  !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase() && c.user_email !== params[2]),
+            q.includes('user_email != ?')
+              ? (c) => !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase()) || c.user_email === params[2]
+              : (c) => !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase()),
           );
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -506,11 +509,11 @@ function createFillFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE projects SET')) {
-          const id = params[params.length - 2];
+          const id = params.at(-2);
           const row = state.projects.find((p) => p.id === id);
           if (row) {
             if (q.includes('title = ?')) row.title = params[0];
-            row.updated_at = params[params.length - 3];
+            row.updated_at = params.at(-3);
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -612,7 +615,7 @@ function createFillFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE releases SET')) {
-          const row = state.releases.find((r) => r.id === params[params.length - 1]);
+          const row = state.releases.find((r) => r.id === params.at(-1));
           if (row && q.includes('is_draft')) row.is_draft = params[0];
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -635,7 +638,7 @@ function createFillFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('DELETE FROM release_assets WHERE')) {
-          state.releaseAssets = state.releaseAssets.filter((a) => !(a.repository_id === params[0]));
+          state.releaseAssets = state.releaseAssets.filter((a) => a.repository_id !== params[0]);
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO check_runs')) {
@@ -759,7 +762,7 @@ function createAnonEnv(db: D1Queryable) {
   };
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {

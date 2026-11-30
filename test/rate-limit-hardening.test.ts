@@ -10,16 +10,16 @@ function makeCtx(headers: Record<string, string | null> = {}, identity?: string)
       if (identity === undefined) throw new Error('no scope');
       return identity;
     },
-    json: (body: unknown, status: number, hdrs?: Record<string, string>) => new Response(JSON.stringify(body), { status, headers: hdrs }),
+    json: (body: unknown, status: number, hdrs?: Record<string, string>) => Response.json(body, { status, headers: hdrs }),
   } as never;
 }
 
 /**
- * Each `it` builds its own limiter, which is the point of the kit's design: the
- * bucket map lives in the limiter's closure, so a fresh `rateLimit(...)` starts
- * empty. There is no module-level bucket map left to reset between specs, and
- * no `resetRateLimitForTests` seam to remember to call.
- */
+Each `it` builds its own limiter, which is the point of the kit's design: the
+bucket map lives in the limiter's closure, so a fresh `rateLimit(...)` starts
+empty. There is no module-level bucket map left to reset between specs, and
+no `resetRateLimitForTests` seam to remember to call.
+*/
 describe('rate-limit hardening', () => {
   it('prefers CF-Connecting-IP over spoofable X-Forwarded-For', () => {
     const c = makeCtx({ 'CF-Connecting-IP': '1.2.3.4', 'X-Forwarded-For': '9.9.9.9' });
@@ -37,7 +37,7 @@ describe('rate-limit hardening', () => {
 
   it('isolates buckets by authenticated identity, not just ip', async () => {
     const guard = rateLimit({ windowMs: 60_000, max: 1, keyPrefix: 'iso-test' });
-    const next = async () => undefined;
+    const next = async () => {};
     await guard(makeCtx({}, 'alice@example.com'), next as never);
     // Same IP but different identity gets its own bucket.
     const second = await guard(makeCtx({}, 'bob@example.com'), next as never);
@@ -51,7 +51,7 @@ describe('rate-limit hardening', () => {
 
   it('keeps bucket count bounded under a flood of distinct identities', async () => {
     const guard = rateLimit({ windowMs: 60_000, max: 1, keyPrefix: 'flood-test' });
-    const next = async () => undefined;
+    const next = async () => {};
     // Fill past the hard cap with distinct identities.
     for (let i = 0; i < 5100; i += 1) {
       await guard(makeCtx({}, `user-${i}@example.com`), next as never);

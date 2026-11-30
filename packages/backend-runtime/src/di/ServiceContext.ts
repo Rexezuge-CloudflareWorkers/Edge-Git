@@ -1,9 +1,10 @@
+import { createLogger } from '@rexezuge/runtime';
 import type { ServiceEnv } from '../config/ServiceEnv';
 
 /**
- * Minimal logger / clock contracts for Edge-Git services.
- * Kept in backend-runtime (Layer 1) so shared (Layer 0) stays dependency-free.
- */
+Minimal logger / clock contracts for Edge-Git services.
+Kept in backend-runtime (Layer 1) so shared (Layer 0) stays dependency-free.
+*/
 interface ILogger {
   debug(...args: unknown[]): void;
   info(...args: unknown[]): void;
@@ -15,21 +16,27 @@ interface IClock {
   nowSeconds(): number;
 }
 
+/**
+The default service logger: the kit's `createLogger` (leveled, redacting), not `console`. The name is kept for the
+composition root and the suites that name it.
+*/
 class ConsoleLogger implements ILogger {
+  private readonly log = createLogger('Services');
+
   public debug(...args: unknown[]): void {
-    console.debug(...args);
+    this.log.debug(...args);
   }
 
   public info(...args: unknown[]): void {
-    console.info(...args);
+    this.log.info(...args);
   }
 
   public warn(...args: unknown[]): void {
-    console.warn(...args);
+    this.log.warn(...args);
   }
 
   public error(...args: unknown[]): void {
-    console.error(...args);
+    this.log.error(...args);
   }
 }
 
@@ -55,8 +62,8 @@ class FixedClock implements IClock {
 }
 
 /**
- * Single request-scoped context for Edge-Git domain services.
- */
+Single request-scoped context for Edge-Git domain services.
+*/
 interface ServiceContext {
   readonly env: ServiceEnv;
   readonly logger: ILogger;

@@ -30,17 +30,17 @@ type CodeIndexUpsert = CodeFileInput;
 type SearchResource = 'repositories' | 'issues' | 'pulls' | 'code' | 'discussions' | 'snippets';
 
 /**
- * Metadata search over repositories + issues.
- *
- * Strategy: try FTS5 (`repo_fts` / `issue_fts`) first; fall back to
- * case-insensitive LIKE when the database (unit fakes, D1 without FTS5)
- * lacks it. Callers (SearchService) filter private rows via
- * PermissionService — this DAO intentionally returns candidates including
- * private repos so visibility stays in one place.
- *
- * Token/FTS/LIKE construction lives in `SearchQueries` (pure builders);
- * methods here only run statements and degrade to `[]` when FTS is absent.
- */
+Metadata search over repositories + issues.
+
+Strategy: try FTS5 (`repo_fts` / `issue_fts`) first; fall back to
+case-insensitive LIKE when the database (unit fakes, D1 without FTS5)
+lacks it. Callers (SearchService) filter private rows via
+PermissionService — this DAO intentionally returns candidates including
+private repos so visibility stays in one place.
+
+Token/FTS/LIKE construction lives in `SearchQueries` (pure builders);
+methods here only run statements and degrade to `[]` when FTS is absent.
+*/
 class SearchDAO extends BaseDAO {
   private readonly codeIndex: SearchCodeIndexDAO;
 
@@ -181,9 +181,9 @@ class SearchDAO extends BaseDAO {
   }
 
   /**
-   * @deprecated Use `pruneStaleCodePaths` — kept so `SearchService` and
-   * existing tests keep working; will be removed next major.
-   */
+  @deprecated Use `pruneStaleCodePaths` — kept so `SearchService` and
+  existing tests keep working; will be removed next major.
+  */
   public async deleteCodePathsNotIn(repoId: string, keepPaths: string[]): Promise<number> {
     return this.codeIndex.deleteCodePathsNotIn(repoId, keepPaths);
   }

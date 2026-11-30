@@ -112,7 +112,7 @@ function registerOrgRoutes(app: OrgApp): void {
               await scope
                 .get(Tokens.OrganizationService)
                 .rename(org.username, email, before)
-                .catch(() => undefined);
+                .catch(() => {});
               if (isPackLimitError(moveError)) {
                 return jsonError(c, moveError instanceof Error ? moveError.message : 'Repository too large to move', 413);
               }
@@ -176,9 +176,7 @@ function registerOrgRoutes(app: OrgApp): void {
     const member = decodeRouteParam(c.req.param('member'));
     if (member === null) return jsonError(c, 'Invalid member', 400);
     try {
-      await getScope(c)
-        .get(Tokens.OrganizationService)
-        .setMemberRole(c.req.param('org'), email, member, body.role);
+      await getScope(c).get(Tokens.OrganizationService).setMemberRole(c.req.param('org'), email, member, body.role);
       return c.json({ ok: true });
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed'), toServiceStatus(error));
@@ -190,9 +188,7 @@ function registerOrgRoutes(app: OrgApp): void {
     const member = decodeRouteParam(c.req.param('member'));
     if (member === null) return jsonError(c, 'Invalid member', 400);
     try {
-      await getScope(c)
-        .get(Tokens.OrganizationService)
-        .removeMember(c.req.param('org'), email, member);
+      await getScope(c).get(Tokens.OrganizationService).removeMember(c.req.param('org'), email, member);
       return c.json({ ok: true });
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed'), toServiceStatus(error));

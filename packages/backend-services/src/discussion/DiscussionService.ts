@@ -127,7 +127,7 @@ class DiscussionService {
         throw new BadRequestError('categorySlug must be a valid category slug');
       const slug = input.categorySlug.trim().toLowerCase();
       const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
-      await dao.ensureDefaultCategories(repositoryId, now).catch(() => undefined);
+      await dao.ensureDefaultCategories(repositoryId, now).catch(() => {});
       const category = await dao.getCategoryBySlug(repositoryId, slug);
       if (!category) throw new BadRequestError('unknown category');
       categoryId = category.id;

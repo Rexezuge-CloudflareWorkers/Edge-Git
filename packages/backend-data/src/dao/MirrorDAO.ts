@@ -50,9 +50,12 @@ class MirrorDAO extends EncryptedDAO {
     now: number;
   }): Promise<void> {
     const envelope = await this.seal(input.sourceUrl);
-    await this.run(`INSERT INTO repo_mirrors (repository_id, interval_minutes, enabled, last_run_at, last_status, last_error, consecutive_failures, created_by, created_at, updated_at, encrypted_source_url, source_url_iv)
+    await this.run(
+      `INSERT INTO repo_mirrors (repository_id, interval_minutes, enabled, last_run_at, last_status, last_error, consecutive_failures, created_by, created_at, updated_at, encrypted_source_url, source_url_iv)
              VALUES (?, ?, 1, NULL, NULL, NULL, 0, ?, ?, ?, ?, ?)
-             ON CONFLICT (repository_id) DO UPDATE SET interval_minutes = excluded.interval_minutes, enabled = 1, updated_at = excluded.updated_at, encrypted_source_url = excluded.encrypted_source_url, source_url_iv = excluded.source_url_iv`, [input.repositoryId, input.intervalMinutes, input.createdBy, input.now, input.now, envelope.ciphertext, envelope.iv]);
+             ON CONFLICT (repository_id) DO UPDATE SET interval_minutes = excluded.interval_minutes, enabled = 1, updated_at = excluded.updated_at, encrypted_source_url = excluded.encrypted_source_url, source_url_iv = excluded.source_url_iv`,
+      [input.repositoryId, input.intervalMinutes, input.createdBy, input.now, input.now, envelope.ciphertext, envelope.iv],
+    );
   }
 
   public async getByRepo(repositoryId: string): Promise<RepoMirrorRow | null> {
@@ -73,17 +76,27 @@ class MirrorDAO extends EncryptedDAO {
 
   public async recordRun(repositoryId: string, ok: boolean, error: string | null, now: number, maxFailures: number): Promise<void> {
     if (ok) {
-      await this.run("UPDATE repo_mirrors SET last_run_at = ?, last_status = 'ok', last_error = NULL, consecutive_failures = 0, updated_at = ? WHERE repository_id = ?", [now, now, repositoryId]);
+      await this.run(
+        "UPDATE repo_mirrors SET last_run_at = ?, last_status = 'ok', last_error = NULL, consecutive_failures = 0, updated_at = ? WHERE repository_id = ?",
+        [now, now, repositoryId],
+      );
       return;
     }
-    await this.run(`UPDATE repo_mirrors SET last_run_at = ?, last_status = 'failed', last_error = ?,
+    await this.run(
+      `UPDATE repo_mirrors SET last_run_at = ?, last_status = 'failed', last_error = ?,
              consecutive_failures = consecutive_failures + 1,
              enabled = CASE WHEN consecutive_failures + 1 >= ? THEN 0 ELSE enabled END,
-             updated_at = ? WHERE repository_id = ?`, [now, (error ?? 'mirror failed').slice(0, 500), maxFailures, now, repositoryId]);
+             updated_at = ? WHERE repository_id = ?`,
+      [now, (error ?? 'mirror failed').slice(0, 500), maxFailures, now, repositoryId],
+    );
   }
 
   public async setEnabled(repositoryId: string, enabled: boolean, now: number): Promise<void> {
-    await this.run('UPDATE repo_mirrors SET enabled = ?, consecutive_failures = 0, updated_at = ? WHERE repository_id = ?', [enabled ? 1 : 0, now, repositoryId]);
+    await this.run('UPDATE repo_mirrors SET enabled = ?, consecutive_failures = 0, updated_at = ? WHERE repository_id = ?', [
+      enabled ? 1 : 0,
+      now,
+      repositoryId,
+    ]);
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {

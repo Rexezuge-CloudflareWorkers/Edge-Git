@@ -40,8 +40,7 @@ function extractErrorMessage(payloadText: string, status: number): { message: st
     const type = typeof data?.Exception?.Type === 'string' && data.Exception.Type.length > 0 ? data.Exception.Type : null;
     // AWS envelope first, then legacy `{error,message}`, then raw text.
     const exceptionMessage = data?.Exception?.Message;
-    if (typeof exceptionMessage === 'string' && exceptionMessage.length > 0)
-      return { message: truncate(exceptionMessage), type };
+    if (typeof exceptionMessage === 'string' && exceptionMessage.length > 0) return { message: truncate(exceptionMessage), type };
     const legacy = data?.message ?? data?.error;
     if (typeof legacy === 'string' && legacy.length > 0) return { message: truncate(legacy), type };
     if (type) return { message: `${type} (HTTP ${status})`, type };

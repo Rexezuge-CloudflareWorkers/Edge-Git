@@ -3,18 +3,18 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { applyMigrations, migrationFileNames } from '../helpers/migrations';
 
 /**
- * Proves migration 0028 upgrades a *populated* pre-0028 database without
- * losing a single row.
- *
- * This is the load-bearing test for the whole change. `users.email` used to be
- * the PRIMARY KEY and three tables carried
- * `ON DELETE CASCADE` references to it, so rebuilding those tables with
- * foreign key enforcement on would cascade the user's repositories — and,
- * through `repositories`, 22 more child tables — out of the database. Every
- * table that has a foreign key pointing at `users` or `repositories` is seeded
- * here, row counts are captured before the migration, and the same counts are
- * asserted afterwards.
- */
+Proves migration 0028 upgrades a *populated* pre-0028 database without
+losing a single row.
+
+This is the load-bearing test for the whole change. `users.email` used to be
+the PRIMARY KEY and three tables carried
+`ON DELETE CASCADE` references to it, so rebuilding those tables with
+foreign key enforcement on would cascade the user's repositories — and,
+through `repositories`, 22 more child tables — out of the database. Every
+table that has a foreign key pointing at `users` or `repositories` is seeded
+here, row counts are captured before the migration, and the same counts are
+asserted afterwards.
+*/
 
 const LAST_PRE_IDENTITY_MIGRATION = '0027_drop_plaintext_secrets.sql';
 const IDENTITY_MIGRATION = '0028_user_identity.sql';
@@ -22,19 +22,19 @@ const IDENTITY_MIGRATION = '0028_user_identity.sql';
 const ALICE = 'alice@legacy.test';
 const BOB = 'bob@legacy.test';
 /**
- * Stored mixed-case on purpose. Only the non-FK tables can hold such a row
- * (`snippets`/`user_access_tokens`/`repositories` still carry an FK to
- * `users(email)` before 0028, which is case-sensitive), so this user stands
- * in for the legacy rows the case-insensitive backfills must still resolve.
- */
+Stored mixed-case on purpose. Only the non-FK tables can hold such a row
+(`snippets`/`user_access_tokens`/`repositories` still carry an FK to
+`users(email)` before 0028, which is case-sensitive), so this user stands
+in for the legacy rows the case-insensitive backfills must still resolve.
+*/
 const MIXED = 'Carol@Legacy.Test';
 
 const NOW = 1_700_000_000;
 
 /**
- * Tables that hold live rows seeded below, plus every table a `users` or
- * `repositories` cascade could reach. Counts must be identical pre/post.
- */
+Tables that hold live rows seeded below, plus every table a `users` or
+`repositories` cascade could reach. Counts must be identical pre/post.
+*/
 const GUARDED_TABLES = [
   'users',
   'namespaces',
@@ -104,14 +104,19 @@ async function snapshotCounts(db: Db): Promise<Record<string, number>> {
 }
 
 /**
- * Seeds one row (or more) into every table reachable by a cascade out of
- * `users` or `repositories`, using pre-0028 column shapes (email-keyed, no
- * `user_id`). Mixed-case addresses are deliberate: the 0028 backfills join
- * `users` case-insensitively, and an over-strict backfill would silently
- * orphan every id.
- */
+Seeds one row (or more) into every table reachable by a cascade out of
+`users` or `repositories`, using pre-0028 column shapes (email-keyed, no
+`user_id`). Mixed-case addresses are deliberate: the 0028 backfills join
+`users` case-insensitively, and an over-strict backfill would silently
+orphan every id.
+*/
 async function seedLegacyGraph(db: Db): Promise<void> {
-  await run(db, `INSERT INTO users (email, username, display_name, created_at, updated_at) VALUES (?, 'alice', 'Alice', ?, NULL)`, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO users (email, username, display_name, created_at, updated_at) VALUES (?, 'alice', 'Alice', ?, NULL)`,
+    ALICE,
+    NOW,
+  );
   await run(db, `INSERT INTO users (email, username, created_at) VALUES (?, 'bob', ?)`, BOB, NOW);
   await run(db, `INSERT INTO users (email, username, created_at) VALUES (?, 'carol', ?)`, MIXED, NOW);
   await run(
@@ -160,12 +165,34 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
     NOW,
   );
-  await run(db, `INSERT INTO team_repo_grants (team_id, repo_id, role, granted_by, created_at) VALUES ('team-1', 'repo-org', 'write', ?, ?)`, ALICE, NOW);
-  await run(db, `INSERT INTO repo_collaborators (repo_id, user_email, role, granted_by, created_at) VALUES ('repo-user', ?, 'write', ?, ?)`, BOB, ALICE, NOW);
-  await run(db, `INSERT INTO repo_collaborators (repo_id, user_email, role, granted_by, created_at) VALUES ('repo-org', ?, 'admin', ?, ?)`, BOB, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO team_repo_grants (team_id, repo_id, role, granted_by, created_at) VALUES ('team-1', 'repo-org', 'write', ?, ?)`,
+    ALICE,
+    NOW,
+  );
+  await run(
+    db,
+    `INSERT INTO repo_collaborators (repo_id, user_email, role, granted_by, created_at) VALUES ('repo-user', ?, 'write', ?, ?)`,
+    BOB,
+    ALICE,
+    NOW,
+  );
+  await run(
+    db,
+    `INSERT INTO repo_collaborators (repo_id, user_email, role, granted_by, created_at) VALUES ('repo-org', ?, 'admin', ?, ?)`,
+    BOB,
+    ALICE,
+    NOW,
+  );
   await run(db, `INSERT INTO repo_stars (repo_id, user_email, created_at) VALUES ('repo-user', ?, ?)`, BOB, NOW);
   await run(db, `INSERT INTO repo_watches (repo_id, user_email, created_at) VALUES ('repo-user', ?, ?)`, BOB, NOW);
-  await run(db, `INSERT INTO repo_events (id, repository_id, actor_email, type, payload, created_at) VALUES ('evt-1', 'repo-user', ?, 'push', '{}', ?)`, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO repo_events (id, repository_id, actor_email, type, payload, created_at) VALUES ('evt-1', 'repo-user', ?, 'push', '{}', ?)`,
+    ALICE,
+    NOW,
+  );
   await run(
     db,
     `INSERT INTO notifications (id, user_email, repository_id, actor_email, type, title, is_read, created_at) VALUES ('notif-1', ?, 'repo-user', ?, 'issue_commented', 'Hi', 0, ?)`,
@@ -181,11 +208,26 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
   );
 
-  await run(db, `INSERT INTO user_access_tokens (token_id, user_email, token_hash, name, expires_at, created_at, token_prefix) VALUES ('tok-1', ?, 'hash-1', 'legacy', ?, ?, 'legacy')`, ALICE, NOW + 86_400, NOW);
+  await run(
+    db,
+    `INSERT INTO user_access_tokens (token_id, user_email, token_hash, name, expires_at, created_at, token_prefix) VALUES ('tok-1', ?, 'hash-1', 'legacy', ?, ?, 'legacy')`,
+    ALICE,
+    NOW + 86_400,
+    NOW,
+  );
   await run(db, `INSERT INTO token_scopes (token_id, scope, created_at) VALUES ('tok-1', 'admin', ?)`, NOW);
-  await run(db, `INSERT INTO token_repo_grants (token_id, repository_id, scope, created_at) VALUES ('tok-1', 'repo-user', 'admin', ?)`, NOW);
+  await run(
+    db,
+    `INSERT INTO token_repo_grants (token_id, repository_id, scope, created_at) VALUES ('tok-1', 'repo-user', 'admin', ?)`,
+    NOW,
+  );
 
-  await run(db, `INSERT INTO branch_protection_rules (id, repository_id, pattern, created_by, created_at) VALUES ('bpr-1', 'repo-user', 'main', ?, ?)`, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO branch_protection_rules (id, repository_id, pattern, created_by, created_at) VALUES ('bpr-1', 'repo-user', 'main', ?, ?)`,
+    ALICE,
+    NOW,
+  );
   await run(db, `INSERT INTO milestones (id, repository_id, title, created_at) VALUES ('ms-1', 'repo-user', 'v1', ?)`, NOW);
   await run(db, `INSERT INTO labels (id, repository_id, name, created_at) VALUES ('lbl-1', 'repo-user', 'bug', ?)`, NOW);
   await run(
@@ -196,7 +238,12 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
   );
   await run(db, `INSERT INTO issue_assignees (issue_id, user_email, created_at) VALUES ('iss-1', ?, ?)`, BOB, NOW);
-  await run(db, `INSERT INTO comments (id, issue_id, author_email, body, created_at) VALUES ('cmt-1', 'iss-1', ?, 'a comment', ?)`, MIXED, NOW);
+  await run(
+    db,
+    `INSERT INTO comments (id, issue_id, author_email, body, created_at) VALUES ('cmt-1', 'iss-1', ?, 'a comment', ?)`,
+    MIXED,
+    NOW,
+  );
 
   await run(
     db,
@@ -207,10 +254,20 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
     NOW,
   );
-  await run(db, `INSERT INTO pull_request_reviews (id, pull_request_id, author_email, state, created_at) VALUES ('rev-1', 'pr-1', ?, 'approved', ?)`, BOB, NOW);
+  await run(
+    db,
+    `INSERT INTO pull_request_reviews (id, pull_request_id, author_email, state, created_at) VALUES ('rev-1', 'pr-1', ?, 'approved', ?)`,
+    BOB,
+    NOW,
+  );
   await run(db, `INSERT INTO pull_reviewers (pull_request_id, user_email, status, created_at) VALUES ('pr-1', ?, 'pending', ?)`, BOB, NOW);
   await run(db, `INSERT INTO pull_assignees (pull_request_id, user_email, created_at) VALUES ('pr-1', ?, ?)`, BOB, NOW);
-  await run(db, `INSERT INTO pull_request_comments (id, pull_request_id, author_email, body, created_at) VALUES ('prc-1', 'pr-1', ?, 'pr comment', ?)`, BOB, NOW);
+  await run(
+    db,
+    `INSERT INTO pull_request_comments (id, pull_request_id, author_email, body, created_at) VALUES ('prc-1', 'pr-1', ?, 'pr comment', ?)`,
+    BOB,
+    NOW,
+  );
   await run(
     db,
     `INSERT INTO pull_review_threads (id, pull_request_id, path, line, side, status, author_email, created_at, resolved_by, resolved_at) VALUES ('thr-1', 'pr-1', 'a.ts', 1, 'new', 'resolved', ?, ?, ?, ?)`,
@@ -219,7 +276,12 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     ALICE,
     NOW,
   );
-  await run(db, `INSERT INTO pull_thread_comments (id, thread_id, author_email, body, created_at) VALUES ('tc-1', 'thr-1', ?, 'thread reply', ?)`, BOB, NOW);
+  await run(
+    db,
+    `INSERT INTO pull_thread_comments (id, thread_id, author_email, body, created_at) VALUES ('tc-1', 'thr-1', ?, 'thread reply', ?)`,
+    BOB,
+    NOW,
+  );
 
   await run(
     db,
@@ -228,14 +290,25 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
     NOW,
   );
-  await run(db, `INSERT INTO releases (id, repository_id, tag_name, name, body, is_draft, created_by, created_at) VALUES ('rel-1', 'repo-user', 'v1.0.0', 'v1', '', 0, ?, ?)`, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO releases (id, repository_id, tag_name, name, body, is_draft, created_by, created_at) VALUES ('rel-1', 'repo-user', 'v1.0.0', 'v1', '', 0, ?, ?)`,
+    ALICE,
+    NOW,
+  );
   await run(
     db,
     `INSERT INTO release_assets (id, release_id, repository_id, name, created_by, created_at) VALUES ('asset-1', 'rel-1', 'repo-user', 'bin.tgz', ?, ?)`,
     ALICE,
     NOW,
   );
-  await run(db, `INSERT INTO check_runs (id, repository_id, head_sha, context, status, creator_email, created_at, updated_at) VALUES ('chk-1', 'repo-user', 'abc123', 'ci', 'queued', ?, ?, ?)`, ALICE, NOW, NOW);
+  await run(
+    db,
+    `INSERT INTO check_runs (id, repository_id, head_sha, context, status, creator_email, created_at, updated_at) VALUES ('chk-1', 'repo-user', 'abc123', 'ci', 'queued', ?, ?, ?)`,
+    ALICE,
+    NOW,
+    NOW,
+  );
 
   await run(
     db,
@@ -253,7 +326,11 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
   );
 
-  await run(db, `INSERT INTO discussion_categories (id, repository_id, slug, title, created_at) VALUES ('dcat-1', 'repo-user', 'general', 'General', ?)`, NOW);
+  await run(
+    db,
+    `INSERT INTO discussion_categories (id, repository_id, slug, title, created_at) VALUES ('dcat-1', 'repo-user', 'general', 'General', ?)`,
+    NOW,
+  );
   await run(
     db,
     `INSERT INTO discussions (id, repository_id, category_id, number, title, body, author_email, status, created_at, updated_at) VALUES ('disc-1', 'repo-user', 'dcat-1', 1, 'Chat', 'hi', ?, 'open', ?, ?)`,
@@ -261,12 +338,35 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     NOW,
     NOW,
   );
-  await run(db, `INSERT INTO discussion_comments (id, discussion_id, author_email, body, created_at, updated_at) VALUES ('dcmt-1', 'disc-1', ?, 'reply', ?, ?)`, BOB, NOW, NOW);
+  await run(
+    db,
+    `INSERT INTO discussion_comments (id, discussion_id, author_email, body, created_at, updated_at) VALUES ('dcmt-1', 'disc-1', ?, 'reply', ?, ?)`,
+    BOB,
+    NOW,
+    NOW,
+  );
 
-  await run(db, `INSERT INTO wiki_pages (id, repository_id, slug, title, body, revision, updated_by, created_at, updated_at) VALUES ('wiki-1', 'repo-user', 'home', 'Home', 'text', 1, ?, ?, ?)`, ALICE, NOW, NOW);
-  await run(db, `INSERT INTO wiki_revisions (id, page_id, revision, body, author_email, created_at) VALUES ('wrev-1', 'wiki-1', 1, 'text', ?, ?)`, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO wiki_pages (id, repository_id, slug, title, body, revision, updated_by, created_at, updated_at) VALUES ('wiki-1', 'repo-user', 'home', 'Home', 'text', 1, ?, ?, ?)`,
+    ALICE,
+    NOW,
+    NOW,
+  );
+  await run(
+    db,
+    `INSERT INTO wiki_revisions (id, page_id, revision, body, author_email, created_at) VALUES ('wrev-1', 'wiki-1', 1, 'text', ?, ?)`,
+    ALICE,
+    NOW,
+  );
 
-  await run(db, `INSERT INTO snippets (id, owner_email, title, visibility, created_at, updated_at) VALUES ('snip-1', ?, 'snippet', 'public', ?, ?)`, BOB, NOW, NOW);
+  await run(
+    db,
+    `INSERT INTO snippets (id, owner_email, title, visibility, created_at, updated_at) VALUES ('snip-1', ?, 'snippet', 'public', ?, ?)`,
+    BOB,
+    NOW,
+    NOW,
+  );
 
   await run(
     db,
@@ -289,7 +389,12 @@ async function seedLegacyGraph(db: Db): Promise<void> {
     ALICE,
     NOW,
   );
-  await run(db, `INSERT INTO repo_security_settings (repository_id, secret_scan_mode, updated_by, updated_at) VALUES ('repo-user', 'warn', ?, ?)`, ALICE, NOW);
+  await run(
+    db,
+    `INSERT INTO repo_security_settings (repository_id, secret_scan_mode, updated_by, updated_at) VALUES ('repo-user', 'warn', ?, ?)`,
+    ALICE,
+    NOW,
+  );
 }
 
 describe('0028 user identity upgrade on a populated database', () => {
@@ -382,15 +487,23 @@ describe('0028 user identity upgrade on a populated database', () => {
     expect(alice).toBeTruthy();
     expect(bob).toBeTruthy();
 
-    const collab = await db.prepare('SELECT repo_id, user_id FROM repo_collaborators ORDER BY repo_id').all<{ repo_id: string; user_id: string }>();
+    const collab = await db
+      .prepare('SELECT repo_id, user_id FROM repo_collaborators ORDER BY repo_id')
+      .all<{ repo_id: string; user_id: string }>();
     expect(collab.results).toEqual([
       { repo_id: 'repo-org', user_id: bob },
       { repo_id: 'repo-user', user_id: bob },
     ]);
     // `BOB@LEGACY.TEST` was stored mixed-case; the backfill must still land.
-    const member = await db.prepare('SELECT user_id, role FROM organization_members WHERE role = ?').bind('member').first<{ user_id: string; role: string }>();
+    const member = await db
+      .prepare('SELECT user_id, role FROM organization_members WHERE role = ?')
+      .bind('member')
+      .first<{ user_id: string; role: string }>();
     expect(member?.user_id).toBe(bob);
-    const owner = await db.prepare('SELECT user_id, role FROM organization_members WHERE role = ?').bind('owner').first<{ user_id: string; role: string }>();
+    const owner = await db
+      .prepare('SELECT user_id, role FROM organization_members WHERE role = ?')
+      .bind('owner')
+      .first<{ user_id: string; role: string }>();
     expect(owner?.user_id).toBe(alice);
     const teamMember = await db.prepare('SELECT user_id FROM team_members').first<{ user_id: string }>();
     expect(teamMember?.user_id).toBe(bob);
@@ -454,7 +567,9 @@ describe('0028 user identity upgrade on a populated database', () => {
       'trg_repo_fts_au',
       'trg_repo_rename_fts_au',
     ]);
-    const indexed = await db.prepare(`SELECT repo_id, full_name FROM repo_fts ORDER BY repo_id`).all<{ repo_id: string; full_name: string }>();
+    const indexed = await db
+      .prepare(`SELECT repo_id, full_name FROM repo_fts ORDER BY repo_id`)
+      .all<{ repo_id: string; full_name: string }>();
     expect(indexed.results).toEqual([
       { repo_id: 'repo-org', full_name: 'legacyorg/tools' },
       { repo_id: 'repo-user', full_name: 'alice/widget' },
@@ -529,7 +644,10 @@ describe('0028 user identity upgrade on a populated database', () => {
     expect(repointed?.user_id).toBe(successorId);
     expect(repointed?.is_verified).toBe(1);
     // The new owner's account is distinct: no inherited repositories.
-    const inherited = await db.prepare(`SELECT COUNT(*) AS n FROM repositories WHERE owner_user_id = ?`).bind(successorId).first<{ n: number }>();
+    const inherited = await db
+      .prepare(`SELECT COUNT(*) AS n FROM repositories WHERE owner_user_id = ?`)
+      .bind(successorId)
+      .first<{ n: number }>();
     expect(inherited?.n).toBe(0);
     // And the previous holder's anchor is untouched, so their history still resolves.
     const previous = await db.prepare('SELECT email FROM users WHERE id = ?').bind(alice).first<{ email: string }>();

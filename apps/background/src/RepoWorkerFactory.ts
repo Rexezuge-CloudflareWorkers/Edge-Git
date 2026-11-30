@@ -22,10 +22,10 @@ interface RepoWorkerDeps {
 }
 
 /**
- * Composition root for `RepoWorker` (Factory pattern). Extracts the 30-line
- * `new X(...)` wiring out of the Durable Object constructor so the DO keeps
- * routing/lifecycle only and the graph is unit-testable without workerd.
- */
+Composition root for `RepoWorker` (Factory pattern). Extracts the 30-line
+`new X(...)` wiring out of the Durable Object constructor so the DO keeps
+routing/lifecycle only and the graph is unit-testable without workerd.
+*/
 function createRepoWorkerDeps(
   ctx: DurableObjectState,
   env: Env,

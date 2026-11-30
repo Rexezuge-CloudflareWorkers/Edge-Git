@@ -11,7 +11,7 @@ interface ReleaseState {
 
 function createReleaseFakeDb(state: ReleaseState): D1Queryable {
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM releases WHERE repository_id = ? AND tag_name = ?')) {
@@ -54,14 +54,14 @@ function createReleaseFakeDb(state: ReleaseState): D1Queryable {
           return Promise.resolve({ success: true });
         }
         if (q.startsWith('UPDATE releases SET')) {
-          const id = params[params.length - 2];
-          const repositoryId = params[params.length - 1];
+          const id = params.at(-2);
+          const repositoryId = params.at(-1);
           const row = state.releases.find((r) => r.id === id && r.repository_id === repositoryId);
           if (row) {
             const sets = q.slice('UPDATE releases SET '.length, q.indexOf(' WHERE ')).split(', ');
             const values = params.slice(0, -2);
             for (const [i, set] of sets.entries()) {
-              const column = set.split(' = ')[0];
+              const column = set.split(' = ', 1)[0];
               if (column === 'name' || column === 'body' || column === 'published_at') row[column] = values[i] as string | number | null;
               if (column === 'is_draft' || column === 'is_prerelease') row[column] = values[i] as number;
             }

@@ -29,15 +29,13 @@ async function runMirrorSync(env: Env, repositoryId: string): Promise<void> {
   const maxFailures = scope.get(Tokens.MirrorService).maxFailures();
   const fail = async (message: string): Promise<void> => {
     logger.error(`Mirror sync for ${repositoryId} failed: ${message}`);
-    await mirrorDAO
-      .recordRun(repositoryId, false, message, TimestampUtil.getCurrentUnixTimestampInSeconds(), maxFailures)
-      .catch(() => undefined);
+    await mirrorDAO.recordRun(repositoryId, false, message, TimestampUtil.getCurrentUnixTimestampInSeconds(), maxFailures).catch(() => {});
   };
   try {
     const repoDAO = await scope.get(Tokens.RepositoryDAO)();
     const repo = await repoDAO.getById(repositoryId).catch(() => null);
     if (!repo) {
-      await mirrorDAO.deleteByRepo(repositoryId).catch(() => undefined);
+      await mirrorDAO.deleteByRepo(repositoryId).catch(() => {});
       return;
     }
     const fullName = `${repo.owner}/${repo.name}`;
@@ -65,8 +63,7 @@ async function runMirrorSync(env: Env, repositoryId: string): Promise<void> {
         updates.push({ ref: remote.ref, oldOid: ZERO_OID, newOid: remote.oid });
         continue;
       }
-      if (localOid === remote.oid) continue;
-      if (!remote.ref.startsWith('refs/heads/')) continue;
+      if (localOid === remote.oid || !remote.ref.startsWith('refs/heads/')) continue;
       const fastForward = await stub.isAncestor(localOid, remote.oid).catch(() => false);
       if (fastForward) {
         updates.push({ ref: remote.ref, oldOid: localOid, newOid: remote.oid });
@@ -84,10 +81,10 @@ async function runMirrorSync(env: Env, repositoryId: string): Promise<void> {
       const branch = symbolicHead.slice('refs/heads/'.length);
       const landed = new Set([...localByRef.keys(), ...updates.map((u) => u.ref)]);
       if (landed.has(symbolicHead)) {
-        await stub.setDefaultBranch(branch).catch(() => undefined);
+        await stub.setDefaultBranch(branch).catch(() => {});
       }
     }
-    await mirrorDAO.recordRun(repositoryId, true, null, now, maxFailures).catch(() => undefined);
+    await mirrorDAO.recordRun(repositoryId, true, null, now, maxFailures).catch(() => {});
     logger.info(`Mirror sync for ${fullName} ok: ${updates.length} refs updated, ${skipped} diverged skipped`);
   } catch (error) {
     await fail(error instanceof Error ? error.message : 'mirror sync failed');

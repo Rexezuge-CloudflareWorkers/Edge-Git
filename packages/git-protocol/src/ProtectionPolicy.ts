@@ -17,11 +17,11 @@ function branchNameFromRef(ref: string): string | null {
 }
 
 /**
- * Pure (no-I/O) protection checks for a single push command: deletion and
- * direct-push (`require_pr`) gates. Force-push detection needs ancestry and
- * lives in the DO's `PushHandler`. Returns an error message when blocked,
- * else null. Creation (zero old oid) is always allowed.
- */
+Pure (no-I/O) protection checks for a single push command: deletion and
+direct-push (`require_pr`) gates. Force-push detection needs ancestry and
+lives in the DO's `PushHandler`. Returns an error message when blocked,
+else null. Creation (zero old oid) is always allowed.
+*/
 function checkStaticPushProtection(cmd: Command, rule: ProtectedRefRule | undefined): string | null {
   if (!rule) return null;
   const branch = branchNameFromRef(cmd.ref);

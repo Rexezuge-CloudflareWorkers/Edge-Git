@@ -142,7 +142,7 @@ function registerGitRoutes(app: GitApp): void {
         }
         const res = await stub.fetch(new Request('https://do/git-upload-pack', { method: 'POST', body: body as unknown as BodyInit }));
         const bytes = new Uint8Array(await res.arrayBuffer());
-        if (res.ok) await putCachedPack(cache, fullName, headOid, bodyHash, bytes).catch(() => undefined);
+        if (res.ok) await putCachedPack(cache, fullName, headOid, bodyHash, bytes).catch(() => {});
         return new Response(bytes, {
           status: res.status,
           headers: { 'Content-Type': 'application/x-git-upload-pack-result', 'Cache-Control': 'no-cache' },
@@ -238,7 +238,7 @@ function registerGitRoutes(app: GitApp): void {
     // misses simply recompute from the DO.
     try {
       const cache = getScope(c).get(Tokens.KvCache);
-      c.executionCtx.waitUntil(invalidateRepoCaches(cache, fullName).catch(() => undefined));
+      c.executionCtx.waitUntil(invalidateRepoCaches(cache, fullName).catch(() => {}));
     } catch {
       // No execution context in tests — invalidation is best-effort.
     }
@@ -270,7 +270,7 @@ function registerGitRoutes(app: GitApp): void {
             branch,
             headSha: cmd.newOid,
             actorEmail: auth.userEmail,
-          }).catch(() => undefined);
+          }).catch(() => {});
         }
       } catch {
         // push succeeded; social bookkeeping must not fail the response

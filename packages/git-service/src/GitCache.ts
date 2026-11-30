@@ -1,8 +1,8 @@
 /**
- * Shared isomorphic-git cache mixin (Otter pure-helper pattern).
- * Deduplicates `clearCache/ensureFreshCache` previously copy-pasted across
- * `GitService`, `HistoryService`, `PackCollector`, and `MergeService`.
- */
+Shared isomorphic-git cache mixin (Otter pure-helper pattern).
+Deduplicates `clearCache/ensureFreshCache` previously copy-pasted across
+`GitService`, `HistoryService`, `PackCollector`, and `MergeService`.
+*/
 class GitCache {
   private cache: object = {};
   private cacheCreatedAt = Date.now();

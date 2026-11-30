@@ -6,15 +6,16 @@ import { usernameFor, usernameMap } from './IdentityPresenter';
 type NotificationApp = EdgeGitApp;
 
 /**
- * The caller's notification owner.
- *
- * The account id is preferred so the inbox follows the account across an
- * address change; the address stays as the fallback for requests where the
- * account could not be resolved.
- */
-function ownerOf(c: {
-  get: (k: 'AuthenticatedUserId' | 'AuthenticatedUserEmailAddress') => string | undefined;
-}): { userId: string | null; userEmail: string } {
+The caller's notification owner.
+
+The account id is preferred so the inbox follows the account across an
+address change; the address stays as the fallback for requests where the
+account could not be resolved.
+*/
+function ownerOf(c: { get: (k: 'AuthenticatedUserId' | 'AuthenticatedUserEmailAddress') => string | undefined }): {
+  userId: string | null;
+  userEmail: string;
+} {
   return { userId: c.get('AuthenticatedUserId') || null, userEmail: c.get('AuthenticatedUserEmailAddress') ?? '' };
 }
 

@@ -2,9 +2,9 @@ export interface CurrentUser {
   email: string;
   username?: string | null;
   /**
-   * Preferred UI language (BCP 47 tag). Optional: persisted locally only
-   * (`localStorage > navigator > en`).
-   */
+  Preferred UI language (BCP 47 tag). Optional: persisted locally only
+  (`localStorage > navigator > en`).
+  */
   preferredLanguage?: string | null;
 }
 

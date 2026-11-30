@@ -17,7 +17,10 @@ class OrganizationDAO extends BaseDAO {
   }
 
   public async create(input: { id: string; username: string; creatorEmail: string; now: number }): Promise<void> {
-    await this.run('INSERT INTO organizations (id, username, username_ci, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [input.id, input.username, input.username.toLowerCase(), input.creatorEmail, input.now, input.now]);
+    await this.run(
+      'INSERT INTO organizations (id, username, username_ci, creator_email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [input.id, input.username, input.username.toLowerCase(), input.creatorEmail, input.now, input.now],
+    );
   }
 
   public async getById(id: string): Promise<OrganizationRow | null> {
@@ -29,7 +32,12 @@ class OrganizationDAO extends BaseDAO {
   }
 
   public async rename(id: string, username: string, now: number): Promise<void> {
-    await this.run('UPDATE organizations SET username = ?, username_ci = ?, updated_at = ? WHERE id = ?', [username, username.toLowerCase(), now, id]);
+    await this.run('UPDATE organizations SET username = ?, username_ci = ?, updated_at = ? WHERE id = ?', [
+      username,
+      username.toLowerCase(),
+      now,
+      id,
+    ]);
   }
 
   public async deleteById(id: string): Promise<void> {

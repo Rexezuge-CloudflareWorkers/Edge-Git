@@ -89,7 +89,7 @@ describe('MergeService shared preamble (Template Method)', () => {
 
 describe('best-effort paths stay silent-safe but observable', () => {
   it('cleanupRepoSidecars ignores legacy missing tables and warns on real failures', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const ok = () => Promise.resolve({ deleteByRepo: () => Promise.resolve() });
       await cleanupRepoSidecars(
@@ -162,7 +162,7 @@ describe('best-effort paths stay silent-safe but observable', () => {
   });
 
   it('enqueueForEvent degrades to zero but warns on DAO outage', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const svc = new WebhookDeliveryService(
         { DB: {} as never },
@@ -181,7 +181,7 @@ describe('best-effort paths stay silent-safe but observable', () => {
   });
 
   it('processDue degrades to zero counters but warns on listDue outage', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const svc = new WebhookDeliveryService(
         { DB: {} as never },

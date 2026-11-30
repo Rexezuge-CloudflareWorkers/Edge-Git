@@ -179,15 +179,14 @@ function main(): void {
 
   const found = d1(args, `SELECT id, email AS anchor, current_email, username FROM users WHERE ${selector.sql} LIMIT 1`);
   const account = (found.results ?? [])[0] as AccountRow | undefined;
-  if (!account?.id) die(`no account matched ${selector.label}. Check the current sign-in address; the frozen anchor is not searchable by the new address.`);
+  if (!account?.id)
+    die(`no account matched ${selector.label}. Check the current sign-in address; the frozen anchor is not searchable by the new address.`);
 
   const holder = d1(
     args,
     `SELECT ue.user_id, ue.is_verified, u.current_email FROM user_emails ue JOIN users u ON u.id = ue.user_id WHERE ue.email = ${target} LIMIT 1`,
   );
-  const existing = (holder.results ?? [])[0] as
-    | { user_id: string; is_verified: number; current_email: string | null }
-    | undefined;
+  const existing = (holder.results ?? [])[0] as { user_id: string; is_verified: number; current_email: string | null } | undefined;
   if (existing && existing.is_verified === 1 && existing.user_id !== account.id) {
     die(
       `${args.to} is already a live login for account ${existing.user_id} (current_email ${existing.current_email ?? '?'}). ` +

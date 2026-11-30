@@ -122,10 +122,7 @@ export function CollaboratorsCard({
                       showNotice('success', t('collaborators.updated', 'Collaborator Saved.'));
                       refresh();
                     } catch (error) {
-                      showNotice(
-                        'error',
-                        toLocalizedErrorMessage(t, error, 'collaborators.failedToSave', 'Failed To Save Collaborator.'),
-                      );
+                      showNotice('error', toLocalizedErrorMessage(t, error, 'collaborators.failedToSave', 'Failed To Save Collaborator.'));
                     }
                   })();
                 }}

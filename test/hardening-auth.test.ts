@@ -11,14 +11,14 @@ function tokenDb() {
       user_email: 'ALICE@Example.COM',
       token_hash: 'h',
       name: 't',
-      expires_at: 9999999999,
+      expires_at: 9_999_999_999,
       last_used_at: null,
       created_at: 1,
       scopes: '["repo:read"]',
     },
   ];
   const statement = (query: string, params: unknown[]) => {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         return Promise.resolve(null);
@@ -77,7 +77,7 @@ describe('release asset store hardening', () => {
     const files = new Map<string, Uint8Array>();
     return {
       promises: {
-        mkdir: async () => undefined,
+        mkdir: async () => {},
         writeFile: async (p: string, b: Uint8Array) => {
           files.set(p, b);
         },
@@ -90,7 +90,7 @@ describe('release asset store hardening', () => {
           files.delete(p);
         },
         readdir: async () => [],
-        rmdir: async () => undefined,
+        rmdir: async () => {},
       },
     } as never;
   }
@@ -104,7 +104,7 @@ describe('release asset store hardening', () => {
     await expect(store.load({ releaseId: '../evil', assetId: 'a' })).resolves.toBeNull();
     const failingFs = {
       promises: {
-        mkdir: async () => undefined,
+        mkdir: async () => {},
         writeFile: async () => {
           throw new Error('D1_SECRET_PATH=/tmp/secret');
         },

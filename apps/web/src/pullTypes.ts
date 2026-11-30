@@ -1,7 +1,7 @@
 /**
- * Pull-request view-model types (extracted from `types.ts` god-file).
- * `types.ts` re-exports everything here so existing imports keep working.
- */
+Pull-request view-model types (extracted from `types.ts` god-file).
+`types.ts` re-exports everything here so existing imports keep working.
+*/
 export interface PullRequest {
   id: string;
   repository_id: string;

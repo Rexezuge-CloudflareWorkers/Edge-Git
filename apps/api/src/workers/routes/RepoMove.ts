@@ -75,7 +75,7 @@ async function notifyRealtimeRename(env: Env, actorEmail: string, oldFull: strin
         title: `${oldFull} renamed to ${newFull}`,
         extra: { oldFullName: oldFull, newFullName: newFull },
       })
-      .catch(() => undefined);
+      .catch(() => {});
   } catch {
     // binding missing or scope unavailable — live updates are a nicety
   }
@@ -94,13 +94,13 @@ async function moveOneRepo(env: Env, actorEmail: string, move: RepoMoveItem): Pr
     // points at it, so a lingering old isolate only wastes space.
     await getRepoStub(env, move.oldFull)
       .deleteRepo()
-      .catch(() => undefined);
+      .catch(() => {});
     await enqueueRepoVacuum(env, move.oldFull, move.id);
     return { empty: copied.empty };
   } catch (error) {
     await getRepoStub(env, move.newFull)
       .deleteRepo()
-      .catch(() => undefined);
+      .catch(() => {});
     await enqueueRepoVacuum(env, move.newFull, move.id);
     throw error;
   }
@@ -116,7 +116,7 @@ async function moveOneRepoBack(env: Env, move: RepoMoveItem): Promise<boolean> {
     await copyReleaseAssets(env, move.id, move.newFull, move.oldFull);
     await getRepoStub(env, move.newFull)
       .deleteRepo()
-      .catch(() => undefined);
+      .catch(() => {});
     await enqueueRepoVacuum(env, move.newFull, move.id);
     return true;
   } catch {

@@ -2,13 +2,13 @@ import type { RepositoryRow } from '@edge-git/backend-data/dao';
 import { parseLimit as parseLimitSupport } from '../../endpoints/RouteSupport';
 
 /**
- * Pure profile-visibility helpers for public user/org pages.
- *
- * Extracted from `UserRoutes` (god-file guard): limit parsing and
- * viewer-visibility fan-out live here so they are unit-testable without
- * Hono or D1. `UserRoutes` remains the thin route facade and re-exports
- * these symbols for compatibility.
- */
+Pure profile-visibility helpers for public user/org pages.
+
+Extracted from `UserRoutes` (god-file guard): limit parsing and
+viewer-visibility fan-out live here so they are unit-testable without
+Hono or D1. `UserRoutes` remains the thin route facade and re-exports
+these symbols for compatibility.
+*/
 
 const PROFILE_REPO_SCAN_CAP = 200;
 
@@ -45,11 +45,11 @@ async function hasVisibleRepo(repos: RepositoryRow[], getRole: (repo: Repository
 }
 
 /**
- * Pure org/user repo dedup (Specification): merges `listByOrgId` +
- * `listByOwner` rows by id so profile counts never double-count repos
- * present in both listings. Extracted from `UserRoutes` where the
- * Map-based merge was duplicated in two handlers.
- */
+Pure org/user repo dedup (Specification): merges `listByOrgId` +
+`listByOwner` rows by id so profile counts never double-count repos
+present in both listings. Extracted from `UserRoutes` where the
+Map-based merge was duplicated in two handlers.
+*/
 function deduplicateRepoRows<T extends { id: string }>(...lists: T[][]): T[] {
   const seen = new Map<string, T>();
   for (const list of lists) for (const row of list) seen.set(row.id, row);
@@ -57,8 +57,8 @@ function deduplicateRepoRows<T extends { id: string }>(...lists: T[][]): T[] {
 }
 
 /**
- * Viewer-role + org-membership lookups injected by `UserRoutes`.
- */
+Viewer-role + org-membership lookups injected by `UserRoutes`.
+*/
 interface OrgVisibilityDeps {
   getMemberRole(orgId: string, viewerEmail: string): Promise<string | null>;
   listByOrgId(orgId: string, limit: number): Promise<RepositoryRow[]>;
@@ -66,11 +66,11 @@ interface OrgVisibilityDeps {
 }
 
 /**
- * Shared outsider-org filter (Specification): an org is visible when the
- * viewer shares membership or when at least one of its repos is
- * viewer-visible. Unifies the `/users/:username` count path and the
- * `/users/:username/orgs` list path, which duplicated this loop.
- */
+Shared outsider-org filter (Specification): an org is visible when the
+viewer shares membership or when at least one of its repos is
+viewer-visible. Unifies the `/users/:username` count path and the
+`/users/:username/orgs` list path, which duplicated this loop.
+*/
 async function filterVisibleOrgUsernames(
   orgs: Array<{ id: string; username: string }>,
   viewerEmail: string | null,
@@ -93,9 +93,9 @@ async function filterVisibleOrgUsernames(
 }
 
 /**
- * Count viewer-visible repos in a pre-fetched row list. Thin wrapper over
- * `filterVisibleRepos` so profile handlers share one call shape.
- */
+Count viewer-visible repos in a pre-fetched row list. Thin wrapper over
+`filterVisibleRepos` so profile handlers share one call shape.
+*/
 async function countVisibleRepos(
   rows: RepositoryRow[],
   viewerEmail: string | null,

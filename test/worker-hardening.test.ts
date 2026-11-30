@@ -8,7 +8,7 @@ import { appRequest } from './helpers/app-request';
 // envelope. These tests pin what this repo configured on top of it, through the real worker.
 
 const ORIGIN = 'https://git.example.com';
-const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext;
+const ctx = { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext;
 
 type Callable = { fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> };
 
@@ -39,7 +39,7 @@ describe('security headers', () => {
     const res = await call(production, new Request(`${ORIGIN}/`));
     expect(res.headers.get('Content-Type')).toContain('text/html');
     const csp = res.headers.get('Content-Security-Policy') ?? '';
-    const scriptSrc = csp.split(';').find((directive) => directive.trim().startsWith('script-src')) ?? '';
+    const scriptSrc = csp.split(';').find((directive) => directive.trimStart().startsWith('script-src')) ?? '';
     expect(scriptSrc.trim()).toBe("script-src 'self'");
     expect(csp).not.toContain("'unsafe-eval'");
     expect(csp).toContain("object-src 'none'");
@@ -121,11 +121,18 @@ describe('request guards on /user/*', () => {
   const body = JSON.stringify({ name: 'demo' });
 
   it('rejects a mutation with no Origin or Referer, and one from a foreign origin', async () => {
-    const bare = await call(development, new Request(`${ORIGIN}/user/repos`, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }));
+    const bare = await call(
+      development,
+      new Request(`${ORIGIN}/user/repos`, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } }),
+    );
     expect(bare.status).toBe(403);
     const foreign = await call(
       development,
-      new Request(`${ORIGIN}/user/repos`, { method: 'POST', body, headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' } }),
+      new Request(`${ORIGIN}/user/repos`, {
+        method: 'POST',
+        body,
+        headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      }),
     );
     expect(foreign.status).toBe(403);
     expect(await foreign.json()).toMatchObject({ Exception: { Type: 'Forbidden' } });
@@ -168,7 +175,10 @@ describe('the git smart-HTTP plane', () => {
     expect(tooLarge.headers.get('Content-Type')).toContain('text/plain');
     expect(await tooLarge.text()).toMatch(/larger|too large/i);
 
-    const wrongMethod = await call(pack(), new Request(`${ORIGIN}/alice/demo/git-upload-pack`, { method: 'PUT', body: new Uint8Array([0]) }));
+    const wrongMethod = await call(
+      pack(),
+      new Request(`${ORIGIN}/alice/demo/git-upload-pack`, { method: 'PUT', body: new Uint8Array([0]) }),
+    );
     expect(wrongMethod.status).toBe(404);
   });
 
@@ -223,7 +233,14 @@ describe('the git smart-HTTP plane', () => {
 describe('Cloudflare Access sign-in (a really signed token, verified end to end)', () => {
   const TEAM = 'https://team.example.com';
   const AUD = 'aud-edge-git';
-  const account = { id: 'usr_alice', user_id: 'usr_alice', is_verified: 1, email: 'alice@example.com', current_email: 'alice@example.com', username: 'alice' };
+  const account = {
+    id: 'usr_alice',
+    user_id: 'usr_alice',
+    is_verified: 1,
+    email: 'alice@example.com',
+    current_email: 'alice@example.com',
+    username: 'alice',
+  };
   const env = (db: ReturnType<typeof createMemoryD1>) => ({ ENVIRONMENT: 'production', TEAM_DOMAIN: TEAM, POLICY_AUD: AUD, DB: db.asD1() });
 
   beforeEach(() => vi.stubGlobal('fetch', accessJwksFetch(TEAM)));
@@ -243,7 +260,12 @@ describe('Cloudflare Access sign-in (a really signed token, verified end to end)
     db.when(/./, { first: account, rows: [account] });
     const wrongAud = await forgeAccessRequest(`${ORIGIN}/user/me`, { email: 'alice@example.com', aud: 'someone-else', teamDomain: TEAM });
     expect((await call(env(db), wrongAud)).status).toBe(401);
-    const unverified = await forgeAccessRequest(`${ORIGIN}/user/me`, { email: 'alice@example.com', aud: AUD, teamDomain: TEAM, emailVerified: false });
+    const unverified = await forgeAccessRequest(`${ORIGIN}/user/me`, {
+      email: 'alice@example.com',
+      aud: AUD,
+      teamDomain: TEAM,
+      emailVerified: false,
+    });
     expect((await call(env(db), unverified)).status).toBe(401);
     // Neither reached the account lookup (the denied requests are still audited, by design).
     expect(db.callsMatching(/FROM users|user_emails/)).toHaveLength(0);

@@ -85,7 +85,7 @@ function registerUserForkRoutes(app: ForkApp): void {
     await scope
       .get(Tokens.WatchService)
       .ensureWatching(fork.id, email)
-      .catch(() => undefined);
+      .catch(() => {});
     const sourceRow = await scope
       .get(Tokens.RepoService)
       .getByOwnerAndName(owner, repoName)

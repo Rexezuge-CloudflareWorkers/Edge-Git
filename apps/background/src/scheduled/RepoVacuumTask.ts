@@ -40,9 +40,13 @@ class RepoVacuumTask extends BaseScheduledTask {
 
   protected async performTask(env: Env): Promise<void> {
     const scope = createRequestScope(env);
-    const tombstones = await scope.get(Tokens.DeletedRepoDoDAO)().catch(() => null);
+    const tombstones = await scope
+      .get(Tokens.DeletedRepoDoDAO)()
+      .catch(() => null);
     if (!tombstones) return;
-    const repositoryDAO = await scope.get(Tokens.RepositoryDAO)().catch(() => null);
+    const repositoryDAO = await scope
+      .get(Tokens.RepositoryDAO)()
+      .catch(() => null);
     if (!repositoryDAO) return;
     const kv = scope.get(Tokens.KvCache);
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
@@ -51,14 +55,14 @@ class RepoVacuumTask extends BaseScheduledTask {
     for (const tomb of due) {
       try {
         await this.vacuumOne(env, repositoryDAO, kv, tomb);
-        await tombstones.remove(tomb.do_key).catch(() => undefined);
+        await tombstones.remove(tomb.do_key).catch(() => {});
         vacuumed += 1;
       } catch (error) {
         logger.error(`Repo vacuum: failed for ${tomb.full_name}`, error);
         try {
           const attempts = await tombstones.recordAttempt(tomb.do_key);
           if (attempts >= VACUUM_MAX_ATTEMPTS) {
-            await tombstones.remove(tomb.do_key).catch(() => undefined);
+            await tombstones.remove(tomb.do_key).catch(() => {});
             logger.error(`Repo vacuum: dropping poison tombstone ${tomb.do_key} after ${attempts} attempts`);
           }
         } catch {
@@ -74,15 +78,13 @@ class RepoVacuumTask extends BaseScheduledTask {
     const current = owner && name ? await repositoryDAO.getByOwnerAndName(owner, name).catch(() => null) : null;
     // Filtered by repoId, so safe (and desirable) even when the name was
     // recreated — stale queue items reference the dead repository id.
-    await purgeCheckQueue(env, tomb).catch(() => undefined);
+    await purgeCheckQueue(env, tomb).catch(() => {});
     if (current) {
       // Name live again: the DO now belongs to the new repo. KV serves the
       // live name, so it is left alone.
       return;
     }
-    const repo = (env as unknown as { REPO?: { getByName(key: string): unknown } }).REPO?.getByName(tomb.do_key) as
-      | RepoVacuum
-      | undefined;
+    const repo = (env as unknown as { REPO?: { getByName(key: string): unknown } }).REPO?.getByName(tomb.do_key) as RepoVacuum | undefined;
     if (!repo) throw new Error('REPO binding is not configured');
     const result = await repo.vacuum();
     if (!result.vacuumed) {

@@ -1,11 +1,10 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
-
 
 // --- Fake D1 covering the 10 lowest route files ---------------------------
 function createLowFakeDb() {
@@ -87,7 +86,7 @@ function createLowFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     const P = (i: number): string => String(params[i] ?? '');
     const Pl = (i: number): string => P(i).toLowerCase();
     return {
@@ -302,28 +301,27 @@ function createLowFakeDb() {
           q.includes('FROM pull_fts') ||
           q.includes('FROM code_fts') ||
           q.includes('FROM discussion_fts') ||
-          q.includes('FROM snippet_fts')
+          q.includes('FROM snippet_fts') ||
+          q.includes('FROM code_index')
         )
           return Promise.resolve({ results: [] });
-        if (q.includes('FROM code_index')) return Promise.resolve({ results: [] });
         // LIKE fallbacks for search -> empty (still 200)
-        if (q.includes('LIKE')) {
-          if (
-            q.includes('FROM repositories') ||
+        if (
+          q.includes('LIKE') &&
+          (q.includes('FROM repositories') ||
             q.includes('FROM issues') ||
             q.includes('FROM pull_requests') ||
             q.includes('FROM discussions') ||
             q.includes('FROM snippets') ||
-            q.includes('FROM wiki_pages')
-          ) {
-            // wiki LIKE search without FTS should still return [] here; real rows covered by non-LIKE branch
-            if (q.includes('FROM wiki_pages') && !q.includes('ORDER BY updated_at DESC LIMIT')) {
-              // wiki searchByRepo LIKE query
-              return Promise.resolve({ results: [] as T[] });
-            }
-            // For search fallbacks return empty
-            if (q.includes('ESCAPE')) return Promise.resolve({ results: [] });
+            q.includes('FROM wiki_pages'))
+        ) {
+          // wiki LIKE search without FTS should still return [] here; real rows covered by non-LIKE branch
+          if (q.includes('FROM wiki_pages') && !q.includes('ORDER BY updated_at DESC LIMIT')) {
+            // wiki searchByRepo LIKE query
+            return Promise.resolve({ results: [] as T[] });
           }
+          // For search fallbacks return empty
+          if (q.includes('ESCAPE')) return Promise.resolve({ results: [] });
         }
         if (q.includes('FROM repositories WHERE') && q.includes('owner_email')) {
           return Promise.resolve({ results: state.repos.filter((r) => String(r.owner_email).toLowerCase() === Pl(0)) as T[] });
@@ -349,7 +347,7 @@ function createLowFakeDb() {
             results: state.projects
               .filter((p) => p.repository_id === params[0])
               .sort((a, b) => (b.number as number) - (a.number as number)) as T[],
-});
+          });
         }
         if (q.includes('FROM project_columns WHERE project_id = ?')) {
           return Promise.resolve({ results: state.projectColumns.filter((c) => c.project_id === params[0]) as T[] });
@@ -395,10 +393,10 @@ function createLowFakeDb() {
         }
         if (q.includes('FROM notifications WHERE (user_id = ? OR (user_id IS NULL AND user_email = ?))')) {
           const rows = state.notifications
-            .filter((n) => n.user_id === Pl(0) || (n.user_id == null && String(n.user_email).toLowerCase() === String(Pl(1)).toLowerCase()))
+            .filter((n) => n.user_id === Pl(0) || (n.user_id == null && String(n.user_email).toLowerCase() === Pl(1).toLowerCase()))
             .sort((a, b) => (b.created_at as number) - (a.created_at as number));
           // handle LIMIT param (pageSize last)
-          const limit = typeof params[params.length - 1] === 'number' ? (params[params.length - 1] as number) : rows.length;
+          const limit = typeof params.at(-1) === 'number' ? (params.at(-1) as number) : rows.length;
           return Promise.resolve({ results: rows.slice(0, Math.min(limit, rows.length)) as T[] });
         }
         if (q.includes('FROM repo_events WHERE repository_id = ?')) {
@@ -429,20 +427,20 @@ function createLowFakeDb() {
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         // users
         if (q.startsWith('INSERT INTO users')) {
-          if (!state.users.some((u) => u.email === params[0])) state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
+          if (state.users.every((u) => u.email !== params[0]))
+            state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET')) {
-          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params[params.length - 1]).toLowerCase());
-          if (row) {
-            // ensureUsername: COALESCE, setUsername: direct
-            if (q.includes('username = ?') || q.includes('username = COALESCE')) row.username = (params[0] as string) ?? row.username;
-          }
+          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params.at(-1)).toLowerCase());
+          // ensureUsername: COALESCE, setUsername: direct
+          if (row && (q.includes('username = ?') || q.includes('username = COALESCE')))
+            row.username = (params[0] as string) ?? row.username;
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         // namespaces
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
-          if (!state.namespaces.some((n) => n.username_ci === params[0]))
+          if (state.namespaces.every((n) => n.username_ci !== params[0]))
             state.namespaces.push({ username_ci: params[0], kind: params[1], user_email: params[2] ?? null, org_id: params[3] ?? null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -500,12 +498,14 @@ function createLowFakeDb() {
         // repositories rename cascade
         if (q.startsWith('UPDATE repositories SET owner = ?')) {
           const newOwner = params[0] as string;
-          const oldCi = String(params[params.length - 1]).toLowerCase();
+          const oldCi = String(params.at(-1)).toLowerCase();
           for (const r of state.repos) {
-            if (String(r.owner).toLowerCase() === oldCi || String(r.owner_ci ?? '').toLowerCase() === oldCi) {
-              r.owner = newOwner;
-              r.owner_ci = newOwner.toLowerCase();
+            if (!(String(r.owner).toLowerCase() === oldCi || String(r.owner_ci ?? '').toLowerCase() === oldCi)) {
+              continue;
             }
+
+            r.owner = newOwner;
+            r.owner_ci = newOwner.toLowerCase();
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -533,12 +533,12 @@ function createLowFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE projects SET')) {
-          const id = params[params.length - 2];
-          const repo = params[params.length - 1];
-          const now = params[params.length - 3];
+          const id = params.at(-2);
+          const repo = params.at(-1);
+          const now = params.at(-3);
           const row = state.projects.find((p) => p.id === id && p.repository_id === repo);
           if (row) {
-            const values = params.slice(0, params.length - 3) as Array<string | null>;
+            const values = params.slice(0, -3) as Array<string | null>;
             let vi = 0;
             if (q.includes('title = ?')) row.title = values[vi++] as string;
             if (q.includes('description = ?')) row.description = values[vi++] as string | null;
@@ -616,7 +616,7 @@ function createLowFakeDb() {
         }
         // discussions
         if (q.startsWith('INSERT INTO discussion_categories') || q.startsWith('INSERT OR IGNORE INTO discussion_categories')) {
-          if (!state.discussionCategories.some((c) => c.id === params[0])) {
+          if (state.discussionCategories.every((c) => c.id !== params[0])) {
             state.discussionCategories.push({
               id: params[0],
               repository_id: params[1],
@@ -653,11 +653,11 @@ function createLowFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE discussions SET')) {
-          const id = params[params.length - 1];
-          const now = params[params.length - 2];
+          const id = params.at(-1);
+          const now = params.at(-2);
           const row = state.discussions.find((d) => d.id === id);
           if (row) {
-            const values = params.slice(0, params.length - 2) as Array<string | null>;
+            const values = params.slice(0, -2) as Array<string | null>;
             let vi = 0;
             if (q.includes('title = ?')) row.title = values[vi++] as string;
             if (q.includes('body = ?')) row.body = values[vi++] as string | null;
@@ -718,7 +718,7 @@ function createLowFakeDb() {
         }
         if (q.startsWith('INSERT INTO wiki_revisions') || q.startsWith('INSERT OR IGNORE INTO wiki_revisions')) {
           if (params.length === 5) {
-            if (!state.wikiRevisions.some((r) => r.id === params[0]))
+            if (state.wikiRevisions.every((r) => r.id !== params[0]))
               state.wikiRevisions.push({
                 id: params[0],
                 page_id: params[1],
@@ -728,7 +728,7 @@ function createLowFakeDb() {
                 created_at: params[4],
               });
           } else {
-            if (!state.wikiRevisions.some((r) => r.id === params[0]))
+            if (state.wikiRevisions.every((r) => r.id !== params[0]))
               state.wikiRevisions.push({
                 id: params[0],
                 page_id: params[1],
@@ -803,7 +803,9 @@ function createLowFakeDb() {
         }
         // stars / watches
         if (q.startsWith('INSERT OR IGNORE INTO repo_stars')) {
-          if (!state.stars.some((s) => s.repo_id === params[0] && String(s.user_email).toLowerCase() === String(params[1]).toLowerCase()))
+          if (
+            state.stars.every((s) => !(s.repo_id === params[0] && String(s.user_email).toLowerCase() === String(params[1]).toLowerCase()))
+          )
             state.stars.push({ repo_id: params[0], user_email: String(params[1]).toLowerCase(), created_at: params[2] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -814,7 +816,9 @@ function createLowFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT OR IGNORE INTO repo_watches')) {
-          if (!state.watches.some((s) => s.repo_id === params[0] && String(s.user_email).toLowerCase() === String(params[1]).toLowerCase()))
+          if (
+            state.watches.every((s) => !(s.repo_id === params[0] && String(s.user_email).toLowerCase() === String(params[1]).toLowerCase()))
+          )
             state.watches.push({ repo_id: params[0], user_email: String(params[1]).toLowerCase(), created_at: params[2] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -826,7 +830,7 @@ function createLowFakeDb() {
         }
         // notifications
         if (q.startsWith('INSERT OR IGNORE INTO notifications')) {
-          if (!state.notifications.some((n) => n.id === params[0]))
+          if (state.notifications.every((n) => n.id !== params[0]))
             state.notifications.push({
               user_id: params[10] ?? null,
               id: params[0],
@@ -853,13 +857,20 @@ function createLowFakeDb() {
           }
           return Promise.resolve({ success: true, meta: { changes: 0 } });
         }
-        if (q.startsWith('UPDATE notifications SET is_read = 1 WHERE (user_id = ? OR (user_id IS NULL AND user_email = ?)) AND is_read = 0')) {
+        if (
+          q.startsWith('UPDATE notifications SET is_read = 1 WHERE (user_id = ? OR (user_id IS NULL AND user_email = ?)) AND is_read = 0')
+        ) {
           let changed = 0;
           for (const n of state.notifications) {
-            if ((n.user_id === params[0] || (n.user_id == null && String(n.user_email).toLowerCase() === String(params[1]).toLowerCase())) && n.is_read === 0) {
-              n.is_read = 1;
-              changed += 1;
+            if (!(
+              (n.user_id === params[0] || (n.user_id == null && String(n.user_email).toLowerCase() === String(params[1]).toLowerCase())) &&
+              n.is_read === 0
+            )) {
+              continue;
             }
+
+            n.is_read = 1;
+            changed += 1;
           }
           return Promise.resolve({ success: true, meta: { changes: changed } });
         }
@@ -932,11 +943,11 @@ function createLowFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE releases SET')) {
-          const id = params[params.length - 2];
-          const repo = params[params.length - 1];
+          const id = params.at(-2);
+          const repo = params.at(-1);
           const row = state.releases.find((r) => r.id === id && r.repository_id === repo);
           if (row) {
-            const values = params.slice(0, params.length - 2) as Array<string | number | null>;
+            const values = params.slice(0, -2) as Array<string | number | null>;
             let vi = 0;
             if (q.includes('name = ?')) row.name = values[vi++] as string;
             if (q.includes('body = ?')) row.body = values[vi++] as string;
@@ -1029,7 +1040,7 @@ function createDoStub(assetStore?: Map<string, Uint8Array>) {
     deleteReleaseAssets: () => Promise.resolve({ ok: true }),
     enqueueChecks: () => Promise.resolve({ ok: true }),
     issueTicket: ({ shard, channels }: { shard: string; channels: string[] }) =>
-      Promise.resolve({ ticket: `ticket-for-${shard}`, expiresAt: 9999999999, channels }),
+      Promise.resolve({ ticket: `ticket-for-${shard}`, expiresAt: 9_999_999_999, channels }),
     publish: () => Promise.resolve({ delivered: 0 }),
   };
 }
@@ -1052,7 +1063,7 @@ function createEnv(db: D1Queryable, overrides: Record<string, unknown> = {}) {
   };
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
@@ -1208,11 +1219,7 @@ describe('ProjectRoutes low fill', () => {
     const env = createEnv(db);
     await callWorker(env, '/user/repos/alice/demo/projects', postJson({ title: 'Board' }));
     const board = (await (await callWorker(env, '/user/repos/alice/demo/projects/1')).json()) as { columns: Array<{ id: string }> };
-    await callWorker(
-      env,
-      '/user/repos/alice/demo/projects/1/cards',
-      postJson({ columnId: board.columns[0].id, noteTitle: 'Task' }),
-    );
+    await callWorker(env, '/user/repos/alice/demo/projects/1/cards', postJson({ columnId: board.columns[0].id, noteTitle: 'Task' }));
     expect(state.projectCards).toHaveLength(1);
 
     expect((await callWorker(env, '/user/repos/alice/demo/projects/nope', { method: 'DELETE' })).status).toBe(400);
@@ -1249,11 +1256,7 @@ describe('ProjectRoutes low fill', () => {
     await callWorker(env, '/user/repos/alice/demo/projects', postJson({ title: 'Board' }));
     const board = (await (await callWorker(env, '/user/repos/alice/demo/projects/1')).json()) as { columns: Array<{ id: string }> };
     const [from, to] = board.columns;
-    const created = await callWorker(
-      env,
-      '/user/repos/alice/demo/projects/1/cards',
-      postJson({ columnId: from.id, noteTitle: 'Task' }),
-    );
+    const created = await callWorker(env, '/user/repos/alice/demo/projects/1/cards', postJson({ columnId: from.id, noteTitle: 'Task' }));
     const cardId = ((await created.json()) as { card: { id: string } }).card.id;
 
     const moved = await callWorker(env, `/user/repos/alice/demo/projects/1/cards/${cardId}/move`, patchJson({ toColumnId: to.id }));
@@ -1264,7 +1267,9 @@ describe('ProjectRoutes low fill', () => {
     expect(archived.status).toBe(200);
     expect(state.projectCards.find((c) => c.id === cardId)?.archived).toBe(1);
 
-    expect((await callWorker(env, '/user/repos/alice/demo/projects/nope/cards/nope/move', patchJson({ toColumnId: to.id }))).status).toBe(400);
+    expect((await callWorker(env, '/user/repos/alice/demo/projects/nope/cards/nope/move', patchJson({ toColumnId: to.id }))).status).toBe(
+      400,
+    );
     expect((await callWorker(env, `/user/repos/alice/demo/projects/1/cards/${cardId}`, { method: 'DELETE' })).status).toBe(200);
     expect(state.projectCards).toHaveLength(0);
   });
@@ -1282,7 +1287,9 @@ describe('ProjectRoutes low fill', () => {
     expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/columns', postJson({ title: 'x' }))).status).toBe(403);
     expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/columns/c1', patchJson({ title: 'x' }))).status).toBe(403);
     expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/columns/c1', { method: 'DELETE' })).status).toBe(403);
-    expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/cards', postJson({ columnId: 'c', noteTitle: 'x' }))).status).toBe(403);
+    expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/cards', postJson({ columnId: 'c', noteTitle: 'x' }))).status).toBe(
+      403,
+    );
     expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/cards/c1/move', patchJson({ toColumnId: 'c2' }))).status).toBe(403);
     expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/cards/c1', patchJson({ archived: true }))).status).toBe(403);
     expect((await callWorker(bob, '/user/repos/alice/demo/projects/1/cards/c1', { method: 'DELETE' })).status).toBe(403);

@@ -17,7 +17,7 @@ function createEncryptedFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repo_webhooks WHERE id = ? AND repository_id = ?')) {
@@ -42,7 +42,9 @@ function createEncryptedFakeDb() {
           return Promise.resolve({ results: state.hooks.filter((h) => h.repository_id === params[0]) as T[] });
         }
         if (q.includes('SELECT event FROM webhook_events WHERE hook_id = ?')) {
-          return Promise.resolve({ results: state.hookEvents.filter((e) => e.hook_id === params[0]).map((e) => ({ event: e.event })) as T[] });
+          return Promise.resolve({
+            results: state.hookEvents.filter((e) => e.hook_id === params[0]).map((e) => ({ event: e.event })) as T[],
+          });
         }
         if (q.includes('FROM repo_mirrors WHERE enabled = 1')) {
           return Promise.resolve({ results: state.mirrors.filter((m) => m.enabled === 1) as T[] });
@@ -54,8 +56,9 @@ function createEncryptedFakeDb() {
       },
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO repo_webhooks')) {
-          const [id, repository_id, url, url_prefix, secret_suffix, creator_email, created_at, updated_at] =
-            params as Array<string | number>;
+          const [id, repository_id, url, url_prefix, secret_suffix, creator_email, created_at, updated_at] = params as Array<
+            string | number
+          >;
           state.hooks.push({
             id,
             repository_id,
@@ -91,7 +94,7 @@ function createEncryptedFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO webhook_events')) {
           const [hook_id, event] = params as [string, string];
-          if (!state.hookEvents.some((e) => e.hook_id === hook_id && e.event === event)) state.hookEvents.push({ hook_id, event });
+          if (state.hookEvents.every((e) => !(e.hook_id === hook_id && e.event === event))) state.hookEvents.push({ hook_id, event });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO repo_mirrors')) {
@@ -111,8 +114,11 @@ function createEncryptedFakeDb() {
             updated_at,
           };
           const existing = state.mirrors.findIndex((m) => m.repository_id === repository_id);
-          if (existing >= 0) state.mirrors[existing] = { ...state.mirrors[existing], ...row };
-          else state.mirrors.push(row);
+          if (existing === -1) {
+            state.mirrors.push(row);
+          } else {
+            state.mirrors[existing] = { ...state.mirrors[existing], ...row };
+          }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO repo_imports')) {
@@ -184,7 +190,13 @@ describe('per-feature encrypted secrets at rest', () => {
     const importKey = await generateAESGCMKey();
     const mirrors = new MirrorDAO(db, mirrorKey);
     const imports = new ImportDAO(db, importKey);
-    await mirrors.upsert({ repositoryId: 'repo-1', sourceUrl: 'https://github.com/o/r.git', intervalMinutes: 1440, createdBy: 'a@x.com', now: 1 });
+    await mirrors.upsert({
+      repositoryId: 'repo-1',
+      sourceUrl: 'https://github.com/o/r.git',
+      intervalMinutes: 1440,
+      createdBy: 'a@x.com',
+      now: 1,
+    });
     await imports.create({ id: 'job-1', repositoryId: 'repo-1', sourceUrl: 'https://github.com/o/s.git', createdBy: 'a@x.com', now: 1 });
     await expect(mirrors.getByRepo('repo-1').then((r) => r?.source_url)).resolves.toBe('https://github.com/o/r.git');
     await expect(imports.getById('job-1').then((r) => r?.source_url)).resolves.toBe('https://github.com/o/s.git');

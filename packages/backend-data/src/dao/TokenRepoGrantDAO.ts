@@ -26,7 +26,12 @@ class TokenRepoGrantDAO extends BaseDAO {
   public async setGrants(tokenId: string, grants: Array<{ repositoryId: string; scope: TokenScope }>, now: number): Promise<void> {
     await this.run('DELETE FROM token_repo_grants WHERE token_id = ?', [tokenId]);
     for (const grant of grants) {
-      await this.run('INSERT INTO token_repo_grants (token_id, repository_id, scope, created_at) VALUES (?, ?, ?, ?)', [tokenId, grant.repositoryId, grant.scope, now]);
+      await this.run('INSERT INTO token_repo_grants (token_id, repository_id, scope, created_at) VALUES (?, ?, ?, ?)', [
+        tokenId,
+        grant.repositoryId,
+        grant.scope,
+        now,
+      ]);
     }
   }
 

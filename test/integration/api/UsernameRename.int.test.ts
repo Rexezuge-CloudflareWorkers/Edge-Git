@@ -13,7 +13,7 @@ function api(path: string, init?: RequestInit): Promise<Response> {
 }
 
 function json(init?: RequestInit): RequestInit {
-  return { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } };
+  return { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } };
 }
 
 function b64(text: string): string {
@@ -77,7 +77,9 @@ describe('username rename on real D1', () => {
     // Rename follows through: the computed issue full_name reflects the new owner.
     const db = (env as unknown as TestEnv).DB;
     const issue = (await db
-      .prepare("SELECT (SELECT owner || '/' || name FROM repositories WHERE id = issues.repository_id) AS full_name FROM issues WHERE title = ?")
+      .prepare(
+        "SELECT (SELECT owner || '/' || name FROM repositories WHERE id = issues.repository_id) AS full_name FROM issues WHERE title = ?",
+      )
       .bind('Rename me')
       .first<{ full_name: string }>()) as {
       full_name: string;

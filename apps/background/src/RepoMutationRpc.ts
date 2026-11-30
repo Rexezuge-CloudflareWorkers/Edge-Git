@@ -115,7 +115,7 @@ class RepoMutationRpc {
       await this.deps.git.indexPack(packFilePath.replace('/repo/', ''));
     } catch (error) {
       if (wrotePack) {
-        await this.deps.isoGitFs.promises.unlink(packFilePath).catch(() => undefined);
+        await this.deps.isoGitFs.promises.unlink(packFilePath).catch(() => {});
       }
       throw error;
     }

@@ -250,7 +250,7 @@ export function useRealtimeSubscription(options: { enabled: boolean; ticket: Tic
   const key = ticketKeyFor(ticket);
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled) return;
     const state: ConnectionState = { cancelled: false, attempts: 0, socket: null, retryTimer: null };
     stateRef.current = state;
     const callbacks = createCallbacks(setStatus, setViewers, setTyping, typingTimers.current, onEventRef);

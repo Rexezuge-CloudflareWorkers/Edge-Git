@@ -1,10 +1,10 @@
 /**
- * Pure blob-filter policy for pack negotiation (Layer 2-3).
- *
- * Extracted from `PackCollector` so filter parsing is unit-testable without
- * isomorphic-git or a filesystem. `PackCollector` remains the orchestration
- * facade; this module owns the string/number rules only.
- */
+Pure blob-filter policy for pack negotiation (Layer 2-3).
+
+Extracted from `PackCollector` so filter parsing is unit-testable without
+isomorphic-git or a filesystem. `PackCollector` remains the orchestration
+facade; this module owns the string/number rules only.
+*/
 
 interface ParsedBlobFilter {
   filterBlobs: boolean;

@@ -3,19 +3,17 @@ import { tokensContract, userContract } from '@edge-git/contracts';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { getScope } from './PublicViewerResolver';
 
-type RegisterContract = RawRoutes<Env>['registerContract'];
-
 /**
- * The endpoints that are `@rexezuge/contracts` definitions: `GET /user/me` and the personal-access-token group.
- *
- * The request is validated and documented by the contract's own schemas (the SPA calls the same objects through
- * `createContractClient`), so a handler here receives validated input and returns the response value. A thrown
- * `ServiceError` leaves through the kit's error boundary: a 4xx keeps its message, a 5xx is masked. The auth step is
- * the kit's `accessAuth` on `/user/*`, so the account address and id are always set (a contract endpoint with
- * `auth: 'access'` answers 401 otherwise).
- */
-function registerContractRoutes(registerContract: RegisterContract): void {
-  registerContract(userContract, {
+The endpoints that are `@rexezuge/contracts` definitions: `GET /user/me` and the personal-access-token group.
+
+The request is validated and documented by the contract's own schemas (the SPA calls the same objects through
+`createContractClient`), so a handler here receives validated input and returns the response value. A thrown
+`ServiceError` leaves through the kit's error boundary: a 4xx keeps its message, a 5xx is masked. The auth step is
+the kit's `accessAuth` on `/user/*`, so the account address and id are always set (a contract endpoint with
+`auth: 'access'` answers 401 otherwise).
+*/
+function registerContractRoutes(raw: Pick<RawRoutes<Env>, 'registerContract'>): void {
+  raw.registerContract(userContract, {
     getCurrentUser: async (_input, c) => {
       const email = c.get('AuthenticatedUserEmailAddress');
       try {
@@ -28,7 +26,7 @@ function registerContractRoutes(registerContract: RegisterContract): void {
     },
   });
 
-  registerContract(tokensContract, {
+  raw.registerContract(tokensContract, {
     listTokens: async (_input, c) => {
       const tokens = await getScope(c).get(Tokens.TokenService).listTokens(c.get('AuthenticatedUserEmailAddress'));
       return {

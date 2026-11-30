@@ -33,7 +33,20 @@ class DeployKeyDAO extends BaseDAO {
     createdBy: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO deploy_keys (id, repository_id, name, token_hash, token_prefix, permission, expires_at, last_used_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)', [input.id, input.repositoryId, input.name, input.tokenHash, input.tokenPrefix, input.permission, input.expiresAt, input.createdBy, input.now]);
+    await this.run(
+      'INSERT INTO deploy_keys (id, repository_id, name, token_hash, token_prefix, permission, expires_at, last_used_at, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.name,
+        input.tokenHash,
+        input.tokenPrefix,
+        input.permission,
+        input.expiresAt,
+        input.createdBy,
+        input.now,
+      ],
+    );
   }
 
   public async listByRepo(repositoryId: string): Promise<DeployKeyRow[]> {

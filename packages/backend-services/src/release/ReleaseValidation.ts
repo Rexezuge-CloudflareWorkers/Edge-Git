@@ -56,8 +56,7 @@ function normalizeAssetName(raw: unknown): string {
 }
 
 function normalizeContentType(raw: unknown): string {
-  if (raw === undefined || raw === null) return 'application/octet-stream';
-  if (typeof raw !== 'string' || !raw.trim()) return 'application/octet-stream';
+  if (raw === undefined || raw === null || typeof raw !== 'string' || !raw.trim()) return 'application/octet-stream';
   const value = raw.trim().slice(0, MAX_CONTENT_TYPE).toLowerCase();
   if (!MIME_RE.test(value)) throw new BadRequestError('contentType must be a valid MIME type');
   return value;

@@ -67,7 +67,11 @@ export function NewRepoView({
   return (
     <div>
       <ContextBar
-        crumb={<span className="text-xl font-semibold text-[var(--color-text-primary)] truncate">{t('repos.newRepository', 'New Repository')}</span>}
+        crumb={
+          <span className="text-xl font-semibold text-[var(--color-text-primary)] truncate">
+            {t('repos.newRepository', 'New Repository')}
+          </span>
+        }
       />
       <AppPage variant="narrow">
         <Card>

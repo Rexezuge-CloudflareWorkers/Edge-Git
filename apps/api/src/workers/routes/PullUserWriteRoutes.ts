@@ -123,7 +123,7 @@ function registerUserPullWriteRoutes(app: PullApp): void {
         branch: baseBranch,
         headSha: preview.headOid,
         actorEmail: email,
-      }).catch(() => undefined);
+      }).catch(() => {});
       return c.json(await presentSingle(scope, created), 201);
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed to create pull request'), toServiceStatus(error));
@@ -232,7 +232,7 @@ function registerUserPullWriteRoutes(app: PullApp): void {
         await scope
           .get(Tokens.CollaborationService)
           .syncReviewerStatus(pull.id, email, status)
-          .catch(() => undefined);
+          .catch(() => {});
       } catch {
         // best-effort reviewer status sync
       }

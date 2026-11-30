@@ -1,18 +1,18 @@
 import type { RateLimitRule } from '@rexezuge/http/hono';
 
 /**
- * Table-driven rate-limit rules, handed to `createApiApp({ rateLimits })`.
- *
- * Tune the numbers here, not in the worker. Buckets are per-isolate token buckets (the kit's in-isolate limiter, one
- * bucket map per rule); cron/DOs remain the cross-isolate backstop. The rule's `key` decides its slot:
- *
- * - `'ip'` runs before authentication, so the git smart-HTTP and public read paths (PAT or anonymous callers, no
- *   Access identity) are throttled by client address and the auth step itself is protected.
- * - `'identity'` runs after Access, so a `/user/*` rule is keyed on the account rather than on a shared NAT address.
- *
- * Which rules are git-facing: the first three. A throttled git request answers plain text (see the worker's
- * `errors.shapes`), because a git client prints the response body.
- */
+Table-driven rate-limit rules, handed to `createApiApp({ rateLimits })`.
+
+Tune the numbers here, not in the worker. Buckets are per-isolate token buckets (the kit's in-isolate limiter, one
+bucket map per rule); cron/DOs remain the cross-isolate backstop. The rule's `key` decides its slot:
+
+- `'ip'` runs before authentication, so the git smart-HTTP and public read paths (PAT or anonymous callers, no
+  Access identity) are throttled by client address and the auth step itself is protected.
+- `'identity'` runs after Access, so a `/user/*` rule is keyed on the account rather than on a shared NAT address.
+
+Which rules are git-facing: the first three. A throttled git request answers plain text (see the worker's
+`errors.shapes`), because a git client prints the response body.
+*/
 interface RateLimitDef {
   path: string;
   windowMs: number;
@@ -69,12 +69,14 @@ const USER_RATE_LIMIT_DEFS: readonly RateLimitDef[] = [
   { path: '/user/watches*', windowMs: 60_000, max: 120, keyPrefix: 'social-watches-read' },
 ];
 
-/** Every definition, git first: the table the rules below are built from. */
+/**
+Every definition, git first: the table the rules below are built from.
+*/
 const RATE_LIMIT_DEFS: readonly RateLimitDef[] = [...GIT_RATE_LIMIT_DEFS, ...PUBLIC_RATE_LIMIT_DEFS, ...USER_RATE_LIMIT_DEFS];
 
 /**
- * Every rule, in registration order: git and public paths by client address, `/user/*` by account.
- */
+Every rule, in registration order: git and public paths by client address, `/user/*` by account.
+*/
 const RATE_LIMIT_RULES: readonly RateLimitRule<Env>[] = [
   ...GIT_RATE_LIMIT_DEFS.map((def): RateLimitRule<Env> => ({ ...def, key: 'ip' })),
   ...PUBLIC_RATE_LIMIT_DEFS.map((def): RateLimitRule<Env> => ({ ...def, key: 'ip' })),

@@ -44,8 +44,7 @@ class IdentityResolver {
     for (const raw of emails) {
       if (typeof raw !== 'string' || !raw) continue;
       const key = normalizeEmail(raw);
-      if (!isValidEmailFormat(key)) continue;
-      if (seen.has(key)) continue;
+      if (!isValidEmailFormat(key) || seen.has(key)) continue;
       seen.add(key);
       deduped.push(key);
     }

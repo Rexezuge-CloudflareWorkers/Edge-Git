@@ -35,7 +35,7 @@ async function publishCheckLive(env: Env, fullName: string, item: CheckLiveItem,
         sha: item.headSha.toLowerCase(),
         extra: { check_run_id: run.runId, context: run.context, status: 'completed', conclusion: run.conclusion },
       })
-      .catch(() => undefined);
+      .catch(() => {});
   } catch (error) {
     logger.error('CheckLivePublish: publish failed', error);
   }

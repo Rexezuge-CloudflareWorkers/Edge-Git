@@ -15,7 +15,7 @@ function createApiFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
@@ -106,7 +106,7 @@ function createApiFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO token_scopes')) {
           const [token_id, scope] = params as [string, string];
-          if (!state.tokenScopes.some((s) => s.token_id === token_id && s.scope === scope)) state.tokenScopes.push({ token_id, scope });
+          if (state.tokenScopes.every((s) => !(s.token_id === token_id && s.scope === scope))) state.tokenScopes.push({ token_id, scope });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE user_access_tokens SET last_used_at')) {
@@ -149,11 +149,11 @@ function createApiFakeDb() {
         }
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email });
+          if (state.users.every((u) => u.email !== email)) state.users.push({ email, created_at, id, current_email });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE repositories SET')) {
-          const id = params[params.length - 1] as string;
+          const id = params.at(-1) as string;
           const row = state.repos.find((r) => r.id === id);
           if (row) {
             let idx = 1;
@@ -246,7 +246,7 @@ function createEnv(db: D1Queryable) {
   };
 }
 
-const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 describe('EdgeGitWorker HTTP surface', () => {
   it('serves health, shell, and redirects', async () => {
@@ -456,8 +456,13 @@ describe('EdgeGitWorker HTTP surface', () => {
       comments: [{ body: 'first' }],
     });
     expect(
-      (await call('/user/repos/alice/demo/issues/1/comments', { method: 'POST', headers: json, body: JSON.stringify({ body: '   ' }) }))
-        .status,
+      (
+        await call('/user/repos/alice/demo/issues/1/comments', {
+          method: 'POST',
+          headers: json,
+          body: JSON.stringify({ body: ' '.repeat(3) }),
+        })
+      ).status,
     ).toBe(400);
     expect(
       (await call('/user/repos/alice/demo/issues/99/comments', { method: 'POST', headers: json, body: JSON.stringify({ body: 'x' }) }))

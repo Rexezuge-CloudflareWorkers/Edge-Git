@@ -45,7 +45,7 @@ function makeCtx(name: string) {
         store.set(key, value);
       },
       delete: async (key: string) => store.delete(key),
-      setAlarm: async () => undefined,
+      setAlarm: async () => {},
     },
     acceptWebSocket: (ws: FakeSocket, tags: string[] = []) => {
       entries.push({ ws, tags });

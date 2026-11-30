@@ -17,16 +17,16 @@ import { KV_DOMAINS } from './KvDomains';
 import type { KvDomainName } from './KvDomains';
 
 /**
- * The cache, closed over Edge-Git's domains.
- */
+The cache, closed over Edge-Git's domains.
+*/
 type KvCache = KitKvCache<KvDomainName>;
 
 /**
- * The cache over the single `CACHE` KV binding.
- *
- * @param namespace The binding, or `null` for a deployment without one.
- * @param meter The invocation's subrequest counter, or an unmetered default.
- */
+The cache over the single `CACHE` KV binding.
+
+@param namespace The binding, or `null` for a deployment without one.
+@param meter The invocation's subrequest counter, or an unmetered default.
+*/
 function createKvCache(namespace?: KvNamespaceLike | null, meter?: SubrequestMeterLike): KvCache {
   return new KitKvCache<KvDomainName>(namespace, meter, KV_DOMAINS);
 }

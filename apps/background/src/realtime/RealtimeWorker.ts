@@ -1,4 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
+import { UnauthorizedError } from '@rexezuge/errors';
+import { errorResponseFromUnknown } from '@rexezuge/http';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import { createLogger } from '@edge-git/backend-runtime/logger';
 import {
@@ -123,8 +125,7 @@ class RealtimeWorker extends DurableObject<Env> {
   public override webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
     if (typeof message !== 'string' || message.length === 0 || message.length > MAX_MESSAGE_BYTES) return;
     const attachment = this.readAttachment(ws);
-    if (!attachment) return;
-    if (!this.checkRateLimit(ws, attachment)) return;
+    if (!attachment || !this.checkRateLimit(ws, attachment)) return;
     const frame = parseClientFrame(message);
     if (!frame || !attachment.channels.includes(frame.channel)) return;
     // Typing indicators relay to the channel; presence heartbeats refresh the
@@ -163,9 +164,11 @@ class RealtimeWorker extends DurableObject<Env> {
     const ownName = this.ctx.id?.name;
     if (ownName && shard !== ownName) return new Response('Not Found', { status: 404 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      // eslint-disable-next-line rexezuge/no-hand-built-envelope -- 426 Upgrade Required has no kit error type (MethodNotAllowedError is 405); the status is the WebSocket handshake contract.
       return Response.json({ Exception: { Type: 'MethodNotAllowed', Message: 'WebSocket upgrade required.' } }, { status: 426 });
     }
     if (!this.isRealtimeEnabled())
+      // eslint-disable-next-line rexezuge/no-hand-built-envelope -- a deliberate 503 with a message the operator chose; a typed 5xx error would be masked and non-retryable ones answer 500.
       return Response.json({ Exception: { Type: 'InternalServerError', Message: 'Realtime is disabled.' } }, { status: 503 });
     let record: TicketRecord | undefined;
     try {
@@ -174,12 +177,15 @@ class RealtimeWorker extends DurableObject<Env> {
       record = undefined;
     }
     // Single-use: redeem (delete) before anything else so replays fail.
-    if (ticket) await this.ctx.storage.delete(`ticket:${ticket}`).catch(() => undefined);
+    if (ticket) await this.ctx.storage.delete(`ticket:${ticket}`).catch(() => {});
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     if (!record || record.shard !== shard || record.expiresAt <= now || record.channels.length === 0) {
-      return Response.json({ Exception: { Type: 'Unauthorized', Message: 'Invalid or expired ticket.' } }, { status: 401 });
+      return errorResponseFromUnknown(new UnauthorizedError('Invalid or expired ticket.'), (payload, status) =>
+        Response.json(payload, { status }),
+      );
     }
     if (!this.makeRoom(record.viewer)) {
+      // eslint-disable-next-line rexezuge/no-hand-built-envelope -- a deliberate 503 so a client backs off; a typed 5xx error would be masked and answer 500.
       return Response.json({ Exception: { Type: 'InternalServerError', Message: 'Too many connections.' } }, { status: 503 });
     }
     const pair = new WebSocketPair();
@@ -196,6 +202,7 @@ class RealtimeWorker extends DurableObject<Env> {
       server.serializeAttachment(attachment);
     } catch (error) {
       logger.error('RealtimeWorker: acceptWebSocket failed', error);
+      // eslint-disable-next-line rexezuge/no-hand-built-envelope -- a deliberate 503 so a client backs off; a typed 5xx error would be masked and answer 500.
       return Response.json({ Exception: { Type: 'InternalServerError', Message: 'Realtime is unavailable.' } }, { status: 503 });
     }
     try {

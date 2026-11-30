@@ -18,11 +18,11 @@ import { buildKvKey as kitBuildKvKey, clampTtl as kitClampTtl } from '@rexezuge/
 import type { KvDomains } from '@rexezuge/runtime';
 
 /**
- * The domains this repo caches under.
- *
- * Closed on purpose: a typo must be a compile error rather than a new
- * keyspace nobody invalidates.
- */
+The domains this repo caches under.
+
+Closed on purpose: a typo must be a compile error rather than a new
+keyspace nobody invalidates.
+*/
 type KvDomainName = 'jwks' | 'oauth2' | 'searchCursor' | 'refs' | 'readmodel' | 'ratelimit';
 
 const KV_DOMAINS: KvDomains<KvDomainName> = {
@@ -49,7 +49,8 @@ const KV_DOMAINS: KvDomains<KvDomainName> = {
   readmodel: {
     ttlSeconds: 86_400,
     maxValueBytes: 1_048_576,
-    description: 'Repo read-model snapshots (overview/branches/tags/tree/commits/blob) keyed by head oid; invalidated on push. Long-lived (24h) to keep DO rows_read low.',
+    description:
+      'Repo read-model snapshots (overview/branches/tags/tree/commits/blob) keyed by head oid; invalidated on push. Long-lived (24h) to keep DO rows_read low.',
   },
   ratelimit: {
     ttlSeconds: 60,
@@ -59,19 +60,19 @@ const KV_DOMAINS: KvDomains<KvDomainName> = {
 };
 
 /**
- * The key for a value.
- *
- * The kit's builder, bound to *this* table: a key built against one registry
- * and a TTL resolved against another is a cache that reads and writes under one
- * policy and reports another.
- */
+The key for a value.
+
+The kit's builder, bound to *this* table: a key built against one registry
+and a TTL resolved against another is a cache that reads and writes under one
+policy and reports another.
+*/
 function buildKvKey(domain: KvDomainName, parts: readonly string[]): string {
   return kitBuildKvKey(domain, parts, KV_DOMAINS);
 }
 
 /**
- * Resolve a TTL, defaulting to the domain's own.
- */
+Resolve a TTL, defaulting to the domain's own.
+*/
 function clampTtl(ttlSeconds: number | undefined, domain: KvDomainName): number {
   return kitClampTtl(ttlSeconds, domain, KV_DOMAINS);
 }

@@ -15,6 +15,7 @@
     "@edge-git/git-protocol": "workspace:*",
     "@edge-git/shared": "workspace:*",
     "@rexezuge/errors": "catalog:",
+    "@rexezuge/runtime": "catalog:",
     "dofs": "^0.1.0",
     "isomorphic-git": "^1.42.6"
   },

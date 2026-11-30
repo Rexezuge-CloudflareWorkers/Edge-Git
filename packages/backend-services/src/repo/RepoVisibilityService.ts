@@ -20,11 +20,11 @@ interface CallerResolver {
 }
 
 /**
- * Read-model visibility for repositories (Otter Facade pattern).
- * Extracted from `RepoService.listVisibleForUser/requireRole` so the god
- * service shrinks and visibility logic is reusable from search, realtime,
- * and route guards without instantiating the full write path.
- */
+Read-model visibility for repositories (Otter Facade pattern).
+Extracted from `RepoService.listVisibleForUser/requireRole` so the god
+service shrinks and visibility logic is reusable from search, realtime,
+and route guards without instantiating the full write path.
+*/
 class RepoVisibilityService {
   constructor(private readonly deps: RepoVisibilityDeps) {}
 

@@ -57,22 +57,21 @@ async function requireRoleForRepo(
   const row = await active.get(Tokens.RepoService).getByOwnerAndName(owner, repoName);
   if (!row) return null;
   const role = await active.get(Tokens.PermissionService).getRole(viewerEmail, row);
-  if (!role) return null;
-  if (!RoleRank.meets(role, minimum)) return null;
+  if (!role || !RoleRank.meets(role, minimum)) return null;
   return { row, role };
 }
 
 /**
- * Best-effort viewer identity for public HTML/API routes. Returns the Access
- * email when the request carries one (or DEV/DEMO mode is on), else the PAT
- * owner when a valid token is presented, else null for anonymous visitors.
- * Never throws — anonymous is a valid outcome here.
- *
- * PATs are git-scoped: only tokens covering `repo:read` resolve to an
- * identity, and fine-grained tokens with `repoGrants` are git-only (they
- * return null here so a grant for repoA can never read repoB via the public
- * read-model; use Access or an unscoped token for API reads).
- */
+Best-effort viewer identity for public HTML/API routes. Returns the Access
+email when the request carries one (or DEV/DEMO mode is on), else the PAT
+owner when a valid token is presented, else null for anonymous visitors.
+Never throws — anonymous is a valid outcome here.
+
+PATs are git-scoped: only tokens covering `repo:read` resolve to an
+identity, and fine-grained tokens with `repoGrants` are git-only (they
+return null here so a grant for repoA can never read repoB via the public
+read-model; use Access or an unscoped token for API reads).
+*/
 async function resolvePublicViewer(c: RequestContext): Promise<string | null> {
   const scope = getScope(asScopedContext(c));
   try {
@@ -87,8 +86,7 @@ async function resolvePublicViewer(c: RequestContext): Promise<string | null> {
   if (!pat) return null;
   try {
     const identity = await scope.get(Tokens.TokenService).authenticateWithPAT(pat);
-    if (!coversScope(identity.scopes, 'repo:read')) return null;
-    if (identity.repoGrants.length > 0) return null;
+    if (!coversScope(identity.scopes, 'repo:read') || identity.repoGrants.length > 0) return null;
     return identity.email;
   } catch {
     return null;
@@ -110,11 +108,11 @@ async function withPublicRepo(
 }
 
 /**
- * Authed read-model guard — the `/user/*` counterpart of `withPublicRepo`.
- * Previously duplicated in `RepoRoutes.withVisibleRepo`; unified here so
- * public and authed read paths share visibility semantics (private hides
- * existence → 404).
- */
+Authed read-model guard — the `/user/*` counterpart of `withPublicRepo`.
+Previously duplicated in `RepoRoutes.withVisibleRepo`; unified here so
+public and authed read paths share visibility semantics (private hides
+existence → 404).
+*/
 async function withVisibleRepo(
   c: RequestContext,
   owner: string,

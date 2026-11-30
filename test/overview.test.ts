@@ -43,7 +43,7 @@ describe('ReadModelService.getOverview', () => {
   });
 
   it('returns empty tree/commits/readme for an empty repo', async () => {
-    const git = fakeGit({ resolveRef: async () => null, getLastCommit: async () => undefined });
+    const git = fakeGit({ resolveRef: async () => null, getLastCommit: async () => {} });
     const svc = new ReadModelService(git as never);
     await expect(svc.getOverview({})).resolves.toMatchObject({
       branches: ['main'],
@@ -99,7 +99,7 @@ describe('ReadModelService.getOverview', () => {
   });
 
   it('keeps exact semantics for an explicit unresolvable ref (no fallback)', async () => {
-    const git = fakeGit({ resolveRef: async () => null, getLastCommit: async () => undefined });
+    const git = fakeGit({ resolveRef: async () => null, getLastCommit: async () => {} });
     const svc = new ReadModelService(git as never);
     await expect(svc.getOverview({ ref: 'ghost' })).resolves.toMatchObject({
       branches: ['main'],

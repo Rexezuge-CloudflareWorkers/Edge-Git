@@ -95,7 +95,7 @@ describe('checks lifecycle on real D1', () => {
       files: { 'README.md': '# Hi' },
       env: {},
       allowHosts: [],
-      limits: { cpuMs: 3000, memoryMb: 16, maxFetches: 0, fetchTimeoutMs: 1000, maxResponseBytes: 1024, wallMs: 15000, maxLogBytes: 1024 },
+      limits: { cpuMs: 3000, memoryMb: 16, maxFetches: 0, fetchTimeoutMs: 1000, maxResponseBytes: 1024, wallMs: 15_000, maxLogBytes: 1024 },
     });
     expect(result.conclusion).toBe('success');
     expect(result.summary).toContain('files=1');

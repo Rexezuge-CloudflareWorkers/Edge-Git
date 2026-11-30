@@ -25,8 +25,7 @@ export function OrgMembersManager({ org, showNotice }: { org: string; showNotice
         const rows = await listOrgMembers(org);
         if (!cancelled) setMembers(rows);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'orgs.failedToLoadMembers', 'Failed To Load Members.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'orgs.failedToLoadMembers', 'Failed To Load Members.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

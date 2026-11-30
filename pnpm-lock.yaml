@@ -249,6 +249,9 @@ importers:
       '@rexezuge/errors':
         specifier: 'catalog:'
         version: 1.20.0
+      '@rexezuge/http':
+        specifier: 'catalog:'
+        version: 1.20.0(chanfana@3.4.0)(hono@4.13.16)(zod@4.6.7)
       '@rexezuge/shared':
         specifier: 'catalog:'
         version: 1.20.0
@@ -464,6 +467,9 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@rexezuge/errors':
+        specifier: 'catalog:'
+        version: 1.20.0
+      '@rexezuge/runtime':
         specifier: 'catalog:'
         version: 1.20.0
       dofs:

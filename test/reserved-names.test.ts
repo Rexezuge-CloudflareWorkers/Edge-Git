@@ -6,7 +6,7 @@ import { RepoService } from '@edge-git/backend-services/repo';
 import { UserService } from '@edge-git/backend-services/user';
 import { RESERVED_NAMESPACE_NAMES, isReservedNamespaceName } from '@edge-git/shared/constants';
 
-const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 function emptyDb() {
   return {
@@ -81,9 +81,8 @@ describe('reserved namespace validation (services)', () => {
     const orgSvc = new OrganizationService({ DB: {} } as never, {
       namespaceDAO: async () => ({ isTaken: async () => false }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => null }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userDAO: async () => ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => null }) as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(orgSvc.createOrganization('a@x.co', 'health')).rejects.toThrow('reserved');
     await expect(orgSvc.createOrganization('a@x.co', '  API ')).rejects.toThrow('reserved');
@@ -92,13 +91,13 @@ userIdentity: async () => stubIdentityService() as never,
       userDAO: async () =>
         ({
           getByCurrentEmail: async () => null,
-getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
+          getByEmail: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
           getById: async () => ({ id: 'u-a', email: 'a@x.co', current_email: 'a@x.co', username: 'old' }),
           getByUsernameCi: async () => null,
         }) as never,
       namespaceDAO: async () => ({ isTaken: async () => false }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await expect(userSvc.renameUsername('a@x.co', 'docs')).rejects.toThrow('reserved');
   });
@@ -135,7 +134,7 @@ userEmailDAO: async () => emptyUserEmailRegistry() as never,
           },
         }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
-userEmailDAO: async () => emptyUserEmailRegistry() as never,
+      userEmailDAO: async () => emptyUserEmailRegistry() as never,
     });
     await svc.upsertUser('health@example.com');
     const bootstrapped = users.get('health@example.com')?.username ?? '';

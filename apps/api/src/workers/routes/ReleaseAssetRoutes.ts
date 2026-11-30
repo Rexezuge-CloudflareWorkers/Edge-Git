@@ -162,7 +162,7 @@ function registerReleaseAssetUserRoutes(app: ReleaseAssetApp): void {
         await scope
           .get(Tokens.ReleaseService)
           .deleteAsset(row.id, c.req.param('tag'), asset.id)
-          .catch(() => undefined);
+          .catch(() => {});
         // Never surface raw DO error strings (may contain paths/stacks).
         return jsonError(c, 'Failed to store asset bytes', 500);
       }

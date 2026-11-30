@@ -1,11 +1,11 @@
 /**
- * Pure route-input helpers (no Hono/D1 imports).
- *
- * Why: `decodeURIComponent` on `:member`/`:reviewer` params threw `URIError`
- * (500) on malformed escapes, and `Number(limit)` silently coerced `NaN` to a
- * default. Centralizing fail-closed parsing keeps every route consistent and
- * unit-testable without a request context.
- */
+Pure route-input helpers (no Hono/D1 imports).
+
+Why: `decodeURIComponent` on `:member`/`:reviewer` params threw `URIError`
+(500) on malformed escapes, and `Number(limit)` silently coerced `NaN` to a
+default. Centralizing fail-closed parsing keeps every route consistent and
+unit-testable without a request context.
+*/
 
 function decodeRouteParam(raw: string): string | null {
   try {

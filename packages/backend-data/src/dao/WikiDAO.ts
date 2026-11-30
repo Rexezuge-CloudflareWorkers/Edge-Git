@@ -37,12 +37,15 @@ class WikiDAO extends BaseDAO {
     authorEmail: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO wiki_pages (id, repository_id, slug, title, body, revision, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)', [input.id, input.repositoryId, input.slug, input.title, input.body, input.authorEmail, input.now, input.now]);
+    await this.run(
+      'INSERT INTO wiki_pages (id, repository_id, slug, title, body, revision, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)',
+      [input.id, input.repositoryId, input.slug, input.title, input.body, input.authorEmail, input.now, input.now],
+    );
     await this.database
       .prepare('INSERT INTO wiki_revisions (id, page_id, revision, body, author_email, created_at) VALUES (?, ?, 1, ?, ?, ?)')
       .bind(`${input.id}:1`, input.id, input.body, input.authorEmail, input.now)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 
   public async listByRepo(repositoryId: string): Promise<WikiPageRow[]> {
@@ -89,12 +92,15 @@ class WikiDAO extends BaseDAO {
     const nextRevision = current.revision + 1;
     const nextTitle = input.title ?? current.title;
     const nextBody = input.body ?? current.body;
-    await this.run('UPDATE wiki_pages SET title = ?, body = ?, revision = ?, updated_by = ?, updated_at = ? WHERE id = ? AND repository_id = ?', [nextTitle, nextBody, nextRevision, authorEmail, now, id, repositoryId]);
+    await this.run(
+      'UPDATE wiki_pages SET title = ?, body = ?, revision = ?, updated_by = ?, updated_at = ? WHERE id = ? AND repository_id = ?',
+      [nextTitle, nextBody, nextRevision, authorEmail, now, id, repositoryId],
+    );
     await this.database
       .prepare('INSERT OR IGNORE INTO wiki_revisions (id, page_id, revision, body, author_email, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .bind(`${id}:${nextRevision}`, id, nextRevision, nextBody, authorEmail, now)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     const updated = await this.database
       .prepare('SELECT * FROM wiki_pages WHERE id = ? AND repository_id = ? LIMIT 1')
       .bind(id, repositoryId)
@@ -108,7 +114,7 @@ class WikiDAO extends BaseDAO {
       .prepare('DELETE FROM wiki_revisions WHERE page_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.run('DELETE FROM wiki_pages WHERE id = ? AND repository_id = ?', [id, repositoryId]);
   }
 
@@ -136,7 +142,7 @@ class WikiDAO extends BaseDAO {
   public async deleteByRepo(repositoryId: string): Promise<void> {
     const pages = await this.listByRepo(repositoryId).catch(() => []);
     for (const page of pages) {
-      await this.deletePage(page.id, repositoryId).catch(() => undefined);
+      await this.deletePage(page.id, repositoryId).catch(() => {});
     }
   }
 }

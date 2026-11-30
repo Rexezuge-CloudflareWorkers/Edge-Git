@@ -10,7 +10,7 @@ function getRepoStub(env: Env, fullName: string): DurableObjectStub & RepoWorker
   // it durably must `await ensureRepo`. Fire-and-forget here only warms the
   // isolate — failures are ignored because read paths call `prepare()` which
   // loads the stored name.
-  void (stub.setFullName(fullName) as Promise<unknown>).catch(() => undefined);
+  void (stub.setFullName(fullName) as Promise<unknown>).catch(() => {});
   return stub;
 }
 

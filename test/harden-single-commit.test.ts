@@ -38,7 +38,7 @@ describe('harden single-commit: IdentityPresenter nested redaction', () => {
     expect(emails).toContain('a@x.co');
     expect(emails).toContain('b@x.co');
     const scope = fakeScopeWithResolver({
-      resolveUsernames: async (keys: string[]) => new Map(keys.map((k) => [k, k.split('@')[0] ?? 'ghost'])),
+      resolveUsernames: async (keys: string[]) => new Map(keys.map((k) => [k, k.split('@', 1)[0] ?? 'ghost'])),
     });
     const presented = await presentMany(scope, rows as never);
     expect(JSON.stringify(presented)).not.toContain('@x.co');

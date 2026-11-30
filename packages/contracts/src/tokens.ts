@@ -23,7 +23,9 @@ const tokenMetadataSchema = z.object({
   repoGrants: z.array(tokenRepoGrantSchema).optional(),
 });
 
-/** What creating a token answers. `token` is the secret, shown exactly once. */
+/**
+What creating a token answers. `token` is the secret, shown exactly once.
+*/
 const createdTokenSchema = z.object({
   tokenId: z.string(),
   token: z.string(),
@@ -33,7 +35,9 @@ const createdTokenSchema = z.object({
   prefix: z.string().optional(),
 });
 
-/** What rotating a token answers: a fresh secret for the same token identity. */
+/**
+What rotating a token answers: a fresh secret for the same token identity.
+*/
 const rotatedTokenSchema = z.object({
   token: z.string(),
   expiresAt: z.number(),
@@ -74,7 +78,8 @@ const tokensContract = defineContract({
     method: 'POST',
     path: '/user/tokens/:tokenId/rotate',
     summary: 'Rotate a personal access token',
-    description: 'Mints a fresh secret for the same token (name, scopes and repository grants are kept); the old secret stops working immediately.',
+    description:
+      'Mints a fresh secret for the same token (name, scopes and repository grants are kept); the old secret stops working immediately.',
     tags: ['tokens'],
     auth: 'access',
     params: tokenIdParams,

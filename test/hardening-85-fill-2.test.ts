@@ -139,7 +139,7 @@ describe('rateLimit buckets', () => {
       ({
         get: () => 'u@x.com',
         req: { header: () => null },
-        json: (body: unknown, status = 200, headers?: Record<string, string>) => new Response(JSON.stringify(body), { status, headers }),
+        json: (body: unknown, status = 200, headers?: Record<string, string>) => Response.json(body, { status, headers }),
       }) as never;
     const next = vi.fn().mockResolvedValue(undefined);
     await mw(mkCtx(), next);

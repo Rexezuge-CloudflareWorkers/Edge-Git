@@ -10,19 +10,19 @@ import { RepoLimits } from './sections/RepoLimits';
 import { WebhookLimits } from './sections/WebhookLimits';
 
 /**
- * Injectable instance view over Edge-Git environment configuration.
- *
- * Composed of focused section objects (`RepoLimits`, `GitLimits`,
- * `WebhookLimits`, `RealtimeLimits`, `ContentLimits`, `RetentionLimits`,
- * `AuthConfig`) so the god-file stays a thin facade. `ConfigurationManager`
- * statics delegate here for backward compatibility. New code should accept
- * `AppConfiguration` via constructor injection so env parsing is stubbable.
- *
- * NOTE: the remaining one-line delegates are intentional — they are the
- * injectable seam backing `ConfigurationManager` statics and unit-test
- * doubles. They carry no branching (cognitive complexity ~0); do not
- * re-inline `EnvParser` calls at call sites to "shrink" this file.
- */
+Injectable instance view over Edge-Git environment configuration.
+
+Composed of focused section objects (`RepoLimits`, `GitLimits`,
+`WebhookLimits`, `RealtimeLimits`, `ContentLimits`, `RetentionLimits`,
+`AuthConfig`) so the god-file stays a thin facade. `ConfigurationManager`
+statics delegate here for backward compatibility. New code should accept
+`AppConfiguration` via constructor injection so env parsing is stubbable.
+
+NOTE: the remaining one-line delegates are intentional — they are the
+injectable seam backing `ConfigurationManager` statics and unit-test
+doubles. They carry no branching (cognitive complexity ~0); do not
+re-inline `EnvParser` calls at call sites to "shrink" this file.
+*/
 class AppConfiguration {
   private readonly repos: RepoLimits;
   private readonly git: GitLimits;
@@ -349,12 +349,12 @@ class AppConfiguration {
   }
 
   /**
-   * Fail-fast misconfiguration report (why: `EnvParser` silent fallback hid
-   * typos like `MAX_PACK_OBJECTS=banana`). Returns human-readable warnings
-   * for explicitly-set but malformed numeric vars; empty means clean.
-   * Call at worker startup or in tests — never per-request (allocation-free
-   * hot path stays untouched).
-   */
+  Fail-fast misconfiguration report (why: `EnvParser` silent fallback hid
+  typos like `MAX_PACK_OBJECTS=banana`). Returns human-readable warnings
+  for explicitly-set but malformed numeric vars; empty means clean.
+  Call at worker startup or in tests — never per-request (allocation-free
+  hot path stays untouched).
+  */
   public validate(): string[] {
     const warnings: string[] = [];
     const numericKeys = [

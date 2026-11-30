@@ -10,9 +10,12 @@ import { RepoFullName, mapWithConcurrency, normalizeEmail } from '@edge-git/shar
 import { readJsonBody } from './BodyParser';
 import { parseOverviewArgs, parseWithLastCommit, sanitizeDepthParam, sanitizePathParam, sanitizeRefParam } from './RepoParamParsers';
 import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
+import { createLogger } from '@edge-git/backend-runtime/logger';
 import { isFresh, serveReadModel, invalidateRepoCaches } from './RepoReadCache';
 
 type RepoApp = EdgeGitApp;
+
+const logger = createLogger('RepoRoutes');
 
 export { getRepoSocial } from './RepoSocialHelper';
 
@@ -196,7 +199,7 @@ function registerUserRepoRoutes(app: RepoApp): void {
       await scope
         .get(Tokens.WatchService)
         .ensureWatching(id, email)
-        .catch(() => undefined);
+        .catch(() => {});
       await recordAndNotify(c.env, {
         repositoryId: id,
         fullName,
@@ -266,22 +269,22 @@ function registerUserRepoRoutes(app: RepoApp): void {
       try {
         await getRepoStub(c.env, fullName).deleteRepo();
       } catch (error) {
-        console.error('Failed to purge repo DO', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+        logger.error('Failed to purge repo DO', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
       }
       try {
         await getCheckRunnerStub(c.env, fullName).purgeRepo(id);
       } catch (error) {
-        console.error('Failed to purge check queue', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+        logger.error('Failed to purge check queue', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
       }
       try {
         await invalidateRepoCaches(getScope(c).get(Tokens.KvCache), fullName);
       } catch (error) {
-        console.error('Failed to purge repo caches', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+        logger.error('Failed to purge repo caches', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
       }
       try {
         await getScope(c).get(Tokens.SearchService).clearRepo(id);
       } catch (error) {
-        console.error('Failed to purge code index', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+        logger.error('Failed to purge code index', fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
       }
       return c.json({ ok: true, id });
     } catch (error) {
