@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { cloudflareTest, cloudflarePool } from '@cloudflare/vitest-pool-workers';
 import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { workspaceAliases } from '@rexezuge/tooling/vitest-aliases';
 
@@ -14,14 +14,14 @@ import { workspaceAliases } from '@rexezuge/tooling/vitest-aliases';
 // migration SQL defines, and the coverage block (whose thresholds are
 // omitted on purpose — V8 coverage instrumentation does not work inside the
 // Cloudflare Workers sandbox).
-const migrationsDir = resolve(fileURLToPath(new URL('../../migrations', import.meta.url)));
+const migrationsDir = path.resolve(fileURLToPath(new URL('../../migrations', import.meta.url)));
 const migrationFiles = readdirSync(migrationsDir)
   .filter((f) => f.endsWith('.sql'))
   .sort();
 // File boundaries must survive into the test runtime: D1 PRAGMAs are
 // transaction-scoped, so migration 0028 can only rely on
 // `PRAGMA foreign_keys = off` if each file is applied in its own transaction.
-const migrationFileList = migrationFiles.map((name) => ({ name, sql: readFileSync(resolve(migrationsDir, name), 'utf-8') }));
+const migrationFileList = migrationFiles.map((name) => ({ name, sql: readFileSync(path.resolve(migrationsDir, name), 'utf8') }));
 const migrationSql = migrationFileList.map((f) => f.sql).join('\n\n');
 
 export default defineConfig({
