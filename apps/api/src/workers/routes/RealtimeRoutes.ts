@@ -1,3 +1,4 @@
+import { UpgradeRequiredError } from '@rexezuge/errors';
 import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { RealtimeService } from '@edge-git/backend-services/realtime';
@@ -29,7 +30,7 @@ function registerRealtimePublicRoutes(app: RealtimeApp): void {
     const shard = new URL(c.req.url).searchParams.get('shard') ?? '';
     if (!isShard(shard)) return jsonError(c, 'Not found', 404);
     if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') {
-      return jsonError(c, 'WebSocket upgrade required', 426);
+      throw new UpgradeRequiredError('WebSocket upgrade required.');
     }
     try {
       // The shard DO serves `/ws`; rewrite the path but preserve the upgrade

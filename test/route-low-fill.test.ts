@@ -1394,6 +1394,7 @@ describe('RealtimeRoutes low fill', () => {
     const { db } = createLowFakeDb();
     const res = await callWorker(createEnv(db, { REALTIME_ENABLED: 'true' }), '/realtime/ws?shard=repo:alice/demo');
     expect(res.status).toBe(426);
+    expect(await res.json()).toEqual({ Exception: { Type: 'UpgradeRequired', Message: 'WebSocket upgrade required.' } });
     expect((await callWorker(createEnv(db, { REALTIME_ENABLED: 'true' }), '/realtime/ws?shard=bogus')).status).toBe(404);
   });
 });

@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { UnauthorizedError } from '@rexezuge/errors';
+import { UnauthorizedError, UpgradeRequiredError } from '@rexezuge/errors';
 import { errorResponseFromUnknown } from '@rexezuge/http';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import { createLogger } from '@edge-git/backend-runtime/logger';
@@ -164,8 +164,9 @@ class RealtimeWorker extends DurableObject<Env> {
     const ownName = this.ctx.id?.name;
     if (ownName && shard !== ownName) return new Response('Not Found', { status: 404 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
-      // eslint-disable-next-line rexezuge/no-hand-built-envelope -- 426 Upgrade Required has no kit error type (MethodNotAllowedError is 405); the status is the WebSocket handshake contract.
-      return Response.json({ Exception: { Type: 'MethodNotAllowed', Message: 'WebSocket upgrade required.' } }, { status: 426 });
+      return errorResponseFromUnknown(new UpgradeRequiredError('WebSocket upgrade required.'), (payload, status) =>
+        Response.json(payload, { status }),
+      );
     }
     if (!this.isRealtimeEnabled())
       // eslint-disable-next-line rexezuge/no-hand-built-envelope -- a deliberate 503 with a message the operator chose; a typed 5xx error would be masked and non-retryable ones answer 500.

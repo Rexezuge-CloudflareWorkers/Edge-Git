@@ -1014,6 +1014,7 @@ describe('background-low-fill RealtimeWorker', () => {
     expect(notFound.status).toBe(404);
     const noUpgrade = await worker.fetch(new Request('https://x/ws?shard=repo:alice/demo&ticket=t'));
     expect(noUpgrade.status).toBe(426);
+    expect(await noUpgrade.json()).toEqual({ Exception: { Type: 'UpgradeRequired', Message: 'WebSocket upgrade required.' } });
 
     const disabled = makeRealtimeWorker({}).worker;
     const disabledRes = await disabled.fetch(
