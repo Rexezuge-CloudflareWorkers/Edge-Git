@@ -3,6 +3,7 @@ import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { ForkService } from '@edge-git/backend-services/fork';
 import { MergeService } from '../packages/git-service/src/MergeService';
+import { appRequest } from './helpers/app-request';
 
 // In-memory D1 fake covering repositories (+fork lineage), users, namespaces,
 // organizations, collaborators, and pull_requests (+head repo columns).
@@ -220,7 +221,7 @@ function seedRepo(db: D1Queryable & { repos: Array<Record<string, unknown>> }, r
 }
 
 function seedUser(db: D1Queryable & { users: Array<Record<string, unknown>> }, email: string, username: string) {
-  db.users.push({ email, created_at: 1, username });
+  db.users.push({ id: `usr_${username}`, email, current_email: email, created_at: 1, username });
 }
 
 interface GitSeed {
@@ -332,7 +333,7 @@ const json = { 'content-type': 'application/json' };
 async function call(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker();
   const onRequest = (worker as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> }).onRequest.bind(worker);
-  return onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+  return onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
 }
 
 function seedBase(db: ReturnType<typeof createForkFakeDb>) {

@@ -26,7 +26,8 @@ import {
   OAuth2TokenNonRetryableError,
   OAuth2TokenRetryableError,
 } from '@rexezuge/errors';
-import { mapServiceError, toServiceStatus as mapToStatus } from '@edge-git/backend-services/errors';
+import { mapError } from '@rexezuge/http';
+import { toServiceStatus as mapToStatus } from '@edge-git/backend-services/errors';
 import { toServiceStatus as apiToStatus, toSafeErrorMessage } from '@/workers/routes/PublicViewerResolver';
 import {
   AuditLogCleanupTask,
@@ -39,8 +40,8 @@ import {
   SocialPruningTask,
   WebhookDeliveryTask,
 } from '@edge-git/background/scheduled/TaskRegistry';
-import { CronTasksWorker } from '@edge-git/background/CronTasksWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
@@ -393,7 +394,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 function postJson(body: unknown): RequestInit {
   return { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) };
@@ -559,13 +560,14 @@ describe('function-gap backend-errors', () => {
     expect(new ProviderApiRetryableError('x').name).toBe('ProviderApiRetryableError');
   });
 
-  it('mapServiceError maps ServiceError vs plain errors', () => {
-    expect(mapServiceError(new BadRequestError('bad q'))).toMatchObject({ status: 400 });
-    expect(mapServiceError(new NotFoundError()).body.Exception?.Type).toBe('NotFound');
-    expect(mapServiceError(new DatabaseError('db down'))).toMatchObject({ status: 500 });
-    const plain = mapServiceError(new Error('unexpected'));
+  it('mapError maps ServiceError vs plain errors', () => {
+    expect(mapError(new BadRequestError('bad q'))).toMatchObject({ status: 400 });
+    expect(mapError(new NotFoundError()).body.Exception?.Type).toBe('NotFound');
+    expect(mapError(new DatabaseError('db down'))).toMatchObject({ status: 500 });
+    const plain = mapError(new Error('unexpected'));
     expect(plain.status).toBe(500);
-    expect(plain.body.Exception?.Type).toBe('InternalServerError');
+    // Untyped throws are `InternalError` on the wire (the kit's INTERNAL_ERROR_TYPE); the SPA decodes both spellings.
+    expect(plain.body.Exception?.Type).toBe('InternalError');
   });
 
   it('toServiceStatus preserves 400/401/403/404/409/413/429 and masks 500s', () => {
@@ -1164,32 +1166,6 @@ describe('function-gap scheduled tasks', () => {
 
   it('WebhookDeliveryTask never throws on empty store', async () => {
     await expect(new WebhookDeliveryTask().run(taskEnv(emptyDb()))).resolves.toBeUndefined();
-  });
-
-  it('CronTasksWorker 404s unknown paths and guards single-flight', async () => {
-    const w = Object.create(CronTasksWorker.prototype) as InstanceType<typeof CronTasksWorker>;
-    (w as unknown as { runs: Map<string, Promise<void>> }).runs = new Map();
-    const notFound = await (w as unknown as { fetch(r: Request): Promise<Response> }).fetch(
-      new Request('https://do/nope', { method: 'GET' }),
-    );
-    expect(notFound.status).toBe(404);
-    (w as unknown as { runs: Map<string, Promise<void>> }).runs.set('', Promise.resolve());
-    const busy = await (w as unknown as { fetch(r: Request): Promise<Response> }).fetch(new Request('https://do/run', { method: 'POST' }));
-    expect(busy.status).toBe(202);
-    expect(await busy.text()).toContain('Already running');
-  });
-
-  it('CronTasksWorker starts a run and returns 202', async () => {
-    const w = Object.create(CronTasksWorker.prototype) as InstanceType<typeof CronTasksWorker>;
-    const env = taskEnv(emptyDb());
-    const ctxRuns: Array<Promise<unknown>> = [];
-    (w as unknown as { runs: Map<string, Promise<void>> }).runs = new Map();
-    (w as unknown as { env: unknown }).env = env;
-    (w as unknown as { ctx: unknown }).ctx = { waitUntil: (p: Promise<unknown>) => ctxRuns.push(p) };
-    const res = await (w as unknown as { fetch(r: Request): Promise<Response> }).fetch(
-      new Request('https://do/run', { method: 'POST', body: JSON.stringify({}) }),
-    );
-    expect(res.status).toBe(202);
   });
 });
 

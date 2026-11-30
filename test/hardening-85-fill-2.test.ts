@@ -19,7 +19,7 @@ vi.mock('@edge-git/git-service', () => {
 import { PktLine } from '@edge-git/git-protocol';
 import { FetchHandler } from '@edge-git/background/FetchHandler';
 import { SearchService } from '@edge-git/backend-services/search';
-import { rateLimit } from '../apps/api/src/middleware/rateLimit';
+import { rateLimit } from '@rexezuge/http';
 
 function encodeCommand(command: string, args: string[]): Uint8Array {
   const lines = [

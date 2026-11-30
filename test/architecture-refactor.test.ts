@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalizeLanguageTag } from '@edge-git/shared/utils';
-import { getLocalizedStrings } from '@rexezuge/i18n';
 import { assetNameSchema, branchNameSchema, repoNameSchema, teamSlugSchema, usernameSchema } from '@edge-git/shared/validation';
 import { RoleRank } from '@edge-git/backend-services/permission';
-import { hideExistence, mapServiceError, toServiceStatus } from '@edge-git/backend-services/errors';
+import { INTERNAL_SERVER_MESSAGE, mapError } from '@rexezuge/http';
+import { hideExistence, toServiceStatus } from '@edge-git/backend-services/errors';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
 import { AppConfiguration } from '@edge-git/backend-runtime/config';
 import { resolveSandboxLimits } from '../apps/background/src/checks/SandboxLimits';
@@ -13,11 +13,6 @@ describe('refactor: shared kernel', () => {
     expect(canonicalizeLanguageTag('en_us')).toBe('en-US');
     expect(canonicalizeLanguageTag('zh')).toBe('zh');
     expect(canonicalizeLanguageTag('en_us')).toBe(canonicalizeLanguageTag('en_us'));
-  });
-
-  it('exposes internalError strings in both locales', () => {
-    expect(getLocalizedStrings('en').common.internalError).toBe('Internal Server Error.');
-    expect(getLocalizedStrings('zh-CN').common.internalError).toBeTruthy();
   });
 
   it('validates names via shared zod schemas', () => {
@@ -42,12 +37,12 @@ describe('refactor: policy objects + error mapper', () => {
   });
 
   it('maps service errors centrally', () => {
-    const mapped = mapServiceError(new NotFoundError('nope'));
+    const mapped = mapError(new NotFoundError('nope'));
     expect(mapped.status).toBe(404);
     expect(mapped.body.Exception?.Type).toBeTruthy();
-    const internal = mapServiceError(new Error('boom'), 'zh-CN');
+    const internal = mapError(new Error('boom'));
     expect(internal.status).toBe(500);
-    expect(internal.body.Exception?.Message).toBe(getLocalizedStrings('zh-CN').common.internalError);
+    expect(internal.body.Exception.Message).toBe(INTERNAL_SERVER_MESSAGE);
     expect(toServiceStatus(new BadRequestError('bad'))).toBe(400);
     expect(toServiceStatus(new Error('boom'))).toBe(500);
   });

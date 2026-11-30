@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
+import { appRequest } from './helpers/app-request';
 
 // Fail-closed sweep (Slice 5): every major route against a totally down D1.
 // Goals: (1) prove no handler hangs or throws uncaught under outage — every
@@ -24,7 +25,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function authedEnv(): Record<string, unknown> {

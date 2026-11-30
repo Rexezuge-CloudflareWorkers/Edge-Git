@@ -4,11 +4,6 @@ import {
   AbstractQueueWorker,
   AbstractWorkflowWorker,
 } from '@edge-git/backend-runtime/base';
-import {
-  DURABLE_OBJECT_NAMESPACE_GLOBAL,
-  DURABLE_OBJECT_CRON_TASKS_NAME,
-  DURABLE_OBJECT_CRON_TASKS_RUN_URL,
-} from '@edge-git/backend-runtime/constants/do/Hostnames';
 // NOTE: relative imports bypass packages/git-service/src/index.ts, which
 // re-exports the `dofs` runtime (unparsable in the node test env).
 import { ErrorNormalizer, ErrorWithCode, normalizePath } from '../packages/git-service/src/ErrorNormalizer';
@@ -104,12 +99,6 @@ describe('backend-runtime base workers', () => {
       }
     }
     await expect(new FailingQueue().queue({ messages: [] }, {} as Env, ctx as never)).rejects.toThrow('q-boom');
-  });
-
-  it('exposes durable object host constants', () => {
-    expect(DURABLE_OBJECT_NAMESPACE_GLOBAL).toBe('global');
-    expect(DURABLE_OBJECT_CRON_TASKS_NAME).toBeTruthy();
-    expect(DURABLE_OBJECT_CRON_TASKS_RUN_URL).toContain('/run');
   });
 });
 

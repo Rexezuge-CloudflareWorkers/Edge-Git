@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rateLimit } from '@/middleware';
-import { clientIp } from '@rexezuge/http';
+import { clientIp, rateLimit } from '@rexezuge/http';
 
 function makeCtx(headers: Record<string, string | null> = {}, identity?: string) {
   return {

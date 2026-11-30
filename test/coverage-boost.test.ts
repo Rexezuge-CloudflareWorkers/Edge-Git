@@ -10,7 +10,8 @@ import {
   RetryableError,
   UnauthorizedError,
 } from '@rexezuge/errors';
-import { mapServiceError, hideExistence } from '@edge-git/backend-services/errors';
+import { mapError } from '@rexezuge/http';
+import { hideExistence } from '@edge-git/backend-services/errors';
 import { ConsoleLogger, FixedClock, NullLogger, SystemClock, createServiceContext } from '@edge-git/backend-runtime/di/ServiceContext';
 import { SearchService } from '@edge-git/backend-services/search';
 import { coversScope } from '@edge-git/backend-services/auth/TokenScopes';
@@ -37,9 +38,9 @@ describe('@rexezuge/errors constructors', () => {
   });
 
   it('maps unknown errors to generic 500', () => {
-    expect(mapServiceError(new Error('D1 secret')).status).toBe(500);
-    expect(mapServiceError(new Error('D1 secret')).body.Exception?.Message ?? '').not.toContain('D1');
-    expect(mapServiceError(new UnauthorizedError('denied')).status).toBe(401);
+    expect(mapError(new Error('D1 secret')).status).toBe(500);
+    expect(mapError(new Error('D1 secret')).body.Exception?.Message ?? '').not.toContain('D1');
+    expect(mapError(new UnauthorizedError('denied')).status).toBe(401);
   });
 
   it('hideExistence swallows to null', async () => {

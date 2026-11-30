@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
+import { appRequest } from './helpers/app-request';
 
 // Gap-fill sweep (Slice 5): working-fake HTTP tests for the thinnest route
 // files (OrgRoutes collaborators, RuleRoutes, SocialRoutes, Org CRUD).
@@ -33,8 +34,8 @@ interface GapState {
 function seedState(): GapState {
   return {
     users: [
-      { email: ALICE, username: 'alice', created_at: 1 },
-      { email: BOB, username: 'bob', created_at: 1 },
+      { id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 1 },
+      { id: 'usr_bob', email: BOB, current_email: BOB, username: 'bob', created_at: 1 },
     ],
     namespaces: [
       { username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null },
@@ -402,7 +403,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callGap(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function gapEnv(db: D1Queryable, email: string = ALICE): Record<string, unknown> {

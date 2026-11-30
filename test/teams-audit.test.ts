@@ -5,6 +5,7 @@ import { AuditService } from '@edge-git/backend-services/audit';
 import { AuditEventBuilder, buildRequestEvent, resolveAction } from '@edge-git/backend-services/audit';
 import { PermissionService } from '@edge-git/backend-services/permission';
 import { parseCodeownerTeam } from '@edge-git/backend-services/collab';
+import { appRequest } from './helpers/app-request';
 
 function orgRepo(id = 'r1') {
   return {
@@ -48,7 +49,7 @@ describe('AuditEventBuilder', () => {
   });
 
   it('buildRequestEvent infers resource and lowercases unknown', () => {
-    const req = new Request('https://git.example.com/user/orgs/acme/teams', { method: 'POST', headers: { 'user-agent': 'vitest' } });
+    const req = appRequest('https://git.example.com/user/orgs/acme/teams', { method: 'POST', headers: { 'user-agent': 'vitest' } });
     const event = buildRequestEvent(req, '', 201);
     expect(event.userEmail).toBe('unknown');
     expect(event.resource).toBe('org/acme');

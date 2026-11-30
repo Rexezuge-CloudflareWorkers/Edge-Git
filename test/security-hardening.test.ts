@@ -9,7 +9,7 @@ import { validateWebhookUrl, verifyDeliverySignature, signDelivery } from '@edge
 import { normalizePublicGitUrl, getBasicCredentials, getBearerToken, validateFilterSpec } from '@edge-git/git-protocol';
 import { RepoFullName } from '@edge-git/shared/utils/Identity';
 import { isSafeFilePath } from '@/workers/routes/FileWriteRoutes';
-import { rateLimit, SECURITY_HEADERS } from '@/middleware';
+import { rateLimit, SECURITY_HEADERS } from '@rexezuge/http';
 
 function createTokenFakeDb() {
   const tokens: Array<Record<string, unknown>> = [];

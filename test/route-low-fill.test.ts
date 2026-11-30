@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
@@ -1056,7 +1057,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function postJson(body: unknown): RequestInit {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { PktLine } from '@edge-git/git-protocol';
-import { encryptData } from '@edge-git/backend-data/crypto/aes-gcm';
+import { encryptData } from './helpers/envelope';
 import { workerFetchAdapter } from '@edge-git/background/transfer/fetchAdapter';
 import { SearchBackfillTask } from '@edge-git/background/scheduled/SearchBackfillTask';
-import { SEARCH_TICK_CRON, isSearchTick, runScheduledTasks } from '@edge-git/background/scheduled/TaskRegistry';
+import { SEARCH_TICK_CRON, isSearchTick } from '@edge-git/background/scheduled/TaskRegistry';
+import { runCronTick } from './helpers/cron';
 import { AppConfiguration } from '@edge-git/backend-runtime/config';
 import { ImportSweeperTask } from '@edge-git/background/scheduled/ImportSweeperTask';
 import { CheckPruneTask } from '@edge-git/background/scheduled/CheckPruneTask';
@@ -522,7 +523,7 @@ describe('SearchBackfill scheduling', () => {
         }),
       },
     } as unknown as Env;
-    await runScheduledTasks(fastEnv, '*/10 * * * *', Date.now());
+    await runCronTick(fastEnv, '*/10 * * * *');
     expect(fastCalls).toBe(0);
     expect(fastTables.codeIndex).toHaveLength(0);
 
@@ -540,7 +541,7 @@ describe('SearchBackfill scheduling', () => {
         }),
       },
     } as unknown as Env;
-    await runScheduledTasks(slowEnv, '7 */4 * * *', Date.now());
+    await runCronTick(slowEnv, '7 */4 * * *');
     expect(slowCalls).toBe(1);
     expect(slowTables.codeIndex).toHaveLength(1);
   });

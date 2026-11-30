@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { TokenService } from '@edge-git/backend-services/auth';
 import { DEFAULT_TOKEN_SCOPES, normalizeTokenScopes, coversScope } from '@edge-git/backend-services/auth';
 import { readJsonBody } from '@/workers/routes/BodyParser';
-import { isSensitiveJsonPath, applySecurityHeaders } from '@/middleware/securityHeaders';
 import { validateWebhookUrl } from '@edge-git/backend-services/webhook/WebhookEvents';
 import { WebhookDeliveryService } from '@edge-git/backend-services/webhook/WebhookDeliveryService';
 
@@ -180,42 +179,6 @@ describe('hardening batch 2026: BodyParser strict', () => {
       },
     } as never;
     await expect(readJsonBody(c)).resolves.toMatchObject({ malformed: true });
-  });
-});
-
-describe('hardening batch 2026: security headers', () => {
-  it('marks keys/export/mirror/import as sensitive', () => {
-    expect(isSensitiveJsonPath('/user/repos/o/r/keys')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/o/r/export')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/o/r/mirror')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/o/r/import')).toBe(true);
-    expect(isSensitiveJsonPath('/user/tokens')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos')).toBe(true);
-    expect(isSensitiveJsonPath('/repos/o/r')).toBe(false);
-  });
-
-  it('emits no-store for sensitive JSON and CSP with unsafe-inline for HTML', () => {
-    const headers: Record<string, string> = {};
-    const htmlHeaders: Record<string, string> = {};
-    const c = {
-      req: { url: 'https://example.com/user/repos/o/r/keys' },
-      res: { headers: new Headers({ 'content-type': 'application/json' }) },
-      header: (k: string, v: string) => {
-        headers[k] = v;
-      },
-    } as never;
-    applySecurityHeaders(c);
-    expect(headers['Cache-Control']).toBe('no-store');
-
-    const c2 = {
-      req: { url: 'https://example.com/' },
-      res: { headers: new Headers({ 'content-type': 'text/html' }) },
-      header: (k: string, v: string) => {
-        htmlHeaders[k] = v;
-      },
-    } as never;
-    applySecurityHeaders(c2);
-    expect(htmlHeaders['Content-Security-Policy']).toContain("script-src 'self' 'unsafe-inline'");
   });
 });
 

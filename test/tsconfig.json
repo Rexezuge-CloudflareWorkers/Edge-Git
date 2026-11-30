@@ -1,7 +1,8 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "@rexezuge/tooling/tsconfig/worker.json",
   "compilerOptions": {
-    "types": ["vitest/globals"],
+    "jsx": "react-jsx",
+    "types": ["node", "vitest/globals"],
     "paths": {
       "@/*": ["../apps/api/src/*"],
       "@edge-git/background": ["../apps/background/src"],
@@ -12,11 +13,15 @@
       "@edge-git/backend-runtime/*": ["../packages/backend-runtime/src/*"],
       "@edge-git/backend-services": ["../packages/backend-services/src"],
       "@edge-git/backend-services/*": ["../packages/backend-services/src/*"],
+      "@edge-git/contracts": ["../packages/contracts/src"],
       "@edge-git/git-protocol": ["../packages/git-protocol/src"],
       "@edge-git/git-protocol/*": ["../packages/git-protocol/src/*"],
+      "@edge-git/git-service": ["../packages/git-service/src"],
+      "@edge-git/git-service/*": ["../packages/git-service/src/*"],
       "@edge-git/shared": ["../packages/shared/src"],
       "@edge-git/shared/*": ["../packages/shared/src/*"]
     }
   },
-  "include": ["**/*.ts", "../src/**/*.ts"]
+  "include": ["../worker-configuration.d.ts", "../packages/backend-runtime/src/env.d.ts", "**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "integration"]
 }

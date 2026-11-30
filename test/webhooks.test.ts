@@ -19,6 +19,7 @@ import { WebhookDeliveryService } from '@edge-git/backend-services/webhook/Webho
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
 import { CRON_TASK_DEFINITIONS, WebhookDeliveryTask } from '@edge-git/background/scheduled';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
+import { appRequest } from './helpers/app-request';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -346,7 +347,7 @@ const TEST_ENCRYPTION_KEY = btoa('0'.repeat(32));
 
 async function callRoute(db: D1Queryable, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), routeEnv(db), routeCtx);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), routeEnv(db), routeCtx);
 }
 
 function json(method: string, body: unknown): RequestInit {
@@ -995,10 +996,10 @@ describe('webhook HTTP routes', () => {
       IMPORT_ENCRYPTION_KEY_SECRET: { get: async () => TEST_ENCRYPTION_KEY },
     };
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-    const listed = await worker.onRequest(new Request('https://git.example.com/user/repos/alice/demo/hooks'), strangerEnv, routeCtx);
+    const listed = await worker.onRequest(appRequest('https://git.example.com/user/repos/alice/demo/hooks'), strangerEnv, routeCtx);
     expect(listed.status).toBe(200);
     const denied = await worker.onRequest(
-      new Request('https://git.example.com/user/repos/alice/demo/hooks', json('POST', { url: 'https://hooks.example.com/evil' })),
+      appRequest('https://git.example.com/user/repos/alice/demo/hooks', json('POST', { url: 'https://hooks.example.com/evil' })),
       strangerEnv,
       routeCtx,
     );

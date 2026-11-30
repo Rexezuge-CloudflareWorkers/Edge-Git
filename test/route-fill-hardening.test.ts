@@ -16,6 +16,7 @@ import { isCrossRepoPull, isPackLimitError } from '@/workers/routes/CrossFork';
 import { toSafeErrorMessage, toServiceStatus } from '@/workers/routes/PublicViewerResolver';
 import { normalizeAssetContentType } from '@edge-git/shared/validation';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
@@ -25,8 +26,8 @@ const BOB = 'bob@example.com';
 function createFillFakeDb() {
   const state = {
     users: [
-      { email: ALICE, username: 'alice', created_at: 1 },
-      { email: BOB, username: 'bob', created_at: 1 },
+      { id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 1 },
+      { id: 'usr_bob', email: BOB, current_email: BOB, username: 'bob', created_at: 1 },
     ] as Array<Record<string, unknown>>,
     namespaces: [
       { username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null },
@@ -763,7 +764,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  const res = await worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  const res = await worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
   return res;
 }
 
@@ -807,7 +808,9 @@ describe('GitRoutes info/refs auth gates + pack limits', () => {
       body: new Uint8Array([1, 2, 3]) as unknown as BodyInit,
     });
     expect(res.status).toBe(413);
-    expect(await res.text()).toContain('too large');
+    // Refused by the worker's body ceiling before authentication, in plain text for the git client.
+    expect(res.headers.get('content-type')).toContain('text/plain');
+    expect(await res.text()).toMatch(/larger than/i);
   });
 
   it('hides private repos from anonymous pushes with 401', async () => {
@@ -1131,8 +1134,9 @@ describe('ReleaseAsset auth + content-type', () => {
       postJson('/x', { name: 'a.zip', contentBase64: 'eA==' }, { 'content-length': '40000000' }),
     );
     expect(res.status).toBe(413);
-    const body = (await res.json()) as { Exception: { Message: string } };
-    expect(body.Exception.Message).toContain('asset size must be 1-');
+    // Refused by the worker's body ceiling for this route, before the route's own byte-exact check.
+    const body = (await res.json()) as { Exception: { Type: string } };
+    expect(body.Exception.Type).toBe('PayloadTooLarge');
   });
 
   it('normalizes unsafe content types to octet-stream', () => {

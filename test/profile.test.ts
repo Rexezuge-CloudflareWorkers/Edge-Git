@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 interface Row extends Record<string, unknown> {}
 
@@ -278,9 +279,9 @@ describe('profile + permission management surface', () => {
     const aliceEnv = createEnv(db, 'alice@example.com');
     const anonEnv = createEnv(db);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), aliceEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), aliceEnv, ctx);
     const callAnon = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), anonEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), anonEnv, ctx);
 
     // Bootstrap alice via authed identity, then create a public repo.
     expect((await call('/user/me').then((r) => r.json())).email).toBe('alice@example.com');
@@ -315,9 +316,9 @@ describe('profile + permission management surface', () => {
     const aliceEnv = createEnv(db, 'alice@example.com');
     const anonEnv = createEnv(db);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), aliceEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), aliceEnv, ctx);
     const callAnon = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), anonEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), anonEnv, ctx);
     const json = { 'Content-Type': 'application/json' };
 
     await call('/user/me');
@@ -356,9 +357,9 @@ describe('profile + permission management surface', () => {
     const upperEnv = createEnv(db, 'Alice@Example.COM');
     const lowerEnv = createEnv(db, 'alice@example.com');
     const callUpper = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), upperEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), upperEnv, ctx);
     const callLower = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), lowerEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), lowerEnv, ctx);
     const json = { 'Content-Type': 'application/json' };
 
     await callUpper('/user/me');

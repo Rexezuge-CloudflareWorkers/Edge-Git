@@ -7,6 +7,7 @@ import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { PullRequestService } from '@edge-git/backend-services/pull';
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
+import { appRequest } from './helpers/app-request';
 // NOTE: relative import bypasses packages/git-service/src/index.ts, which
 // re-exports the `dofs` runtime (unparsable in the node test env).
 import { MergeService } from '../packages/git-service/src/MergeService';
@@ -287,7 +288,7 @@ describe('Pull request API routes', () => {
   async function call(env: unknown, path: string, init?: RequestInit): Promise<Response> {
     const worker = new EdgeGitWorker();
     const onRequest = (worker as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> }).onRequest.bind(worker);
-    return onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+    return onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
   }
 
   it('lets read users open PRs but reserves triage and merge for write+', async () => {

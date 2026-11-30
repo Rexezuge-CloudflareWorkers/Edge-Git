@@ -8,6 +8,7 @@ import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { CollaborationDAO, PullRequestDAO } from '@edge-git/backend-data/dao';
 import { CollaborationService } from '@edge-git/backend-services/collab';
 import { PullRequestService } from '@edge-git/backend-services/pull';
+import { appRequest } from './helpers/app-request';
 // NOTE: relative imports bypass packages/git-service/src/index.ts, which
 // re-exports the `dofs` runtime (unparsable in the node test env).
 import { GitService } from '../packages/git-service/src/GitService';
@@ -400,7 +401,7 @@ function seedRepo(db: D1Queryable & CollabState) {
     created_at: 1,
     updated_at: 2,
   });
-  db.users.push({ email: 'alice@example.com', created_at: 1, username: 'alice' });
+  db.users.push({ id: 'usr_alice', email: 'alice@example.com', current_email: 'alice@example.com', created_at: 1, username: 'alice' });
   db.issues.push({
     id: 'iss-1',
     repository_id: 'r1',
@@ -604,7 +605,7 @@ describe('Collab API routes', () => {
   async function call(env: unknown, path: string, init?: RequestInit): Promise<{ status: number; body: unknown }> {
     const worker = new EdgeGitWorker();
     const onRequest = (worker as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> }).onRequest.bind(worker);
-    const res = await onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+    const res = await onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     return { status: res.status, body: await res.json().catch(() => null) };
   }
 

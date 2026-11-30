@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 
 function createTransferFakeDb() {
   const state = {
-    users: [{ email: ALICE, username: 'alice', created_at: 0, updated_at: 0 }] as Array<Record<string, unknown>>,
+    users: [{ id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 0, updated_at: 0 }] as Array<Record<string, unknown>>,
     namespaces: [{ username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null }] as Array<Record<string, unknown>>,
     repos: [
       {
@@ -355,7 +356,7 @@ describe('transfer + hardening routes', () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createTransferFakeDb(), true);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const post = (path: string, body: unknown): Promise<Response> =>
       call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -392,7 +393,7 @@ describe('transfer + hardening routes', () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createTransferFakeDb(), true);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const put = (body: unknown): Promise<Response> =>
       call('/user/repos/alice/empty/mirror', {
         method: 'PUT',
@@ -421,7 +422,7 @@ describe('transfer + hardening routes', () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createTransferFakeDb(), true);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
 
     const created = (await (
       await call('/user/repos/alice/full/keys', {
@@ -448,7 +449,7 @@ describe('transfer + hardening routes', () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createTransferFakeDb(), true);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
 
     await expect(call('/user/repos/alice/empty/security').then((r) => r.json())).resolves.toMatchObject({
       settings: { secretScanMode: 'warn' },
@@ -475,7 +476,7 @@ describe('transfer + hardening routes', () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createTransferFakeDb(), true);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const post = (path: string, body: unknown): Promise<Response> =>
       call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 

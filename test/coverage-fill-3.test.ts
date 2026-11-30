@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { usernameSchema, teamSlugSchema, repoNameSchema, branchNameSchema, assetNameSchema } from '@edge-git/shared/validation/schemas';
 import { TimestampUtil, canonicalizeLanguageTag } from '@rexezuge/shared';
-import { mapServiceError, toServiceStatus, hideExistence } from '@edge-git/backend-services/errors/ErrorMapper';
+import { mapError } from '@rexezuge/http';
+import { toServiceStatus, hideExistence } from '@edge-git/backend-services/errors/ErrorMapper';
 import { AuthorizationGuard } from '@edge-git/backend-services/permission/AuthorizationGuardService';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
 
@@ -45,11 +46,11 @@ describe('timestamp and language utils', () => {
 describe('error mapper and guard', () => {
   it('maps service errors and masks unknown', () => {
     const bad = new BadRequestError('nope');
-    expect(mapServiceError(bad).status).toBe(400);
+    expect(mapError(bad).status).toBe(400);
     expect(toServiceStatus(bad)).toBe(400);
     expect(toServiceStatus(new NotFoundError('missing'))).toBe(404);
     expect(toServiceStatus(new Error('boom'))).toBe(500);
-    expect(mapServiceError(new Error('boom'), 'zh-CN').status).toBe(500);
+    expect(mapError(new Error('boom')).status).toBe(500);
   });
 
   it('hideExistence maps throws to null', async () => {

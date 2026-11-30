@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BadRequestError,
   DatabaseError,
-  DefaultInternalServerError,
   ForbiddenError,
   InternalServerError,
   NotFoundError,
@@ -14,12 +13,13 @@ import {
   deserializeError,
   deserializeErrorBody,
   failClosed,
-  mapServiceError,
   parseErrorPayload,
   toHttpExceptionInit,
   toHttpExceptionPayload,
   toServiceStatus,
 } from '@edge-git/backend-services/errors';
+import { isD1DailyLimitError } from '@rexezuge/d1';
+import { mapError } from '@rexezuge/http';
 import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
 import { asScopedContext, memoizeAsync } from '@edge-git/backend-runtime/di';
 import { ErrorNormalizer, ErrorWithCode, normalizePath } from '../packages/git-service/src/ErrorNormalizer';
@@ -33,7 +33,7 @@ import {
   tokenizeSearchQuery,
 } from '../packages/backend-data/src/dao/SearchQueries';
 import { PermissionService } from '@edge-git/backend-services/permission';
-import { BaseRoute } from '../apps/api/src/endpoints/IBaseRoute';
+import { toErrorResponse } from '../apps/api/src/endpoints/RouteSupport';
 import { readJson } from '../apps/web/src/lib/api';
 
 describe('hardening: AWS Exception envelope', () => {
@@ -55,16 +55,19 @@ describe('hardening: AWS Exception envelope', () => {
   });
 
   it('maps ServiceError to Exception bodies and masks unknowns', () => {
-    expect(mapServiceError(new NotFoundError('gone'))).toEqual({
+    const notFound = mapError(new NotFoundError('gone'));
+    expect({ status: notFound.status, body: notFound.body }).toEqual({
       status: 404,
       body: { Exception: { Type: 'NotFound', Message: 'gone' } },
     });
-    const db = mapServiceError(new DatabaseError('down', true));
-    expect(db.status).toBe(500);
-    expect(db.body.Exception?.Type).toBe('DatabaseError');
-    const masked = mapServiceError(new Error('D1 secret leak'), 'en');
+    // A retryable database failure is a 503 (the kit mapper), not a bare 500: the caller may retry.
+    const db = mapError(new DatabaseError('down', true));
+    expect(db.status).toBe(503);
+    expect(db.body.Exception?.Type).toBe('ServiceUnavailable');
+    const masked = mapError(new Error('D1 secret leak'));
     expect(masked.status).toBe(500);
-    expect(masked.body.Exception?.Type).toBe(DefaultInternalServerError.type);
+    // An untyped throw is `InternalError` on the wire (the kit's INTERNAL_ERROR_TYPE); the SPA decodes both spellings.
+    expect(masked.body.Exception?.Type).toBe('InternalError');
     expect(masked.body.Exception?.Message ?? '').not.toContain('D1');
     expect(buildBody(new ForbiddenError('no'))).toEqual({ Exception: { Type: 'Forbidden', Message: 'no' } });
     expect(toServiceStatus(new BadRequestError('b'))).toBe(400);
@@ -72,13 +75,14 @@ describe('hardening: AWS Exception envelope', () => {
 
   it('reports a spent D1 daily allowance as 503 with the wait on the wire', () => {
     const spent = new DatabaseError('Failed to run statement: exceeded D1’s free tier daily row write limit');
-    const mapped = mapServiceError(spent);
+    const mapped = mapError(spent, { dailyLimit: isD1DailyLimitError });
     // Not a 500: the allowance comes back at midnight, and a client that reads
     // it as a fault retries straight back into the same refusal.
     expect(mapped.status).toBe(503);
     expect(mapped.body.Exception?.Type).toBe('ServiceUnavailable');
-    expect(mapped.retryAfterSeconds).toBeGreaterThan(0);
-    expect(mapped.retryAfterSeconds).toBeLessThanOrEqual(86_400);
+    const retryAfter = Number(mapped.headers['Retry-After']);
+    expect(retryAfter).toBeGreaterThan(0);
+    expect(retryAfter).toBeLessThanOrEqual(86_400);
   });
 
   it('failClosed propagates instead of swallowing', async () => {
@@ -117,19 +121,15 @@ describe('hardening: AWS Exception envelope', () => {
   });
 
   it('serializes route errors as Exception envelope with masked 500s', async () => {
-    const c = {
-      json: (body: unknown, status?: number) => Response.json(body, { status: status ?? 200 }),
-      req: { header: () => undefined },
-    } as never;
-    const notFound = BaseRoute.toErrorResponse(c, new NotFoundError('gone'));
+    const notFound = toErrorResponse(new NotFoundError('gone'));
     expect(notFound.status).toBe(404);
     expect(await notFound.json()).toEqual({ Exception: { Type: 'NotFound', Message: 'gone' } });
-    const db = BaseRoute.toErrorResponse(c, new DatabaseError('D1 exploded'));
+    const db = toErrorResponse(new DatabaseError('D1 exploded'));
     expect(db.status).toBe(500);
     // AWS contract: DatabaseError is a typed 500 — its message passes
     // through (throw sites must keep it generic); only untyped errors mask.
     expect(((await db.json()) as { Exception: { Type: string } }).Exception.Type).toBe('DatabaseError');
-    const masked = BaseRoute.toErrorResponse(c, new Error('D1 conn string=secret'));
+    const masked = toErrorResponse(new Error('D1 conn string=secret'));
     expect(masked.status).toBe(500);
     expect(((await masked.json()) as { Exception: { Message: string } }).Exception.Message).not.toContain('D1');
   });

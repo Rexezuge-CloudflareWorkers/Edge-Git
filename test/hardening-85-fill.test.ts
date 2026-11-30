@@ -10,7 +10,7 @@ vi.mock('@edge-git/git-service', () => {
   return { PackLimitError, setDofsDeviceSize: vi.fn() };
 });
 
-import { BaseRoute } from '../apps/api/src/endpoints/IBaseRoute';
+import * as RouteSupport from '../apps/api/src/endpoints/RouteSupport';
 import {
   BadRequestError,
   ConflictError,
@@ -20,7 +20,8 @@ import {
   RateLimitedError,
   UnauthorizedError,
 } from '@rexezuge/errors';
-import { mapServiceError, toServiceStatus } from '@edge-git/backend-services/errors';
+import { mapError } from '@rexezuge/http';
+import { toServiceStatus } from '@edge-git/backend-services/errors';
 import { CursorCodec } from '@rexezuge/shared';
 import { IssueService } from '@edge-git/backend-services/issue';
 import { ProjectService } from '@edge-git/backend-services/project';
@@ -32,69 +33,54 @@ import { PackLimitError } from '@edge-git/git-service';
 import { parseAuditQuery } from '../apps/api/src/workers/routes/AuditRoutes';
 import { getScope, parseLimit, readJson, toSafeErrorMessage } from '../apps/api/src/workers/routes/PublicViewerResolver';
 
-describe('BaseRoute single source of truth', () => {
+describe('RouteSupport single source of truth', () => {
   it('getScope falls back to fresh scope outside middleware', () => {
-    const scope = BaseRoute.getScope({ get: () => undefined, env: { DB: {} } as never });
+    const scope = RouteSupport.getScope({ get: () => undefined, env: { DB: {} } as never });
     expect(scope).toBeDefined();
-    expect(BaseRoute.parseLimit('https://x/?limit=abc', 20, 100)).toBe(20);
-    expect(BaseRoute.parseLimit('https://x/?limit=5', 20, 100)).toBe(5);
-    expect(BaseRoute.parseLimit('https://x/?limit=999', 20, 100)).toBe(100);
-    expect(BaseRoute.parseLimit('https://x/', 20, 100)).toBe(20);
+    expect(RouteSupport.parseLimit('https://x/?limit=abc', 20, 100)).toBe(20);
+    expect(RouteSupport.parseLimit('https://x/?limit=5', 20, 100)).toBe(5);
+    expect(RouteSupport.parseLimit('https://x/?limit=999', 20, 100)).toBe(100);
+    expect(RouteSupport.parseLimit('https://x/', 20, 100)).toBe(20);
   });
 
   it('readJson distinguishes malformed from empty object', async () => {
-    const ok = await BaseRoute.readJson<{ a?: number }>({ req: { json: async () => ({ a: 1 }) } } as never);
+    const ok = await RouteSupport.readJson<{ a?: number }>({ req: { json: async () => ({ a: 1 }) } } as never);
     expect(ok.malformed).toBe(false);
-    const bad = await BaseRoute.readJson({ req: { json: async () => [1, 2] } } as never);
+    const bad = await RouteSupport.readJson({ req: { json: async () => [1, 2] } } as never);
     expect(bad.malformed).toBe(true);
-    const throws = await BaseRoute.readJson({ req: { json: async () => Promise.reject(new Error('bad')) } } as never);
+    const throws = await RouteSupport.readJson({ req: { json: async () => Promise.reject(new Error('bad')) } } as never);
     expect(throws.malformed).toBe(true);
   });
 
   it('toServiceStatus preserves extended codes', () => {
-    expect(BaseRoute.toServiceStatus(new BadRequestError('b'))).toBe(400);
-    expect(BaseRoute.toServiceStatus(new UnauthorizedError())).toBe(401);
-    expect(BaseRoute.toServiceStatus(new ForbiddenError())).toBe(403);
-    expect(BaseRoute.toServiceStatus(new NotFoundError())).toBe(404);
-    expect(BaseRoute.toServiceStatus(new ConflictError())).toBe(409);
-    expect(BaseRoute.toServiceStatus(new PayloadTooLargeError())).toBe(413);
-    expect(BaseRoute.toServiceStatus(new RateLimitedError())).toBe(429);
-    expect(BaseRoute.toServiceStatus(new Error('x'))).toBe(500);
+    expect(RouteSupport.toServiceStatus(new BadRequestError('b'))).toBe(400);
+    expect(RouteSupport.toServiceStatus(new UnauthorizedError())).toBe(401);
+    expect(RouteSupport.toServiceStatus(new ForbiddenError())).toBe(403);
+    expect(RouteSupport.toServiceStatus(new NotFoundError())).toBe(404);
+    expect(RouteSupport.toServiceStatus(new ConflictError())).toBe(409);
+    expect(RouteSupport.toServiceStatus(new PayloadTooLargeError())).toBe(413);
+    expect(RouteSupport.toServiceStatus(new RateLimitedError())).toBe(429);
+    expect(RouteSupport.toServiceStatus(new Error('x'))).toBe(500);
     expect(toServiceStatus(new ConflictError())).toBe(409);
-    expect(mapServiceError(new ConflictError('c')).status).toBe(409);
+    expect(mapError(new ConflictError('c')).status).toBe(409);
   });
 
   it('toSafeErrorMessage masks 500s only', () => {
-    expect(BaseRoute.toSafeErrorMessage(new BadRequestError('visible'), 'fallback')).toBe('visible');
-    expect(BaseRoute.toSafeErrorMessage(new Error('D1 secret leak'), 'fallback')).toBe('fallback');
+    expect(RouteSupport.toSafeErrorMessage(new BadRequestError('visible'), 'fallback')).toBe('visible');
+    expect(RouteSupport.toSafeErrorMessage(new Error('D1 secret leak'), 'fallback')).toBe('fallback');
     expect(toSafeErrorMessage(new ConflictError('locked'), 'fallback')).toBe('locked');
   });
 
-  it('toErrorResponse maps ServiceError and masks unknown with locale', () => {
-    const c = { req: { header: () => 'zh-CN' } } as never;
-    const known = BaseRoute.toErrorResponse(c, new NotFoundError('gone'));
+  it('toErrorResponse maps ServiceError and masks unknown through the kit mapper', async () => {
+    const known = RouteSupport.toErrorResponse(new NotFoundError('gone'));
     expect(known.status).toBe(404);
-    const unknown = BaseRoute.toErrorResponse(c, new Error('D1 exploded'));
+    expect(await known.json()).toEqual({ Exception: { Type: 'NotFound', Message: 'gone' } });
+    const unknown = RouteSupport.toErrorResponse(new Error('D1 exploded'));
     expect(unknown.status).toBe(500);
+    expect(JSON.stringify(await unknown.json())).not.toContain('D1');
   });
 
-  it('handle() template method routes through handleRequest', async () => {
-    class Ok extends BaseRoute {
-      protected async handleRequest(): Promise<Response> {
-        return Response.json({ ok: true });
-      }
-    }
-    class Boom extends BaseRoute {
-      protected async handleRequest(): Promise<Response> {
-        throw new NotFoundError('missing');
-      }
-    }
-    const c = { req: { header: () => null } } as never;
-    expect((await new Ok().handle(c)).status).toBe(200);
-    expect((await new Boom().handle(c)).status).toBe(404);
-  });
-
-  it('PublicViewerResolver delegates to BaseRoute', async () => {
+  it('PublicViewerResolver delegates to RouteSupport', async () => {
     expect(parseLimit('https://x/?limit=7')).toBe(7);
     expect(getScope({ get: () => undefined, env: { DB: {} } as never })).toBeDefined();
     const r = await readJson<{ a?: number }>({ req: { raw: {}, json: async () => ({}) } } as never);

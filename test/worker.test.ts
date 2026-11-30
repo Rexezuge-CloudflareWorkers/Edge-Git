@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
-import { runScheduledTasks } from '@edge-git/background/scheduled';
-import { CronTasksWorker } from '@edge-git/background/CronTasksWorker';
+import { runCronTick } from './helpers/cron';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 function createApiFakeDb() {
   const state = {
@@ -258,7 +258,7 @@ describe('EdgeGitWorker HTTP surface', () => {
     const root = await onRequest(new Request('https://git.example.com/'), env, ctx);
     expect(root.status).toBe(200);
     expect(root.headers.get('content-type')).toContain('text/html');
-    const userRedirect = await onRequest(new Request('https://git.example.com/user'), env, ctx);
+    const userRedirect = await onRequest(appRequest('https://git.example.com/user'), env, ctx);
     expect(userRedirect.status).toBe(302);
   });
 
@@ -267,7 +267,7 @@ describe('EdgeGitWorker HTTP surface', () => {
     const db = createApiFakeDb();
     const env = createEnv(db);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
 
     await expect(call('/user/me').then((r) => r.json())).resolves.toMatchObject({ email: 'alice@example.com' });
 
@@ -332,7 +332,7 @@ describe('EdgeGitWorker HTTP surface', () => {
     const db = createApiFakeDb();
     const env = createEnv(db);
     await worker.onRequest(
-      new Request('https://git.example.com/user/repos', {
+      appRequest('https://git.example.com/user/repos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'pub' }),
@@ -364,9 +364,9 @@ describe('EdgeGitWorker HTTP surface', () => {
     const bobEnv = { ...env, DEV_AUTH_EMAIL: 'bob@example.com' };
     const json = { 'Content-Type': 'application/json' };
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const callAsBob = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), bobEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), bobEnv, ctx);
 
     expect((await call('/user/repos', { method: 'POST', headers: json, body: JSON.stringify({ name: 'mine' }) })).status).toBe(201);
 
@@ -420,11 +420,11 @@ describe('EdgeGitWorker HTTP surface', () => {
     const anonEnv = { ...env, DEV_AUTH_EMAIL: undefined };
     const json = { 'Content-Type': 'application/json' };
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const callAsBob = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), bobEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), bobEnv, ctx);
     const callAnon = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), anonEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), anonEnv, ctx);
 
     expect((await call('/user/repos', { method: 'POST', headers: json, body: JSON.stringify({ name: 'demo' }) })).status).toBe(201);
     expect(
@@ -508,9 +508,9 @@ describe('EdgeGitWorker HTTP surface', () => {
     const authedEnv = createEnv(db);
     const anonEnv = { ...authedEnv, DEV_AUTH_EMAIL: undefined };
     const authed = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), authedEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), authedEnv, ctx);
     const anon = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), anonEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), anonEnv, ctx);
 
     const json = { 'Content-Type': 'application/json' };
     expect((await authed('/user/repos', { method: 'POST', headers: json, body: JSON.stringify({ name: 'pub' }) })).status).toBe(201);
@@ -557,7 +557,7 @@ describe('EdgeGitWorker HTTP surface', () => {
     const authedEnv = createEnv(db);
     const anonEnv = { ...authedEnv, DEV_AUTH_EMAIL: undefined };
     await worker.onRequest(
-      new Request('https://git.example.com/user/repos', {
+      appRequest('https://git.example.com/user/repos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'pub' }),
@@ -580,7 +580,7 @@ describe('EdgeGitWorker HTTP surface', () => {
     const authedEnv = createEnv(db);
     const anonEnv = { ...authedEnv, DEV_AUTH_EMAIL: undefined };
     await worker.onRequest(
-      new Request('https://git.example.com/user/repos', {
+      appRequest('https://git.example.com/user/repos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'pub' }),
@@ -602,7 +602,7 @@ describe('EdgeGitWorker HTTP surface', () => {
     const authedEnv = createEnv(db);
     const anonEnv = { ...authedEnv, DEV_AUTH_EMAIL: undefined };
     await worker.onRequest(
-      new Request('https://git.example.com/user/repos', {
+      appRequest('https://git.example.com/user/repos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'pub' }),
@@ -624,9 +624,9 @@ describe('EdgeGitWorker HTTP surface', () => {
     const bobEnv = { ...env, DEV_AUTH_EMAIL: 'bob@example.com' };
     const json = { 'Content-Type': 'application/json' };
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const callAsBob = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), bobEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), bobEnv, ctx);
 
     expect((await call('/user/repos', { method: 'POST', headers: json, body: JSON.stringify({ name: 'demo' }) })).status).toBe(201);
 
@@ -678,9 +678,9 @@ describe('EdgeGitWorker HTTP surface', () => {
     const bobEnv = { ...env, DEV_AUTH_EMAIL: 'bob@example.com' };
     const json = { 'Content-Type': 'application/json' };
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const callAsBob = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), bobEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), bobEnv, ctx);
     const toB64 = (text: string): string => btoa(String.fromCodePoint(...new TextEncoder().encode(text)));
 
     expect((await call('/user/repos', { method: 'POST', headers: json, body: JSON.stringify({ name: 'demo' }) })).status).toBe(201);
@@ -769,16 +769,7 @@ describe('scheduled tasks', () => {
       last_used_at: null,
       created_at: 1,
     });
-    await runScheduledTasks(env, '*/10 * * * *', Date.now());
+    await runCronTick(env, '*/10 * * * *');
     expect(db.tokens.some((t) => t.token_id === 'old')).toBe(false);
-  });
-
-  it('CronTasksWorker runs and rejects unknown routes', async () => {
-    const db = createApiFakeDb();
-    const env = { DB: db } as unknown as Env;
-    const worker = new CronTasksWorker({} as never, env);
-    const ok = await worker.fetch(new Request('https://do/run', { method: 'POST', body: '{}' }));
-    expect([200, 202]).toContain(ok.status);
-    expect((await worker.fetch(new Request('https://do/nope'))).status).toBe(404);
   });
 });

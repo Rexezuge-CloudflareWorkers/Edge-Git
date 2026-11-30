@@ -13,6 +13,7 @@ import { PktLine } from '@edge-git/git-protocol';
 import { FetchHandler } from '@edge-git/background/FetchHandler';
 import { publishLiveUpdate, publishCheckUpdate, recordAndNotify } from '@/workers/routes/SocialEmit';
 import { triggerRequiredChecks } from '@/workers/routes/TriggerChecks';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
@@ -23,8 +24,8 @@ const BOB = 'bob@example.com';
 function createThinFakeDb() {
   const state = {
     users: [
-      { email: ALICE, username: 'alice', created_at: 1 },
-      { email: BOB, username: 'bob', created_at: 1 },
+      { id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 1 },
+      { id: 'usr_bob', email: BOB, current_email: BOB, username: 'bob', created_at: 1 },
     ] as Array<Record<string, unknown>>,
     namespaces: [
       { username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null },
@@ -614,7 +615,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function postJson(path: string, body: unknown): RequestInit {
@@ -668,7 +669,8 @@ describe('GitRoutes thin edges', () => {
       body: new Uint8Array([1, 2, 3]) as unknown as BodyInit,
     });
     expect(res.status).toBe(413);
-    expect(await res.text()).toContain('too large');
+    // Refused by the worker's body ceiling before authentication, in plain text for the git client.
+    expect(await res.text()).toMatch(/larger than/i);
   });
 
   it('returns 413 when push body exceeds limit via Content-Length', async () => {
@@ -681,7 +683,7 @@ describe('GitRoutes thin edges', () => {
       body: new Uint8Array([1]) as unknown as BodyInit,
     });
     expect(res.status).toBe(413);
-    expect(await res.text()).toContain('pack too large');
+    expect(await res.text()).toMatch(/larger than/i);
   });
 
   it('fails closed with 503 when push protections D1 throws', async () => {

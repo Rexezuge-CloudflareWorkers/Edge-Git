@@ -9,7 +9,7 @@ import { maxTeamGrantRole } from '@edge-git/backend-services/permission';
 // runtime at module load, which breaks node vitest ESM in combination with
 // API route imports; `GitLogger` is dependency-free).
 import { consoleGitLogger, mergeGitLogger, nullGitLogger } from '@edge-git/git-service/GitLogger';
-import { rateLimit } from '@/middleware/rateLimit';
+import { rateLimit } from '@rexezuge/http';
 import { PushBodyInvalidError, PushProtectionsUnavailableError } from '@/workers/routes/PushProtections';
 import { getRepoSocial } from '@/workers/routes/RepoSocialHelper';
 

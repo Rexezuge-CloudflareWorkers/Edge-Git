@@ -220,8 +220,8 @@ describe('best-effort paths stay silent-safe but observable', () => {
     expect(mergeService).toMatch(/resolveMergeBase/);
   });
 
-  it('profile limit parser delegates to BaseRoute with default 20', async () => {
-    const { BaseRoute } = await import('@/endpoints/IBaseRoute');
+  it('profile limit parser delegates to RouteSupport with default 20', async () => {
+    const RouteSupport = await import('@/endpoints/RouteSupport');
     const { parseLimit } = await import('@/workers/routes/UserProfileVisibility');
     for (const url of [
       'https://x/?limit=abc',
@@ -232,18 +232,18 @@ describe('best-effort paths stay silent-safe but observable', () => {
       'https://x/?limit=500',
       'https://x/?limit=25',
     ]) {
-      expect(parseLimit(url)).toBe(BaseRoute.parseLimit(url, 20, 100));
+      expect(parseLimit(url)).toBe(RouteSupport.parseLimit(url, 20, 100));
     }
     expect(parseLimit('https://x/?limit=abc')).toBe(20);
     expect(parseLimit('https://x/?limit=500')).toBe(100);
   });
 
-  it('BaseRoute.parseLimit trims whitespace and falls back to def', async () => {
-    const { BaseRoute } = await import('@/endpoints/IBaseRoute');
-    expect(BaseRoute.parseLimit('https://x/?limit= 20 ', 100, 100)).toBe(20);
-    expect(BaseRoute.parseLimit('https://x/?limit=   ', 100, 100)).toBe(100);
-    expect(BaseRoute.parseLimit('https://x/?limit=abc', 100, 100)).toBe(100);
-    expect(BaseRoute.parseLimit('not a url', 7, 100)).toBe(7);
+  it('RouteSupport.parseLimit trims whitespace and falls back to def', async () => {
+    const RouteSupport = await import('@/endpoints/RouteSupport');
+    expect(RouteSupport.parseLimit('https://x/?limit= 20 ', 100, 100)).toBe(20);
+    expect(RouteSupport.parseLimit('https://x/?limit=   ', 100, 100)).toBe(100);
+    expect(RouteSupport.parseLimit('https://x/?limit=abc', 100, 100)).toBe(100);
+    expect(RouteSupport.parseLimit('not a url', 7, 100)).toBe(7);
   });
 
   it('web locale module has no orphan wrappers or unused formatters', () => {
@@ -251,6 +251,7 @@ describe('best-effort paths stay silent-safe but observable', () => {
     expect(locale).not.toMatch(/canonicalizeLocaleTag\(tag: string\): string/);
     expect(locale).not.toContain('formatTimeLocale');
     expect(locale).not.toContain('formatNumberLocale');
-    expect(locale).toContain('canonicalizeLanguageTag(tag)');
+    // Tag resolution is the kit's, through the one `spaI18n` instance: no local canonicalizer to keep in sync.
+    expect(locale).toContain('spaI18n.normalize(tag)');
   });
 });

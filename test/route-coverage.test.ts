@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 
@@ -137,7 +138,7 @@ describe('route coverage sweep', () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createRouteFakeDb());
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const json = (path: string, method = 'GET', body?: unknown): Promise<Response> =>
       call(
         path,

@@ -1,7 +1,7 @@
 import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
-import { encryptData } from '@edge-git/backend-data/crypto/aes-gcm';
+import { encryptData } from './helpers/envelope';
 import { ImportDAO } from '@edge-git/backend-data/dao/ImportDAO';
 import { WebhookDAO } from '@edge-git/backend-data/dao/WebhookDAO';
 import { TeamService } from '@edge-git/backend-services/team';

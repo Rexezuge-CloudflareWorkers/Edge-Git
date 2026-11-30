@@ -343,7 +343,15 @@ describe('slice3: SPA catch-all route table', () => {
     const db = {
       prepare: () => ({
         bind: () => ({
-          first: async () => null,
+          // One row that answers both the address registry (`user_id`, `is_verified`) and the account read.
+          first: async () => ({
+            id: 'usr_alice',
+            user_id: 'usr_alice',
+            is_verified: 1,
+            email: 'alice@example.com',
+            current_email: 'alice@example.com',
+            username: 'alice',
+          }),
           all: async () => ({ results: [] }),
           run: async () => ({ success: true }),
         }),
