@@ -350,7 +350,11 @@ describe('EdgeGitWorker HTTP surface', () => {
       (await worker.onRequest(new Request('https://git.example.com/alice/missing/info/refs?service=git-upload-pack'), env, ctx)).status,
     ).toBe(401);
     const pack = await worker.onRequest(
-      new Request('https://git.example.com/alice/pub/git-upload-pack', { method: 'POST', body: new Uint8Array([1]) }),
+      new Request('https://git.example.com/alice/pub/git-upload-pack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-git-upload-pack-request' },
+        body: new Uint8Array([1]),
+      }),
       env,
       ctx,
     );

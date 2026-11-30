@@ -137,7 +137,7 @@ async function push(data: Uint8Array, env: unknown, headers: Record<string, stri
   return worker.onRequest(
     new Request('https://git.example.com/alice/demo/git-receive-pack', {
       method: 'POST',
-      headers: { authorization: `Bearer ${PAT}`, ...headers },
+      headers: { authorization: `Bearer ${PAT}`, 'content-type': 'application/x-git-receive-pack-request', ...headers },
       body: data as unknown as BodyInit,
     }),
     env,
