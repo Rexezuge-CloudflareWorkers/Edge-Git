@@ -17,6 +17,7 @@ import { scanBytes } from '@edge-git/backend-services/security';
 import { PushProtectionsUnavailableError, resolvePushProtections } from './PushProtections';
 import { recordAndNotify } from './SocialEmit';
 import { parseContentLength } from './RouteInput';
+import { readGitRequestBody } from './GitRequestBody';
 import { triggerRequiredChecks } from './TriggerChecks';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import {
@@ -98,7 +99,7 @@ function registerGitRoutes(app: GitApp): void {
     }
     const fullName = `${owner}/${repoName}`;
     const stub = getRepoStub(c.env, fullName);
-    const body = new Uint8Array(await c.req.arrayBuffer());
+    const body = await readGitRequestBody(c.req.raw, maxFetchBodyBytes);
     if (body.byteLength > maxFetchBodyBytes) {
       return c.text(`ERR fetch request too large: ${body.byteLength} > ${maxFetchBodyBytes} bytes`, 413);
     }
@@ -177,7 +178,7 @@ function registerGitRoutes(app: GitApp): void {
     }
     const fullName = `${owner}/${repoName}`;
     const stub = getRepoStub(c.env, fullName);
-    const body = new Uint8Array(await c.req.arrayBuffer());
+    const body = await readGitRequestBody(c.req.raw, maxPackBytes);
     if (body.byteLength > maxPackBytes) {
       return c.text(`ERR pack too large: ${body.byteLength} > ${maxPackBytes} bytes`, 413);
     }
