@@ -4,15 +4,15 @@ import type { PermissionService } from '../permission/PermissionService';
 import type { RepoServiceDeps, RepoServiceEnv } from './RepoService';
 
 /**
- * Fluent composer for `RepoServiceDeps` (Builder pattern).
- *
- * The 27-thunk dependency literal was duplicated between the composition
- * root and tests, with no validation that load-bearing DAOs were wired.
- * The builder accepts the whole `DaoThunks` bundle at once, fills
- * `permissionService`/`config` defaults from `env` exactly like the service
- * constructor, and `build()` fails fast when the repository or user DAO is
- * missing instead of throwing on first use.
- */
+Fluent composer for `RepoServiceDeps` (Builder pattern).
+
+The 27-thunk dependency literal was duplicated between the composition
+root and tests, with no validation that load-bearing DAOs were wired.
+The builder accepts the whole `DaoThunks` bundle at once, fills
+`permissionService`/`config` defaults from `env` exactly like the service
+constructor, and `build()` fails fast when the repository or user DAO is
+missing instead of throwing on first use.
+*/
 class RepoServiceDepsBuilder {
   private constructor(
     private readonly env: RepoServiceEnv,

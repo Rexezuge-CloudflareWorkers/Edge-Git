@@ -90,7 +90,7 @@ export async function openCrossForkPull(
       branch: input.baseBranch,
       headSha: preview.preview.headOid,
       actorEmail: input.email,
-    }).catch(() => undefined);
+    }).catch(() => {});
     return { status: 201, body: created };
   } catch (error) {
     const createStatus = toServiceStatus(error);

@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import { triggerRequiredChecks } from '@/workers/routes/TriggerChecks';
 import { publishLiveUpdate, publishCheckUpdate, recordAndNotify } from '@/workers/routes/SocialEmit';
@@ -26,7 +26,8 @@ import {
   OAuth2TokenNonRetryableError,
   OAuth2TokenRetryableError,
 } from '@rexezuge/errors';
-import { mapServiceError, toServiceStatus as mapToStatus } from '@edge-git/backend-services/errors';
+import { mapError } from '@rexezuge/http';
+import { toServiceStatus as mapToStatus } from '@edge-git/backend-services/errors';
 import { toServiceStatus as apiToStatus, toSafeErrorMessage } from '@/workers/routes/PublicViewerResolver';
 import {
   AuditLogCleanupTask,
@@ -39,15 +40,14 @@ import {
   SocialPruningTask,
   WebhookDeliveryTask,
 } from '@edge-git/background/scheduled/TaskRegistry';
-import { CronTasksWorker } from '@edge-git/background/CronTasksWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
 const OID_A = 'a'.repeat(40);
 const OID_B = 'b'.repeat(40);
 const OID_ZERO = '0'.repeat(40);
-
 
 // ---------------------------------------------------------------------------
 // gap fake D1 for EdgeGitWorker + TriggerChecks + SocialEmit
@@ -113,8 +113,8 @@ function createGapFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
-    const P = (i: number): string => String(params[i] ?? '');
+    const q = query.replaceAll(/\s+/g, ' ').trim();
+    const P = (i: number): string => String((params[i] as string | number | null | undefined) ?? '');
     const Pl = (i: number): string => P(i).toLowerCase();
     return {
       first<T>(): Promise<T | null> {
@@ -150,7 +150,9 @@ function createGapFakeDb() {
           return Promise.resolve((state.users.find((u) => u.id === Pl(0)) ?? null) as T | null);
         }
         if (q.includes('FROM users WHERE lower(username)')) {
-          return Promise.resolve((state.users.find((u) => String(u.username ?? '').toLowerCase() === Pl(0)) ?? null) as T | null);
+          return Promise.resolve(
+            (state.users.find((u) => ((u.username as string | null | undefined) ?? '').toLowerCase() === Pl(0)) ?? null) as T | null,
+          );
         }
         if (q.includes('FROM users WHERE email = ?')) {
           return Promise.resolve((state.users.find((u) => u.email === params[0]) ?? null) as T | null);
@@ -210,7 +212,7 @@ function createGapFakeDb() {
         if (q.includes('FROM check_runs WHERE repository_id = ? AND head_sha = ?')) {
           return Promise.resolve({
             results: state.checks.filter((c) => c.repository_id === params[0] && String(c.head_sha).toLowerCase() === Pl(1)) as T[],
-});
+          });
         }
         if (q.includes('FROM repositories WHERE') && q.includes('owner_email')) {
           return Promise.resolve({ results: state.repos.filter((r) => String(r.owner_email).toLowerCase() === Pl(0)) as T[] });
@@ -253,7 +255,7 @@ function createGapFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO branch_protection_required_checks')) {
           const [rule_id, context] = params as [string, string];
-          if (!state.branchContexts.some((c) => c.rule_id === rule_id && c.context === context)) {
+          if (state.branchContexts.every((c) => !(c.rule_id === rule_id && c.context === context))) {
             state.branchContexts.push({ rule_id, context });
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -285,20 +287,19 @@ function createGapFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO users')) {
-          if (!state.users.some((u) => u.email === params[0])) state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
+          if (state.users.every((u) => u.email !== params[0]))
+            state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET')) {
           // `WHERE id = ? OR email = ?` — match on either, as the statement does.
-          const ref = String(params[params.length - 1]).toLowerCase();
-          const row = state.users.find(
-            (u) => String(u.id).toLowerCase() === ref || String(u.email).toLowerCase() === ref,
-          );
+          const ref = String(params.at(-1)).toLowerCase();
+          const row = state.users.find((u) => String(u.id).toLowerCase() === ref || String(u.email).toLowerCase() === ref);
           if (row) row.username = (params[0] as string) ?? row.username;
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
-          if (!state.namespaces.some((n) => n.username_ci === params[0]))
+          if (state.namespaces.every((n) => n.username_ci !== params[0]))
             state.namespaces.push({ username_ci: params[0], kind: params[1], user_email: params[2] ?? null, org_id: params[3] ?? null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -370,11 +371,11 @@ function createGapDoStub(opts: { publishCount?: { count: number }; enqueueFail?:
       if (opts.publishCount) opts.publishCount.count += 1;
       return Promise.resolve({ delivered: 1 });
     },
-    issueTicket: () => Promise.resolve({ ticket: 't', expiresAt: 9999999999, channels: ['activity'] }),
+    issueTicket: () => Promise.resolve({ ticket: 't', expiresAt: 9_999_999_999, channels: ['activity'] }),
   };
 }
 
-function createGapEnv(db: D1Queryable, overrides: Record<string, unknown> = {}) {
+function createGapEnv(db: D1Queryable) {
   const stub = createGapDoStub();
   return {
     DB: db,
@@ -384,16 +385,15 @@ function createGapEnv(db: D1Queryable, overrides: Record<string, unknown> = {}) 
     REALTIME: { getByName: () => stub, get: () => stub, idFromName: (n: string) => n },
     ENVIRONMENT: 'development',
     DEV_AUTH_EMAIL: ALICE,
-    ...overrides,
   };
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 function postJson(body: unknown): RequestInit {
   return { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body) };
@@ -410,7 +410,7 @@ interface RunnerDb {
 function createRunnerDb(seed: Partial<RunnerDb> = {}): D1Queryable & { data: RunnerDb } {
   const data: RunnerDb = { imports: [], mirrors: [], repos: [], ...seed };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repo_imports WHERE id = ?'))
@@ -559,13 +559,14 @@ describe('function-gap backend-errors', () => {
     expect(new ProviderApiRetryableError('x').name).toBe('ProviderApiRetryableError');
   });
 
-  it('mapServiceError maps ServiceError vs plain errors', () => {
-    expect(mapServiceError(new BadRequestError('bad q'))).toMatchObject({ status: 400 });
-    expect(mapServiceError(new NotFoundError()).body.Exception?.Type).toBe('NotFound');
-    expect(mapServiceError(new DatabaseError('db down'))).toMatchObject({ status: 500 });
-    const plain = mapServiceError(new Error('unexpected'));
+  it('mapError maps ServiceError vs plain errors', () => {
+    expect(mapError(new BadRequestError('bad q'))).toMatchObject({ status: 400 });
+    expect(mapError(new NotFoundError()).body.Exception?.Type).toBe('NotFound');
+    expect(mapError(new DatabaseError('db down'))).toMatchObject({ status: 500 });
+    const plain = mapError(new Error('unexpected'));
     expect(plain.status).toBe(500);
-    expect(plain.body.Exception?.Type).toBe('InternalServerError');
+    // Untyped throws are `InternalError` on the wire (the kit's INTERNAL_ERROR_TYPE); the SPA decodes both spellings.
+    expect(plain.body.Exception?.Type).toBe('InternalError');
   });
 
   it('toServiceStatus preserves 400/401/403/404/409/413/429 and masks 500s', () => {
@@ -618,7 +619,7 @@ describe('function-gap SearchService', () => {
     expect(SearchService.isIndexablePath('bundle.min.js')).toBe(false);
     expect(SearchService.isIndexablePath('a.map')).toBe(false);
     expect(SearchService.isIndexablePath('pnpm-lock.yaml')).toBe(false);
-    expect(SearchService.truncateForIndex('x'.repeat(30000)).length).toBe(20000);
+    expect(SearchService.truncateForIndex('x'.repeat(30_000)).length).toBe(20_000);
     expect(SearchService.truncateForIndex('short')).toBe('short');
   });
 
@@ -934,7 +935,7 @@ describe('function-gap TriggerChecks', () => {
       headSha: OID_B,
       actorEmail: ALICE,
     });
-    expect(out.triggered.sort()).toEqual(['ci', 'lint']);
+    expect([...out.triggered].sort()).toEqual(['ci', 'lint']);
     expect(state.checks.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -950,12 +951,14 @@ describe('function-gap TriggerChecks', () => {
       DEV_AUTH_EMAIL: ALICE,
     };
     // seed a rule directly to avoid depending on POST
-    db.prepare(
-      'INSERT INTO branch_protection_rules (id, repository_id, pattern, require_pr, required_approvals, block_force_push, block_deletion, created_by, created_at)',
-    )
+    await db
+      .prepare(
+        'INSERT INTO branch_protection_rules (id, repository_id, pattern, require_pr, required_approvals, block_force_push, block_deletion, created_by, created_at)',
+      )
       .bind('rule-1', 'r-demo', 'main', 0, 0, 1, 1, ALICE, 1)
       .run();
-    db.prepare('INSERT OR IGNORE INTO branch_protection_required_checks (rule_id, context, created_at)')
+    await db
+      .prepare('INSERT OR IGNORE INTO branch_protection_required_checks (rule_id, context, created_at)')
       .bind('rule-1', 'ci', 1)
       .run();
     // wait a tick for the in-memory push (run is sync-ish but async)
@@ -1047,7 +1050,7 @@ describe('function-gap transfer runners', () => {
       isAncestor: async () => true,
       updateRefs: async () => ({ updated: [] }),
     };
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     globalThis.fetch = (async () => new Response('nope', { status: 500 })) as typeof fetch;
     try {
       await runMirrorSync({ DB: db, REPO: { getByName: () => stub }, MIRROR_ENCRYPTION_KEY_SECRET: keyBinding } as unknown as Env, 'r1');
@@ -1095,7 +1098,11 @@ describe('function-gap transfer runners', () => {
       listRefs: async () => ({ refs: [{ ref: 'refs/heads/main', oid: OID_A }], symbolicHead: 'refs/heads/main' }),
       importPack: vi.fn(),
     };
-    await runImportJob({ DB: db, REPO: { getByName: () => stub }, IMPORT_ENCRYPTION_KEY_SECRET: keyBinding } as unknown as Env, 'alice/full', 'j2');
+    await runImportJob(
+      { DB: db, REPO: { getByName: () => stub }, IMPORT_ENCRYPTION_KEY_SECRET: keyBinding } as unknown as Env,
+      'alice/full',
+      'j2',
+    );
     expect(db.data.imports[0].status).toBe('failed');
     expect(stub.importPack).not.toHaveBeenCalled();
   });
@@ -1164,32 +1171,6 @@ describe('function-gap scheduled tasks', () => {
 
   it('WebhookDeliveryTask never throws on empty store', async () => {
     await expect(new WebhookDeliveryTask().run(taskEnv(emptyDb()))).resolves.toBeUndefined();
-  });
-
-  it('CronTasksWorker 404s unknown paths and guards single-flight', async () => {
-    const w = Object.create(CronTasksWorker.prototype) as InstanceType<typeof CronTasksWorker>;
-    (w as unknown as { runs: Map<string, Promise<void>> }).runs = new Map();
-    const notFound = await (w as unknown as { fetch(r: Request): Promise<Response> }).fetch(
-      new Request('https://do/nope', { method: 'GET' }),
-    );
-    expect(notFound.status).toBe(404);
-    (w as unknown as { runs: Map<string, Promise<void>> }).runs.set('', Promise.resolve());
-    const busy = await (w as unknown as { fetch(r: Request): Promise<Response> }).fetch(new Request('https://do/run', { method: 'POST' }));
-    expect(busy.status).toBe(202);
-    expect(await busy.text()).toContain('Already running');
-  });
-
-  it('CronTasksWorker starts a run and returns 202', async () => {
-    const w = Object.create(CronTasksWorker.prototype) as InstanceType<typeof CronTasksWorker>;
-    const env = taskEnv(emptyDb());
-    const ctxRuns: Array<Promise<unknown>> = [];
-    (w as unknown as { runs: Map<string, Promise<void>> }).runs = new Map();
-    (w as unknown as { env: unknown }).env = env;
-    (w as unknown as { ctx: unknown }).ctx = { waitUntil: (p: Promise<unknown>) => ctxRuns.push(p) };
-    const res = await (w as unknown as { fetch(r: Request): Promise<Response> }).fetch(
-      new Request('https://do/run', { method: 'POST', body: JSON.stringify({}) }),
-    );
-    expect(res.status).toBe(202);
   });
 });
 

@@ -6,8 +6,7 @@ import type { Repo } from '../types';
 import { toLocalizedErrorMessage } from '../lib/backendErrors';
 import { listMyRepos } from '../services/repoService';
 import { listWatchedRepos } from '../services/socialService';
-import { Button } from '../components/ui/Button';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
+import { Button, Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { AppPage } from '../components/layout/AppPage';
 import { PageHeaderCard } from '../components/layout/PageHeaderCard';
 import { EmptyState } from '../components/layout/PageState';
@@ -116,11 +115,19 @@ export function DashboardView({ showNotice }: { showNotice: (type: 'success' | '
           <CardTitle>{t('dashboard.clone', 'Clone')}</CardTitle>
         </CardHeader>
         <div className="space-y-3">
-          <ReadOnlyField label={t('dashboard.cloneAnyRepository', 'Clone Any Repository')} value={`git clone ${globalThis.location?.origin ?? ''}/<owner>/<repo>`} showCopy />
+          <ReadOnlyField
+            label={t('dashboard.cloneAnyRepository', 'Clone Any Repository')}
+            value={`git clone ${globalThis.location?.origin ?? ''}/<owner>/<repo>`}
+            showCopy
+          />
           <p className="text-sm text-[var(--color-text-secondary)]">
-            {t('dashboard.cloneHelp', 'Authenticated Push And Private Fetch Use A Personal Access Token As The Password: {{example}}. Public Repos Allow Anonymous Fetch. Manage Tokens In Settings.', {
-              example: 'https://<owner>:<PAT>@host/owner/repo',
-            })}
+            {t(
+              'dashboard.cloneHelp',
+              'Authenticated Push And Private Fetch Use A Personal Access Token As The Password: {{example}}. Public Repos Allow Anonymous Fetch. Manage Tokens In Settings.',
+              {
+                example: 'https://<owner>:<PAT>@host/owner/repo',
+              },
+            )}
           </p>
         </div>
       </Card>

@@ -1,5 +1,4 @@
 import { DatabaseError } from '@rexezuge/errors';
-import { decryptData, encryptData } from '../crypto/aes-gcm';
 import type { D1Queryable } from '@rexezuge/d1';
 import type { SubrequestMeter } from '@rexezuge/shared';
 import { EncryptedDAO } from './BaseDAO';
@@ -46,10 +45,9 @@ class ImportDAO extends EncryptedDAO {
   }
 
   private async resolveSourceUrl(row: RepoImportRow): Promise<string> {
-    if (!this.masterKey) throw new DatabaseError('Import encryption key is not configured for this scope.');
     if (!row.encrypted_source_url || !row.source_url_iv) throw new DatabaseError('Import source URL envelope is missing.');
     try {
-      return await decryptData(row.encrypted_source_url, row.source_url_iv, this.masterKey);
+      return await this.open({ ciphertext: row.encrypted_source_url, iv: row.source_url_iv });
     } catch (error) {
       throw new DatabaseError(`Failed to decrypt import source URL: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
@@ -62,12 +60,15 @@ class ImportDAO extends EncryptedDAO {
   }
 
   public async create(input: { id: string; repositoryId: string; sourceUrl: string; createdBy: string; now: number }): Promise<void> {
-    const envelope = await encryptData(input.sourceUrl, this.masterKey);
-    await this.run('INSERT INTO repo_imports (id, repository_id, status, error, imported_refs, created_by, created_at, updated_at, encrypted_source_url, source_url_iv) VALUES (?, ?, ?, NULL, 0, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, 'pending', input.createdBy, input.now, input.now, envelope.encrypted, envelope.iv]);
+    const envelope = await this.seal(input.sourceUrl);
+    await this.run(
+      'INSERT INTO repo_imports (id, repository_id, status, error, imported_refs, created_by, created_at, updated_at, encrypted_source_url, source_url_iv) VALUES (?, ?, ?, NULL, 0, ?, ?, ?, ?, ?)',
+      [input.id, input.repositoryId, 'pending', input.createdBy, input.now, input.now, envelope.ciphertext, envelope.iv],
+    );
   }
 
   public async getById(id: string): Promise<RepoImportRow | null> {
-    const row = await this.findRowById<RepoImportRow>('repo_imports', 'id', id);
+    const row = await this.findRowById<RepoImportRow>('repo_imports', id);
     if (!row) return null;
     return { ...row, source_url: await this.resolveSourceUrl(row) };
   }
@@ -107,13 +108,19 @@ class ImportDAO extends EncryptedDAO {
       .all<RepoImportRow>();
     const rows = await this.withDecryptedSourceUrl(result.results ?? []);
     for (const row of rows) {
-      await this.run("UPDATE repo_imports SET status = 'running', updated_at = ? WHERE id = ? AND status IN ('pending', 'running')", [now, row.id]);
+      await this.run("UPDATE repo_imports SET status = 'running', updated_at = ? WHERE id = ? AND status IN ('pending', 'running')", [
+        now,
+        row.id,
+      ]);
     }
     return rows;
   }
 
   public async markDone(id: string, refsJson: string, importedRefs: number, now: number): Promise<void> {
-    await this.run("UPDATE repo_imports SET status = 'done', error = NULL, imported_refs = ?, updated_at = ? WHERE id = ? AND status IN ('pending', 'running')", [importedRefs, now, id]);
+    await this.run(
+      "UPDATE repo_imports SET status = 'done', error = NULL, imported_refs = ?, updated_at = ? WHERE id = ? AND status IN ('pending', 'running')",
+      [importedRefs, now, id],
+    );
     // Refs live only in the junction table (0024 dropped the JSON column);
     // the JSON argument is parsed transiently, never stored.
     await this.replaceRefs(id, parseRefsJson(refsJson), now);
@@ -130,20 +137,33 @@ class ImportDAO extends EncryptedDAO {
   public async replaceRefs(importId: string, refs: ReadonlyArray<{ ref: string; oid: string | null }>, now: number): Promise<void> {
     await this.run('DELETE FROM repo_import_refs WHERE import_id = ?', [importId]);
     for (const ref of refs) {
-      await this.run('INSERT OR IGNORE INTO repo_import_refs (import_id, ref_name, oid, created_at) VALUES (?, ?, ?, ?)', [importId, ref.ref, ref.oid, now]);
+      await this.run('INSERT OR IGNORE INTO repo_import_refs (import_id, ref_name, oid, created_at) VALUES (?, ?, ?, ?)', [
+        importId,
+        ref.ref,
+        ref.oid,
+        now,
+      ]);
     }
   }
 
   public async markFailed(id: string, error: string, now: number): Promise<void> {
-    await this.run("UPDATE repo_imports SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status IN ('pending', 'running')", [error.slice(0, 500), now, id]);
+    await this.run(
+      "UPDATE repo_imports SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status IN ('pending', 'running')",
+      [error.slice(0, 500), now, id],
+    );
   }
 
   public async markCancelled(id: string, now: number): Promise<void> {
-    await this.run("UPDATE repo_imports SET status = 'cancelled', updated_at = ? WHERE id = ? AND status IN ('pending', 'running')", [now, id]);
+    await this.run("UPDATE repo_imports SET status = 'cancelled', updated_at = ? WHERE id = ? AND status IN ('pending', 'running')", [
+      now,
+      id,
+    ]);
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {
-    await this.run('DELETE FROM repo_import_refs WHERE import_id IN (SELECT id FROM repo_imports WHERE repository_id = ?)', [repositoryId]).catch(() => undefined);
+    await this.run('DELETE FROM repo_import_refs WHERE import_id IN (SELECT id FROM repo_imports WHERE repository_id = ?)', [
+      repositoryId,
+    ]).catch(() => {});
     await this.run('DELETE FROM repo_imports WHERE repository_id = ?', [repositoryId]);
   }
 }

@@ -37,14 +37,14 @@ class RealtimeService {
   }
 
   /**
-   * Inbox shard tag for an account.
-   *
-   * Hashed from the account id, not the address: this value routes a subscriber
-   * to a Durable Object shard, so keying it on a mutable address would silently
-   * strand every live subscription the moment the account changed address. The
-   * hash is only ever computed server-side — the client receives a ticket scoped
-   * to the resulting channel — so an opaque id leaks nothing a raw address did not.
-   */
+  Inbox shard tag for an account.
+  
+  Hashed from the account id, not the address: this value routes a subscriber
+  to a Durable Object shard, so keying it on a mutable address would silently
+  strand every live subscription the moment the account changed address. The
+  hash is only ever computed server-side — the client receives a ticket scoped
+  to the resulting channel — so an opaque id leaks nothing a raw address did not.
+  */
   public static inboxHashForUserId(userId: string): Promise<string> {
     return CryptoUtil.sha256Hex(`user:${userId}`).then((hex) => hex.slice(0, 16));
   }

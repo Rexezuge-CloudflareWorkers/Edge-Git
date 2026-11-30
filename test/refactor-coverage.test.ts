@@ -18,7 +18,7 @@ import {
 import { Container } from '@edge-git/backend-runtime/di/Container';
 import { setRequestScope } from '@rexezuge/runtime';
 import { createServiceContext } from '@edge-git/backend-runtime/di/ServiceContext';
-import { BaseRoute } from '@/endpoints/IBaseRoute';
+import { toErrorResponse } from '@/endpoints/RouteSupport';
 import { NotFoundError, ForbiddenError, BadRequestError } from '@rexezuge/errors';
 import { RepoVisibilityService } from '@edge-git/backend-services/repo/RepoVisibilityService';
 import { scopeMiddleware } from '@/middleware/scopeMiddleware';
@@ -96,7 +96,7 @@ describe('GitCache mixin', () => {
     cache.clearCache();
     expect(cache.getCache()).not.toBe(marker);
     cache.ensureFreshCache(0);
-    cache.ensureFreshCache(Number.NaN);
+    cache.ensureFreshCache(NaN);
     expect(() => cache.ensureFreshCache(3600)).not.toThrow();
   });
 });
@@ -132,44 +132,15 @@ describe('RequestScope helpers', () => {
   });
 });
 
-describe('BaseRoute template method', () => {
-  class OkRoute extends BaseRoute {
-    protected async handleRequest(c: never): Promise<Response> {
-      return this.json(c, { ok: true });
-    }
-  }
-
-  class FailRoute extends BaseRoute {
-    protected async handleRequest(): Promise<Response> {
-      throw new NotFoundError('Repository not found');
-    }
-  }
-
-  class BoomRoute extends BaseRoute {
-    protected async handleRequest(): Promise<Response> {
-      throw new Error('kaboom');
-    }
-  }
-
-  class FailHelperRoute extends BaseRoute {
-    protected async handleRequest(): Promise<Response> {
-      return this.fail('nope', 400);
-    }
-  }
-
-  const jsonCtx = { json: (data: unknown, status?: number) => Response.json(data, { status: status ?? 200 }) } as never;
-
-  it('handles success, ServiceError, untyped errors, and helpers', async () => {
-    expect(await (await new OkRoute().handle(jsonCtx)).json()).toEqual({ ok: true });
-    const notFound = await new FailRoute().handle(jsonCtx);
-    expect(notFound.status).toBe(404);
-    const masked = await new BoomRoute().handle(jsonCtx);
+describe('RouteSupport.toErrorResponse', () => {
+  it('maps a ServiceError, masks an untyped error and keeps the envelope', async () => {
+    expect((await toErrorResponse(new NotFoundError('Repository not found')).json()) as unknown).toEqual({
+      Exception: { Type: 'NotFound', Message: 'Repository not found' },
+    });
+    const masked = toErrorResponse(new Error('kaboom'));
     expect(masked.status).toBe(500);
-    expect(await masked.json()).toMatchObject({ Exception: { Type: 'InternalServerError' } });
-    const bad = await new FailHelperRoute().handle(jsonCtx);
-    expect(bad.status).toBe(400);
-    const direct = BaseRoute.toErrorResponse(jsonCtx, new ForbiddenError('no'));
-    expect(direct.status).toBe(403);
+    expect(await masked.json()).toMatchObject({ Exception: { Type: 'InternalError' } });
+    expect(toErrorResponse(new ForbiddenError('no')).status).toBe(403);
   });
 });
 

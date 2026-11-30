@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { createRepo } from '../services/repoService';
 import { toLocalizedErrorMessage } from '../lib/backendErrors';
 import { listMyOrgs } from '../services/profileService';
-import { Button } from '../components/ui/Button';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
-import { Input, Label, Select, Textarea } from '../components/ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input, Label, Select, Textarea } from '@rexezuge/web';
 import { ContextBar } from '../components/layout/ContextBar';
 import { AppPage } from '../components/layout/AppPage';
 
@@ -67,7 +65,11 @@ export function NewRepoView({
   return (
     <div>
       <ContextBar
-        crumb={<span className="text-xl font-semibold text-[var(--color-text-primary)] truncate">{t('repos.newRepository', 'New Repository')}</span>}
+        crumb={
+          <span className="text-xl font-semibold text-[var(--color-text-primary)] truncate">
+            {t('repos.newRepository', 'New Repository')}
+          </span>
+        }
       />
       <AppPage variant="narrow">
         <Card>

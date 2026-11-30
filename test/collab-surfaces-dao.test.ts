@@ -31,7 +31,7 @@ const UNIQUES: Record<string, string[][]> = {
 };
 
 function norm(query: string): string {
-  return query.replace(/\s+/g, ' ').trim();
+  return query.replaceAll(/\s+/g, ' ').trim();
 }
 
 function likeMatch(value: unknown, pattern: unknown): boolean {
@@ -64,8 +64,8 @@ function createFakeDb(): D1Queryable {
         const arity = branches.map((b) => (b.match(/\?/g) ?? []).length);
         let matched = false;
         let cursor = index;
-        for (let b = 0; b < branches.length; b++) {
-          if (matchAtom(row, branches[b].trim(), params.slice(cursor, cursor + arity[b]))) matched = true;
+        for (const [b, branch] of branches.entries()) {
+          if (matchAtom(row, branch.trim(), params.slice(cursor, cursor + arity[b]))) matched = true;
           cursor += arity[b];
         }
         if (!matched) return false;
@@ -83,14 +83,14 @@ function createFakeDb(): D1Queryable {
     if (lowerLike) {
       const col = lowerLike[1] ?? lowerLike[2];
       const value = row[col];
-      return likeMatch(typeof value === 'string' ? value : String(value ?? ''), params[0]);
+      return likeMatch(typeof value === 'string' ? value : String((value as number | null | undefined) ?? ''), params[0]);
     }
     const eqParam = /^(\w+) = \?$/.exec(cond);
     if (eqParam) return row[eqParam[1]] === params[0];
     const eqLiteral = /^(\w+) = '([^']*)'$/.exec(cond);
-    if (eqLiteral) return String(row[eqLiteral[1]] ?? '') === eqLiteral[2];
+    if (eqLiteral) return String((row[eqLiteral[1]] as string | number | null | undefined) ?? '') === eqLiteral[2];
     const eqNumber = /^(\w+) = (\d+)$/.exec(cond);
-    if (eqNumber) return Number(row[eqNumber[1]] ?? Number.NaN) === Number(eqNumber[2]);
+    if (eqNumber) return Number(row[eqNumber[1]] ?? NaN) === Number(eqNumber[2]);
     throw new Error(`unsupported WHERE condition: ${cond}`);
   }
 
@@ -112,8 +112,8 @@ function createFakeDb(): D1Queryable {
     const order = /ORDER BY (.+?)(?: LIMIT |$)/i.exec(q);
     if (order) {
       const keys = order[1].split(',').map((part) => {
-        const [col, dir] = part.trim().split(/\s+/);
-        return { col, desc: (dir ?? 'ASC').toUpperCase() === 'DESC' };
+        const [col, dir = 'ASC'] = part.trim().split(/\s+/, 2);
+        return { col, desc: dir.toUpperCase() === 'DESC' };
       });
       rows.sort((a, b) => {
         for (const { col, desc } of keys) {
@@ -176,9 +176,9 @@ function createFakeDb(): D1Queryable {
           columns.forEach((col, i) => {
             row[col] = parseLiteral(tokens[i]);
           });
-          const conflicts = (UNIQUES[name] ?? []).some((key) =>
-            table(name).some((existing) => key.every((col) => existing[col] === row[col])),
-          );
+          const sameKey = (existing: Record<string, unknown>, key: readonly string[]): boolean =>
+            key.every((col) => existing[col] === row[col]);
+          const conflicts = (UNIQUES[name] ?? []).some((key) => table(name).some((existing) => sameKey(existing, key)));
           if (conflicts) {
             if (orIgnore) return Promise.resolve({ success: true, meta: { changes: 0 } });
             throw new Error('UNIQUE constraint failed');
@@ -224,10 +224,12 @@ function createFakeDb(): D1Queryable {
           }
           let removed = 0;
           for (let i = rows.length - 1; i >= 0; i--) {
-            if (matchesWhere(rows[i], where, params)) {
-              rows.splice(i, 1);
-              removed += 1;
+            if (!matchesWhere(rows[i], where, params)) {
+              continue;
             }
+
+            rows.splice(i, 1);
+            removed += 1;
           }
           return Promise.resolve({ success: true, meta: { changes: removed } });
         }

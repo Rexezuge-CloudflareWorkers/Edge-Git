@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AbstractEntrypointWorker,
-  AbstractQueueWorker,
-  AbstractWorkflowWorker,
-} from '@edge-git/backend-runtime/base';
-import {
-  DURABLE_OBJECT_NAMESPACE_GLOBAL,
-  DURABLE_OBJECT_CRON_TASKS_NAME,
-  DURABLE_OBJECT_CRON_TASKS_RUN_URL,
-} from '@edge-git/backend-runtime/constants/do/Hostnames';
+import { AbstractEntrypointWorker, AbstractQueueWorker, AbstractWorkflowWorker } from '@edge-git/backend-runtime/base';
 // NOTE: relative imports bypass packages/git-service/src/index.ts, which
 // re-exports the `dofs` runtime (unparsable in the node test env).
 import { ErrorNormalizer, ErrorWithCode, normalizePath } from '../packages/git-service/src/ErrorNormalizer';
@@ -72,7 +63,7 @@ class TestWorkflow extends AbstractWorkflowWorker<{ n: number }, number> {
 }
 
 describe('backend-runtime base workers', () => {
-  const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+  const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
   it('entrypoint serves requests, scheduled hook, and 500s safely', async () => {
     const ok = new TestEntrypoint('ok');
@@ -82,10 +73,10 @@ describe('backend-runtime base workers', () => {
     // No `/__scheduled` bypass: a cron trigger reaches `scheduled()`, so a URL
     // cannot run the whole cron body.
     await expect(ok.fetch(new Request('https://x/__scheduled?cron=*'), {} as Env, ctx as never)).resolves.toMatchObject({ status: 200 });
-    await expect(ok.scheduled({ cron: '*', scheduledTime: 1, noRetry: () => undefined }, {} as Env, ctx as never)).resolves.toBeUndefined();
+    await expect(ok.scheduled({ cron: '*', scheduledTime: 1, noRetry: () => {} }, {} as Env, ctx as never)).resolves.toBeUndefined();
     const failingCron = new TestEntrypoint('throw-scheduled');
     await expect(
-      failingCron.scheduled({ cron: '*', scheduledTime: 1, noRetry: () => undefined }, {} as Env, ctx as never),
+      failingCron.scheduled({ cron: '*', scheduledTime: 1, noRetry: () => {} }, {} as Env, ctx as never),
     ).resolves.toBeUndefined();
   });
 
@@ -105,18 +96,12 @@ describe('backend-runtime base workers', () => {
     }
     await expect(new FailingQueue().queue({ messages: [] }, {} as Env, ctx as never)).rejects.toThrow('q-boom');
   });
-
-  it('exposes durable object host constants', () => {
-    expect(DURABLE_OBJECT_NAMESPACE_GLOBAL).toBe('global');
-    expect(DURABLE_OBJECT_CRON_TASKS_NAME).toBeTruthy();
-    expect(DURABLE_OBJECT_CRON_TASKS_RUN_URL).toContain('/run');
-  });
 });
 
 describe('git-service fs helpers', () => {
   it('normalizes paths and classifies errors', () => {
     expect(normalizePath('')).toBe('/');
-    expect(normalizePath('a\\b/./c/../d?x=1#f')).toBe('/a/b/d');
+    expect(normalizePath(String.raw`a\b/./c/../d?x=1#f`)).toBe('/a/b/d');
     expect(normalizePath('/x//y/')).toBe('/x/y');
     const n = new ErrorNormalizer();
     expect(n.ensureErrCode(new Error('ENOENT')).code).toBe('ENOENT');
@@ -131,13 +116,6 @@ describe('git-service fs helpers', () => {
     await expect(n.annotateAndReject(new Error('EISDIR'), 'read', '/d')).rejects.toThrowError(expect.objectContaining({ syscall: 'read' }));
     await expect(n.annotateAndReject('plain', 'read', '/d')).rejects.toThrow('plain');
     expect(new ErrorWithCode('m', 'ENOENT', '/p', 'open')).toMatchObject({ code: 'ENOENT', path: '/p' });
-  });
-
-  it('dofs device-size helper is best-effort (covered via RepoLifecycle)', () => {
-    // DofsFsAdapter imports the `dofs` runtime (unparsable in node); its
-    // `setDofsDeviceSize` swallow is exercised indirectly via RepoLifecycle
-    // tests. Assert the documented default without importing the module.
-    expect(512 * 1024).toBe(524_288);
   });
 
   it('IsoGitFs delegates to dofs and annotates failures', async () => {
@@ -172,7 +150,7 @@ describe('git-service fs helpers', () => {
       stat: (p: string) => {
         calls.push(`stat:${p}`);
         if (!mem.has(p)) throw new Error('ENOENT');
-        return { isFile: true, isDirectory: false, mode: 0o100644, size: mem.get(p)?.byteLength ?? 0 } as never;
+        return { isFile: true, isDirectory: false, mode: 0o10_0644, size: mem.get(p)?.byteLength ?? 0 } as never;
       },
       readlink: (p: string) => {
         calls.push(`readlink:${p}`);
@@ -279,8 +257,8 @@ describe('dao thin coverage', () => {
   it('DeployKey and TokenRepoGrant DAOs cover key/grant lifecycles', async () => {
     const deployDb = fakeDb((query) => {
       if (query.includes('FROM deploy_keys WHERE repository_id = ? ORDER BY')) return { all: [{ id: 'k1' }] };
-      if (query.includes('FROM deploy_keys WHERE id = ? AND repository_id = ?')) return { first: { id: 'k1' } };
-      if (query.includes('FROM deploy_keys WHERE token_hash')) return { first: { id: 'k1' } };
+      if (query.includes('FROM deploy_keys WHERE id = ? AND repository_id = ?') || query.includes('FROM deploy_keys WHERE token_hash'))
+        return { first: { id: 'k1' } };
       if (query.includes('COUNT(*)')) return { first: { n: 1 } };
       return {};
     });

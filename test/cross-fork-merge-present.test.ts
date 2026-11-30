@@ -61,7 +61,7 @@ function makeScope(overrides: { mergePullResult?: unknown; headRole?: string | n
   const identity = {
     resolveUsernames: vi
       .fn()
-      .mockImplementation((emails: string[]) => Promise.resolve(new Map(emails.map((e) => [e.toLowerCase(), e.split('@')[0]])))),
+      .mockImplementation((emails: string[]) => Promise.resolve(new Map(emails.map((e) => [e.toLowerCase(), e.split('@', 1)[0]])))),
   };
   const stubs = new Map<unknown, unknown>([
     [Tokens.PermissionService, permission],

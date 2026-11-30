@@ -1,12 +1,9 @@
 import * as git from 'isomorphic-git';
 import type { IsoGitFs } from './IsoGitFs';
 import { GitCache } from './GitCache';
+import { consoleGitLogger } from './GitLogger';
 
-const logger = {
-  warn: (...args: unknown[]): void => console.warn('[WARN] [GitService]', ...args),
-  info: (...args: unknown[]): void => console.info('[INFO] [GitService]', ...args),
-  error: (...args: unknown[]): void => console.error('[ERROR] [GitService]', ...args),
-};
+const logger = consoleGitLogger;
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 

@@ -5,11 +5,11 @@ import type { RepoRpcDeps } from './RepoRpcDeps';
 type RepoReadRpcDeps = RepoRpcDeps;
 
 /**
- * Read-model RPC facade for `RepoWorker`.
- * Queries live in `RepoQueryRpc`, mutations in `RepoMutationRpc`; this class
- * preserves the original single-`reads` surface so the Durable Object and
- * all callers are untouched.
- */
+Read-model RPC facade for `RepoWorker`.
+Queries live in `RepoQueryRpc`, mutations in `RepoMutationRpc`; this class
+preserves the original single-`reads` surface so the Durable Object and
+all callers are untouched.
+*/
 class RepoReadRpc {
   private readonly queries: RepoQueryRpc;
   private readonly mutations: RepoMutationRpc;

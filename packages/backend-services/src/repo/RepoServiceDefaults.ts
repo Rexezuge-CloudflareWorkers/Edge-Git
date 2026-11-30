@@ -38,18 +38,17 @@ import { PermissionService } from '../permission/PermissionService';
 import type { RepoServiceDeps, RepoServiceEnv } from './RepoService';
 
 /**
- * Default dependency factory for `RepoService` (Factory pattern).
- *
- * Why: the 27-thunk dependency literal was inlined in the constructor
- * (62 LOC), duplicating the composition root and hiding which defaults are
- * real DAOs vs intentional reject-stubs (`importDAO/mirrorDAO/webhookDAO`
- * require request-scope injection with per-feature encryption keys).
- * Centralizing here keeps `RepoService.ts` under the god-file guard and
- * makes the fail-closed stubs discoverable in one place.
- */
+Default dependency factory for `RepoService` (Factory pattern).
+
+Why: the 27-thunk dependency literal was inlined in the constructor
+(62 LOC), duplicating the composition root and hiding which defaults are
+real DAOs vs intentional reject-stubs (`importDAO/mirrorDAO/webhookDAO`
+require request-scope injection with per-feature encryption keys).
+Centralizing here keeps `RepoService.ts` under the god-file guard and
+makes the fail-closed stubs discoverable in one place.
+*/
 function createDefaultRepoServiceDeps(env: RepoServiceEnv, overrides: RepoServiceDeps = {}): Required<RepoServiceDeps> {
-  const userIdentity =
-    overrides.userIdentity ?? ((): Promise<UserIdentityService> => Promise.resolve(new UserIdentityService(env)));
+  const userIdentity = overrides.userIdentity ?? ((): Promise<UserIdentityService> => Promise.resolve(new UserIdentityService(env)));
   const permissionService =
     overrides.permissionService ??
     ((): Promise<PermissionService> =>

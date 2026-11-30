@@ -9,9 +9,7 @@ import { issueChannel } from '../../realtime/protocol';
 import { useRealtimeSubscription } from '../../realtime/useRealtime';
 import { formatTimestamp } from '../../lib/format';
 import { Markdown } from '../shared/Markdown';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Textarea } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Textarea } from '@rexezuge/web';
 import { IssueStatusBadge } from '../ui/Badge';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

@@ -11,10 +11,10 @@ function isDismissed(review: ReviewGateView): boolean {
 }
 
 /**
- * Latest review per author (lowercased email), oldest-first wins on ties —
- * mirrors `PullRequestService.isBlockedByReviews`. Dismissed reviews are
- * excluded but stay visible for audit.
- */
+Latest review per author (lowercased email), oldest-first wins on ties —
+mirrors `PullRequestService.isBlockedByReviews`. Dismissed reviews are
+excluded but stay visible for audit.
+*/
 export function latestReviewsByAuthor(reviews: readonly ReviewGateView[]): Map<string, ReviewGateView> {
   const latest = new Map<string, ReviewGateView>();
   for (const review of reviews) {
@@ -42,10 +42,10 @@ export function countApprovals(reviews: readonly ReviewGateView[], creatorEmail:
 }
 
 /**
- * CODEOWNERS quorum: when owners resolve for the changed paths, at least one
- * non-creator owner approval is required. Mirrors
- * `BranchProtectionService.checkMergeBlocked` (codeowners branch).
- */
+CODEOWNERS quorum: when owners resolve for the changed paths, at least one
+non-creator owner approval is required. Mirrors
+`BranchProtectionService.checkMergeBlocked` (codeowners branch).
+*/
 export function isBlockedByCodeowners(reviews: readonly ReviewGateView[], creatorEmail: string, owners: readonly string[]): boolean {
   if (owners.length === 0) return false;
   const creator = creatorEmail.toLowerCase();
@@ -58,6 +58,7 @@ export function isBlockedByCodeowners(reviews: readonly ReviewGateView[], creato
 
 export function groupThreadsByPath(threads: readonly PullReviewThread[]): Map<string, PullReviewThread[]> {
   const groups = new Map<string, PullReviewThread[]>();
+  // eslint-disable-next-line unicorn/prefer-group-by -- Map.groupBy is ES2024 and the SPA's tsconfig lib is ES2020 (no types for it).
   for (const thread of threads) {
     const list = groups.get(thread.path) ?? [];
     list.push(thread);

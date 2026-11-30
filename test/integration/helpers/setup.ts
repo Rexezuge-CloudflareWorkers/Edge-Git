@@ -1,17 +1,17 @@
 import { applyMigrations } from './migrations';
 
 /**
- * Shared setup for integration tests (real D1 via `SELF.fetch`).
- *
- * Centralizes the `beforeAll` boilerplate for
- * `test/integration/api/*.int.test.ts`: migrations, user seeding, and direct
- * D1 repo seeding. Auth is `DEV_AUTH_EMAIL`-based (`test@example.com` in
- * `wrangler.test.jsonc`), so `/user/*` requests need no per-request
- * credentials. Git (`/:owner/:repo/info/refs|git-*-pack`) and public
- * (`/repos/*`) routes additionally accept PAT Bearer/Basic and deploy keys,
- * which the helpers below mint for second users (the DEV user can mint its
- * own PATs via `POST /user/tokens`).
- */
+Shared setup for integration tests (real D1 via `SELF.fetch`).
+
+Centralizes the `beforeAll` boilerplate for
+`test/integration/api/*.int.test.ts`: migrations, user seeding, and direct
+D1 repo seeding. Auth is `DEV_AUTH_EMAIL`-based (`test@example.com` in
+`wrangler.test.jsonc`), so `/user/*` requests need no per-request
+credentials. Git (`/:owner/:repo/info/refs|git-*-pack`) and public
+(`/repos/*`) routes additionally accept PAT Bearer/Basic and deploy keys,
+which the helpers below mint for second users (the DEV user can mint its
+own PATs via `POST /user/tokens`).
+*/
 
 type TestEnv = Record<string, unknown> & { DB: D1Database };
 
@@ -47,7 +47,9 @@ export async function ensureUser(db: D1Database, email: string, username?: strin
     .bind(normalizedEmail, userId, now)
     .run();
   await db
-    .prepare(`INSERT OR IGNORE INTO namespaces (username_ci, kind, user_email, user_id, org_id, created_at) VALUES (?, 'user', ?, ?, NULL, ?)`)
+    .prepare(
+      `INSERT OR IGNORE INTO namespaces (username_ci, kind, user_email, user_id, org_id, created_at) VALUES (?, 'user', ?, ?, NULL, ?)`,
+    )
     .bind(handleCi, normalizedEmail, userId, now)
     .run();
   return handle;
@@ -77,7 +79,10 @@ export async function seedRepo(
   const now = Math.floor(Date.now() / 1000);
   const ownerUsername = await ensureUser(db, input.ownerEmail, input.owner);
   const ownerType = input.ownerType ?? 'user';
-  const ownerRow = await db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)').bind(input.ownerEmail.toLowerCase()).first<{ id: string }>();
+  const ownerRow = await db
+    .prepare('SELECT id FROM users WHERE lower(email) = lower(?)')
+    .bind(input.ownerEmail.toLowerCase())
+    .first<{ id: string }>();
   await db
     .prepare(
       `INSERT OR IGNORE INTO repositories (id, owner_email, owner, name, description, is_private, created_at, updated_at, owner_type, owner_ci, name_ci, owner_user_email, owner_user_id, org_id) ` +
@@ -109,12 +114,12 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 /**
- * Mint a PAT row directly for any seeded user (including non-DEV second
- * users that cannot use `POST /user/tokens`, which always acts as DEV).
- * Returns the raw token for `Authorization: Bearer` / Basic use.
- * Scopes default to full access; pass explicit subsets to test scope gates.
- * Scopes live only in `token_scopes` (0024 dropped the JSON column).
- */
+Mint a PAT row directly for any seeded user (including non-DEV second
+users that cannot use `POST /user/tokens`, which always acts as DEV).
+Returns the raw token for `Authorization: Bearer` / Basic use.
+Scopes default to full access; pass explicit subsets to test scope gates.
+Scopes live only in `token_scopes` (0024 dropped the JSON column).
+*/
 export async function mintPatForEmail(
   db: D1Database,
   email: string,
@@ -161,7 +166,26 @@ export async function addCollaborator(
   await ensureUser(db, userEmail);
   const row = await db.prepare('SELECT id FROM users WHERE lower(email) = lower(?)').bind(userEmail.toLowerCase()).first<{ id: string }>();
   await db
-    .prepare(`INSERT OR REPLACE INTO repo_collaborators (repo_id, user_email, user_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .prepare(
+      `INSERT OR REPLACE INTO repo_collaborators (repo_id, user_email, user_id, role, granted_by, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    )
     .bind(repoId, userEmail.toLowerCase(), row?.id ?? null, role, grantedBy?.toLowerCase() ?? null, now)
     .run();
+}
+
+const MUTATING_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+The init a same-origin browser `fetch` would send for a `/user/*` call: the worker's request guards (`createApiApp`
+hardening) refuse a mutation with no `Origin`/`Referer` and one whose body is not declared JSON. Anything the test
+sets itself is left alone, so a guard test can still send a hostile `Origin` or `text/plain`.
+*/
+export function asSpa(init: RequestInit = {}, origin = 'http://localhost'): RequestInit {
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (!MUTATING_METHODS.has(method)) return init;
+  const headers = new Headers(init.headers);
+  if (!headers.has('origin') && !headers.has('referer')) headers.set('origin', origin);
+  if (typeof init.body === 'string' && !headers.has('content-type')) headers.set('content-type', 'application/json');
+  if ((init.body === undefined || init.body === null) && !headers.has('content-length')) headers.set('content-length', '0');
+  return { ...init, headers };
 }

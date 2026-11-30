@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Code, Copy, Lock, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useCopyToClipboard } from '@rexezuge/web';
-import { Button } from '../ui/Button';
-import { Label } from '../ui/Input';
+import { Button, Label, useCopyToClipboard } from '@rexezuge/web';
 import { cn } from '../../lib/utils';
 
 export function buildHttpsCloneUrl(origin: string, owner: string, repo: string): string {
@@ -152,7 +150,9 @@ export function CloneButton({ owner, repo }: { owner: string; repo: string }) {
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-[var(--color-text-secondary)]">{t('repos.httpsHint', 'Use A Personal Access Token As The Password For Private Fetch And Push.')}</p>
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  {t('repos.httpsHint', 'Use A Personal Access Token As The Password For Private Fetch And Push.')}
+                </p>
                 <p className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-base)] px-3 py-2 font-mono text-xs text-[var(--color-text-secondary)] break-all">
                   git clone {httpsUrl}
                 </p>

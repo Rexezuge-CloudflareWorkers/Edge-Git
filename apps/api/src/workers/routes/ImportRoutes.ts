@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { presentSingle } from './IdentityPresenter';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -8,7 +8,7 @@ import { getRepoStub } from '../doStubs';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type TransferApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type TransferApp = EdgeGitApp;
 
 function waitUntilOf(c: { executionCtx?: unknown }): ((promise: Promise<unknown>) => void) | null {
   try {
@@ -40,7 +40,7 @@ function registerImportRoutes(app: TransferApp): void {
       const job = await scope.get(Tokens.ImportService).createJob(repo.id, body.sourceUrl, email);
       const fullName = `${owner}/${repoName}`;
       const waitUntil = waitUntilOf(c);
-      if (waitUntil) waitUntil(runImportJob(c.env, fullName, job.id).catch(() => undefined));
+      if (waitUntil) waitUntil(runImportJob(c.env, fullName, job.id).catch(() => {}));
       return c.json({ job: await presentSingle(scope, job) }, 202);
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed to start import'), toServiceStatus(error));

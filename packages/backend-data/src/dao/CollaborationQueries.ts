@@ -1,8 +1,8 @@
 /**
- * Pure SQL builders for the collaboration read-model (Otter `*Queries.ts`
- * pattern). Keeps SQL strings out of `CollaborationDAO` methods so queries
- * are unit-testable without D1 and the DAO shrinks toward the god-file guard.
- */
+Pure SQL builders for the collaboration read-model (Otter `*Queries.ts`
+pattern). Keeps SQL strings out of `CollaborationDAO` methods so queries
+are unit-testable without D1 and the DAO shrinks toward the god-file guard.
+*/
 const CollaborationQueries = {
   insertLabel(): string {
     return 'INSERT INTO labels (id, repository_id, name, color, description, created_at) VALUES (?, ?, ?, ?, ?, ?)';
@@ -14,9 +14,9 @@ const CollaborationQueries = {
     return 'INSERT INTO milestones (id, repository_id, title, description, due_on, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)';
   },
   /**
-   * Open-state milestone insert with the `'open'` literal inline (matches
-   * `CollaborationDAO.createMilestone` exactly — 6 binds, no status param).
-   */
+  Open-state milestone insert with the `'open'` literal inline (matches
+  `CollaborationDAO.createMilestone` exactly — 6 binds, no status param).
+  */
   insertMilestoneOpen(): string {
     return "INSERT INTO milestones (id, repository_id, title, description, due_on, status, created_at) VALUES (?, ?, ?, ?, ?, 'open', ?)";
   },
@@ -30,26 +30,26 @@ const CollaborationQueries = {
     return 'SELECT * FROM pull_reviewers WHERE pull_request_id = ? ORDER BY created_at ASC';
   },
   /**
-   * Re-request path: `INSERT OR IGNORE` keeps an existing review state
-   * (differs from `upsertReviewer`, which overwrites status on conflict).
-   */
+  Re-request path: `INSERT OR IGNORE` keeps an existing review state
+  (differs from `upsertReviewer`, which overwrites status on conflict).
+  */
   insertReviewerIgnore(): string {
     return "INSERT OR IGNORE INTO pull_reviewers (pull_request_id, user_email, status, created_at) VALUES (?, ?, 'pending', ?)";
   },
   /**
-   * Reviewer listing in email order (matches `CollaborationDAO.listReviewers`;
-   * differs from `listReviewers`, which orders by creation time).
-   */
+  Reviewer listing in email order (matches `CollaborationDAO.listReviewers`;
+  differs from `listReviewers`, which orders by creation time).
+  */
   listReviewersByEmail(): string {
     return 'SELECT * FROM pull_reviewers WHERE pull_request_id = ? ORDER BY user_email ASC';
   },
 } as const;
 
 /**
- * Pure repository maintenance helpers (Otter `RepositoryHelper` pattern).
- * Batching + cutoff math lives here so DAOs and cron tasks share one
- * implementation instead of duplicating `LIMIT ?` / date logic.
- */
+Pure repository maintenance helpers (Otter `RepositoryHelper` pattern).
+Batching + cutoff math lives here so DAOs and cron tasks share one
+implementation instead of duplicating `LIMIT ?` / date logic.
+*/
 const DEFAULT_PRUNE_BATCH_SIZE = 500;
 
 function computeUnixCutoffSeconds(nowSeconds: number, retentionDays: number): number {

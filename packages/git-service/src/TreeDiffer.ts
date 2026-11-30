@@ -1,5 +1,6 @@
 import * as git from 'isomorphic-git';
 import type { IsoGitFs } from './IsoGitFs';
+import { consoleGitLogger } from './GitLogger';
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
@@ -12,17 +13,15 @@ type FileStateChange = {
   new: TextFile | null;
 };
 
-const logger = {
-  warn: (...args: unknown[]): void => console.warn('[WARN] [GitService]', ...args),
-};
+const logger = consoleGitLogger;
 
 /**
- * Two-tree differ extracted from `HistoryService` (SRP, following the
- * `TreeReader` precedent). Owns the `git.walk` two-tree comparison plus
- * text decoding; `HistoryService.getFileStateChanges` delegates here for
- * backward compatibility. Binary detection is injected so the differ stays
- * decoupled from `TreeReader`.
- */
+Two-tree differ extracted from `HistoryService` (SRP, following the
+`TreeReader` precedent). Owns the `git.walk` two-tree comparison plus
+text decoding; `HistoryService.getFileStateChanges` delegates here for
+backward compatibility. Binary detection is injected so the differ stays
+decoupled from `TreeReader`.
+*/
 class TreeDiffer {
   constructor(
     private readonly fs: PromiseFsClient,

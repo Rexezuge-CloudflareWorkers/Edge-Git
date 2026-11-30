@@ -11,8 +11,7 @@ import { formatTimestamp } from '../../lib/format';
 import { Markdown } from '../shared/Markdown';
 import { headLabel } from './PullsTab';
 import { setPullDraft } from '../../services/collabService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Button, Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { Badge, PullStatusBadge } from '../ui/Badge';
 import { usePullDetailData } from './usePullDetailData';
 import { PullMergePanel } from './PullMergePanel';
@@ -192,7 +191,7 @@ export function PullDetail({
                     .then(() =>
                       getPull(owner, repo, number, { isAuthed: true })
                         .then(setPull)
-                        .catch(() => undefined),
+                        .catch(() => {}),
                     )
                     .catch((error) =>
                       showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToUpdateDraft', 'Failed To Update Draft.')),

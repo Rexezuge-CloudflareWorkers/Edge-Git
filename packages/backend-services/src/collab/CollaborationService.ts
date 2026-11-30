@@ -158,10 +158,10 @@ class CollaborationService {
   }
 
   /**
-   * Batched meta for issue filter fan-out (why: IssueRoutes filtered up to 50
-   * issues with sequential getIssueMeta; now one bounded concurrent batch).
-   * Per-issue failures degrade to empty meta so filters stay best-effort.
-   */
+  Batched meta for issue filter fan-out (why: IssueRoutes filtered up to 50
+  issues with sequential getIssueMeta; now one bounded concurrent batch).
+  Per-issue failures degrade to empty meta so filters stay best-effort.
+  */
   public async getIssueMetas(issueIds: readonly string[]): Promise<Array<{ labels: Array<{ name: string }>; assignees: string[] }>> {
     if (issueIds.length === 0) return [];
     return mapWithConcurrency(issueIds, 10, (id) => this.getIssueMeta(id).catch(() => ({ labels: [], assignees: [] })));
@@ -234,7 +234,7 @@ class CollaborationService {
     status: 'pending' | 'approved' | 'changes_requested',
   ): Promise<void> {
     const dao = await this.deps.collaborationDAO();
-    await dao.syncReviewerStatus(pullRequestId, normalizeEmail(email), status).catch(() => undefined);
+    await dao.syncReviewerStatus(pullRequestId, normalizeEmail(email), status).catch(() => {});
   }
 }
 

@@ -98,9 +98,7 @@ async function executeBuiltInStep(
   emit: (runId: string, conclusion: string, title: string) => Promise<void>,
 ): Promise<void> {
   const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
-  await dao
-    .updateStatus(runId, item.repositoryId, { status: 'in_progress', conclusion: null, now, completedAt: null })
-    .catch(() => undefined);
+  await dao.updateStatus(runId, item.repositoryId, { status: 'in_progress', conclusion: null, now, completedAt: null }).catch(() => {});
   const [base, arg = ''] = context.split(/:(.*)/).map((s) => s?.trim() ?? '');
   try {
     const step = await runBuiltInStep(env, repoStub, item.headSha, base ?? context, arg);
@@ -114,8 +112,8 @@ async function executeBuiltInStep(
         now: done,
         completedAt: done,
       })
-      .catch(() => undefined);
-    await emit(runId, step.conclusion, step.title).catch(() => undefined);
+      .catch(() => {});
+    await emit(runId, step.conclusion, step.title).catch(() => {});
   } catch (error) {
     const done = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const message = error instanceof Error ? error.message.slice(0, 500) : 'Check execution failed.';
@@ -128,7 +126,7 @@ async function executeBuiltInStep(
         now: done,
         completedAt: done,
       })
-      .catch(() => undefined);
+      .catch(() => {});
   }
 }
 

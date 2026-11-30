@@ -6,13 +6,12 @@ vi.mock('react-i18next', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-i18next')>();
   return {
     ...actual,
-    useTranslation: () => ({ t: (_k: string, fallback?: string) => fallback ?? _k, i18n: { language: 'en' } }),
+    useTranslation: () => ({ t: (key: string, fallback = key) => fallback, i18n: { language: 'en' } }),
   };
 });
 
-import { Card, CardHeader, CardTitle } from '../apps/web/src/components/ui/Card';
+import { Button, Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { Badge } from '../apps/web/src/components/ui/Badge';
-import { Button } from '../apps/web/src/components/ui/Button';
 import { LoadingSpinner, EmptyState } from '../apps/web/src/components/layout/PageState';
 import { LandingView } from '../apps/web/src/views/LandingView';
 import { formatTimestamp, formatExpiryTimestamp, formatBytes, firstLine } from '../apps/web/src/lib/format';

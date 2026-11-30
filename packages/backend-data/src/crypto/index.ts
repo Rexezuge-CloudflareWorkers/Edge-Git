@@ -1,1 +1,1 @@
-export { decryptData, decryptDataOptional, encryptData, generateAESGCMKey } from './aes-gcm';
+export { generateAESGCMKey } from './aes-gcm';

@@ -14,8 +14,8 @@ const LIMITS: SandboxLimits = {
   memoryMb: 16,
   maxFetches: 2,
   fetchTimeoutMs: 2000,
-  maxResponseBytes: 65536,
-  wallMs: 15000,
+  maxResponseBytes: 65_536,
+  wallMs: 15_000,
   maxLogBytes: 4096,
 };
 
@@ -30,7 +30,7 @@ function textBlob(text: string): { contentBase64: string; isBinary: boolean } {
 }
 
 function withFetchStub(handler: (url: string, init?: RequestInit) => Promise<Response> | Response) {
-  const realFetch = globalThis.fetch;
+  const realFetch = fetch;
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   globalThis.fetch = ((url: unknown, init?: RequestInit) => {
     calls.push({ url: String(url), init });
@@ -58,7 +58,7 @@ describe('check sandbox timeout enforcement', () => {
     const result = await run('async function main(ctx) { await ctx.listFiles(); return { conclusion: "success" }; }');
     expect(result.conclusion).toBe('failure');
     expect(result.summary).toContain('must be synchronous');
-    expect(Date.now() - started).toBeLessThan(10000);
+    expect(Date.now() - started).toBeLessThan(10_000);
   });
 
   it('lets fast scripts settle even with a tiny wall budget (floor clamp)', async () => {
@@ -326,10 +326,6 @@ describe('quickjs loader closed failure', () => {
   });
 });
 
-interface FakeStorage {
-  map: Map<string, unknown>;
-}
-
 function fakeState(map: Map<string, unknown>) {
   return {
     storage: {
@@ -347,7 +343,7 @@ function createDoDb() {
   const checkRuns: Array<Record<string, unknown>> = [];
   const repos = [{ id: 'repo-1', owner: 'alice', name: 'demo', owner_email: 'a@x.com', updated_at: 1 }];
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE id = ?')) {

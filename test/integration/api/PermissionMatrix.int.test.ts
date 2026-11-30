@@ -1,6 +1,6 @@
 import { SELF, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { addCollaborator, basicAuthHeader, bearerHeader, ensureUser, mintPatForEmail, setupIntegrationTest } from '../helpers/setup';
+import { addCollaborator, basicAuthHeader, bearerHeader, ensureUser, mintPatForEmail, setupIntegrationTest, asSpa } from '../helpers/setup';
 
 const USER = 'test@example.com';
 const OWNER = 'test';
@@ -11,11 +11,11 @@ const SECOND = 'second@example.com';
 type TestEnv = Record<string, unknown> & { DB: D1Database };
 
 function api(path: string, init?: RequestInit): Promise<Response> {
-  return SELF.fetch(`http://localhost${path}`, init);
+  return SELF.fetch(`http://localhost${path}`, asSpa(init));
 }
 
 function json(init?: RequestInit): RequestInit {
-  return { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } };
+  return { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } };
 }
 
 describe('permission matrix on real D1 (git trust boundary)', () => {
@@ -80,7 +80,6 @@ describe('permission matrix on real D1 (git trust boundary)', () => {
   });
 
   it('manages collaborators as owner and revokes back to hidden', async () => {
-    const testEnv = env as unknown as TestEnv;
     const put = await api(
       `/user/repos/${OWNER}/${PRIV}/collaborators/second`,
       json({ method: 'PUT', body: JSON.stringify({ role: 'read' }) }),

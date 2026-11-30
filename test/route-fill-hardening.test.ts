@@ -16,6 +16,7 @@ import { isCrossRepoPull, isPackLimitError } from '@/workers/routes/CrossFork';
 import { toSafeErrorMessage, toServiceStatus } from '@/workers/routes/PublicViewerResolver';
 import { normalizeAssetContentType } from '@edge-git/shared/validation';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
@@ -25,8 +26,8 @@ const BOB = 'bob@example.com';
 function createFillFakeDb() {
   const state = {
     users: [
-      { email: ALICE, username: 'alice', created_at: 1 },
-      { email: BOB, username: 'bob', created_at: 1 },
+      { id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 1 },
+      { id: 'usr_bob', email: BOB, current_email: BOB, username: 'bob', created_at: 1 },
     ] as Array<Record<string, unknown>>,
     namespaces: [
       { username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null },
@@ -133,7 +134,7 @@ function createFillFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     const P = (i: number): string => String(params[i] ?? '');
     return {
       first<T>(): Promise<T | null> {
@@ -154,7 +155,9 @@ function createFillFakeDb() {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
           return Promise.resolve(
             (state.repos.find(
-              (r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase() && String(r.name_ci ?? r.name).toLowerCase() === P(1).toLowerCase(),
+              (r) =>
+                String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase() &&
+                String(r.name_ci ?? r.name).toLowerCase() === P(1).toLowerCase(),
             ) ?? null) as T | null,
           );
         }
@@ -276,7 +279,9 @@ function createFillFakeDb() {
           });
         }
         if (q.includes('FROM repositories WHERE owner_ci = ?')) {
-          return Promise.resolve({ results: state.repos.filter((r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase()) as T[] });
+          return Promise.resolve({
+            results: state.repos.filter((r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase()) as T[],
+          });
         }
         if (q.includes('FROM repositories WHERE lower(owner) = ?')) {
           return Promise.resolve({ results: state.repos.filter((r) => String(r.owner).toLowerCase() === P(0).toLowerCase()) as T[] });
@@ -346,16 +351,17 @@ function createFillFakeDb() {
       },
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO users')) {
-          if (!state.users.some((u) => u.email === params[0])) state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
+          if (state.users.every((u) => u.email !== params[0]))
+            state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET')) {
-          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params[params.length - 1]).toLowerCase());
+          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params.at(-1)).toLowerCase());
           if (row && !row.username) row.username = params[0];
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
-          if (!state.namespaces.some((n) => n.username_ci === params[0]))
+          if (state.namespaces.every((n) => n.username_ci !== params[0]))
             state.namespaces.push({ username_ci: params[0], kind: params[1], user_email: params[2] ?? null, org_id: params[3] ?? null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -372,9 +378,9 @@ function createFillFakeDb() {
         }
         if (q.startsWith('DELETE FROM organization_members WHERE org_id = ? AND lower(user_email)')) {
           state.orgMembers = state.orgMembers.filter(
-            !q.includes('user_email != ?')
-              ? (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase())
-              : (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase() && m.user_email !== params[2]),
+            q.includes('user_email != ?')
+              ? (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()) || m.user_email === params[2]
+              : (m) => !(m.org_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()),
           );
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -419,10 +425,9 @@ function createFillFakeDb() {
         }
         if (q.startsWith('DELETE FROM team_members WHERE team_id = ? AND lower(user_email)')) {
           state.teamMembers = state.teamMembers.filter(
-            !q.includes('user_email != ?')
-              ? (m) => !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase())
-              : (m) =>
-                  !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase() && m.user_email !== params[2]),
+            q.includes('user_email != ?')
+              ? (m) => !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()) || m.user_email === params[2]
+              : (m) => !(m.team_id === params[0] && String(m.user_email).toLowerCase() === P(1).toLowerCase()),
           );
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -475,10 +480,9 @@ function createFillFakeDb() {
         }
         if (q.startsWith('DELETE FROM repo_collaborators WHERE repo_id = ? AND lower(user_email)')) {
           state.collaborators = state.collaborators.filter(
-            !q.includes('user_email != ?')
-              ? (c) => !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase())
-              : (c) =>
-                  !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase() && c.user_email !== params[2]),
+            q.includes('user_email != ?')
+              ? (c) => !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase()) || c.user_email === params[2]
+              : (c) => !(c.repo_id === params[0] && String(c.user_email).toLowerCase() === P(1).toLowerCase()),
           );
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -505,11 +509,11 @@ function createFillFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE projects SET')) {
-          const id = params[params.length - 2];
+          const id = params.at(-2);
           const row = state.projects.find((p) => p.id === id);
           if (row) {
             if (q.includes('title = ?')) row.title = params[0];
-            row.updated_at = params[params.length - 3];
+            row.updated_at = params.at(-3);
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -611,7 +615,7 @@ function createFillFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE releases SET')) {
-          const row = state.releases.find((r) => r.id === params[params.length - 1]);
+          const row = state.releases.find((r) => r.id === params.at(-1));
           if (row && q.includes('is_draft')) row.is_draft = params[0];
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -634,7 +638,7 @@ function createFillFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('DELETE FROM release_assets WHERE')) {
-          state.releaseAssets = state.releaseAssets.filter((a) => !(a.repository_id === params[0]));
+          state.releaseAssets = state.releaseAssets.filter((a) => a.repository_id !== params[0]);
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO check_runs')) {
@@ -758,12 +762,12 @@ function createAnonEnv(db: D1Queryable) {
   };
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  const res = await worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  const res = await worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
   return res;
 }
 
@@ -807,7 +811,47 @@ describe('GitRoutes info/refs auth gates + pack limits', () => {
       body: new Uint8Array([1, 2, 3]) as unknown as BodyInit,
     });
     expect(res.status).toBe(413);
-    expect(await res.text()).toContain('too large');
+    // Refused by the worker's body ceiling before authentication, in plain text for the git client.
+    expect(res.headers.get('content-type')).toContain('text/plain');
+    expect(await res.text()).toMatch(/larger than/i);
+  });
+
+  describe('Content-Encoding on a smart-HTTP POST (the kit readRequestBody)', () => {
+    const upload = async (headers: Record<string, string>, body: Uint8Array | string) => {
+      const { db } = createFillFakeDb();
+      return callWorker(createAnonEnv(db), '/alice/demo/git-upload-pack', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-git-upload-pack-request', ...headers },
+        body: body as BodyInit,
+      });
+    };
+    const gzip = async (bytes: Uint8Array): Promise<Uint8Array> =>
+      new Uint8Array(await new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+
+    it('answers 415 for a coding other than gzip or identity', async () => {
+      const res = await upload({ 'Content-Encoding': 'br' }, '0000');
+      expect(res.status).toBe(415);
+      await res.text();
+    });
+
+    it('answers 400 for a body that is not gzip, and for a truncated gzip stream', async () => {
+      const notGzip = await upload({ 'Content-Encoding': 'gzip' }, 'not gzip at all');
+      expect(notGzip.status).toBe(400);
+      await notGzip.text();
+      const truncated = (await gzip(new TextEncoder().encode('0000'.repeat(500)))).slice(0, 14);
+      const cut = await upload({ 'Content-Encoding': 'gzip' }, truncated);
+      expect(cut.status).toBe(400);
+      await cut.text();
+    });
+
+    it('answers a plain-text 413 once the inflated body passes the fetch ceiling (a gzip bomb)', async () => {
+      const bomb = await gzip(new Uint8Array(32 * 1024 * 1024));
+      expect(bomb.byteLength).toBeLessThan(1024 * 1024);
+      const res = await upload({ 'Content-Encoding': 'gzip' }, bomb);
+      expect(res.status).toBe(413);
+      expect(res.headers.get('content-type')).toContain('text/plain');
+      expect(await res.text()).toMatch(/ERR fetch request too large/);
+    });
   });
 
   it('hides private repos from anonymous pushes with 401', async () => {
@@ -1131,8 +1175,9 @@ describe('ReleaseAsset auth + content-type', () => {
       postJson('/x', { name: 'a.zip', contentBase64: 'eA==' }, { 'content-length': '40000000' }),
     );
     expect(res.status).toBe(413);
-    const body = (await res.json()) as { Exception: { Message: string } };
-    expect(body.Exception.Message).toContain('asset size must be 1-');
+    // Refused by the worker's body ceiling for this route, before the route's own byte-exact check.
+    const body = (await res.json()) as { Exception: { Type: string } };
+    expect(body.Exception.Type).toBe('PayloadTooLarge');
   });
 
   it('normalizes unsafe content types to octet-stream', () => {

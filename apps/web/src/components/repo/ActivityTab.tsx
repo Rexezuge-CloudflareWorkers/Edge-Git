@@ -6,7 +6,7 @@ import type { RepoEvent } from '../../types';
 import { listActivity } from '../../services/socialService';
 import { formatTimestamp } from '../../lib/format';
 import { useRealtimeSubscription } from '../../realtime/useRealtime';
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 import { LoadMoreButton } from '../shared/LoadMoreButton';
 import { RefreshButton } from '../shared/RefreshButton';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
@@ -92,8 +92,7 @@ export function ActivityTab({
         setEvents(data.events);
         setCursor(data.nextCursor);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'social.failedToLoadActivity', 'Failed To Load Activity.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'social.failedToLoadActivity', 'Failed To Load Activity.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

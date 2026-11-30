@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { Card, CardHeader, CardTitle } from '../apps/web/src/components/ui/Card';
+import { Card, CardHeader, CardTitle } from '@rexezuge/web';
 
 // First jsdom component test (Slice 4): proves the root suite can mount SPA
 // primitives. The web app stays out of V8 coverage (`vitest.config.mts`

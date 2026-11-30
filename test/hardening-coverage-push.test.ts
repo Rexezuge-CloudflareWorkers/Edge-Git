@@ -3,7 +3,7 @@ import { EnvParser } from '@rexezuge/runtime';
 import { AppConfiguration } from '@edge-git/backend-runtime/config';
 import { repoDoKey, repoDoKeyForFullName } from '@edge-git/shared/utils';
 import { RepoLifecycle } from '@edge-git/background/RepoLifecycle';
-import { RATE_LIMIT_DEFS, registerGitRateLimits, registerUserRateLimits } from '@/middleware/rateLimitConfig';
+import { RATE_LIMIT_DEFS, RATE_LIMIT_RULES } from '@/middleware/rateLimitConfig';
 
 vi.mock('@edge-git/git-service', () => ({ setDofsDeviceSize: vi.fn() }));
 
@@ -129,7 +129,7 @@ describe('hardening coverage push: RepoLifecycle device + limits + prepare', () 
   function makeLifecycle() {
     const stat = vi.fn(async () => ({}) as never);
     const isoGitFs = { promises: { stat } };
-    const git = { initRepo: vi.fn(async () => undefined), ensureFreshCache: vi.fn() };
+    const git = { initRepo: vi.fn(async () => {}), ensureFreshCache: vi.fn() };
     const lifecycle = new RepoLifecycle(
       {} as never,
       {} as never,
@@ -138,7 +138,7 @@ describe('hardening coverage push: RepoLifecycle device + limits + prepare', () 
       git as never,
       AppConfiguration.fromEnv({ DO_DEVICE_BYTES: '789', GIT_CACHE_TTL_SECONDS: '11' }),
       () => 'foo/bar',
-      async () => undefined,
+      async () => {},
     );
     return { lifecycle, stat, git };
   }
@@ -154,16 +154,15 @@ describe('hardening coverage push: RepoLifecycle device + limits + prepare', () 
   });
 });
 
-describe('hardening coverage push: rate-limit registry wiring', () => {
-  it('registers git (3) and user (rest) phases separately', () => {
-    const gitPaths: string[] = [];
-    const userPaths: string[] = [];
-    const gitApp = { use: (path: string) => void gitPaths.push(path) };
-    const userApp = { use: (path: string) => void userPaths.push(path) };
-    registerGitRateLimits(gitApp as never);
-    registerUserRateLimits(userApp as never);
-    expect(gitPaths).toHaveLength(3);
-    expect(userPaths).toHaveLength(RATE_LIMIT_DEFS.length - 3);
-    expect(new Set([...gitPaths, ...userPaths]).size).toBe(RATE_LIMIT_DEFS.length);
+describe('hardening coverage push: rate-limit rule table', () => {
+  it('throttles git and public paths by client address and /user paths by account', () => {
+    expect(RATE_LIMIT_RULES).toHaveLength(RATE_LIMIT_DEFS.length);
+    const byIp = RATE_LIMIT_RULES.filter((rule) => rule.key === 'ip').map((rule) => rule.path);
+    const byAccount = RATE_LIMIT_RULES.filter((rule) => rule.key === 'identity').map((rule) => rule.path);
+    // The git smart-HTTP paths and the public read paths have no Access identity to key on.
+    expect(byIp.slice(0, 3)).toEqual(['/:owner/:repo/git-upload-pack', '/:owner/:repo/git-receive-pack', '/:owner/:repo/info/refs']);
+    expect(byIp.every((path) => !path.startsWith('/user/'))).toBe(true);
+    expect(byAccount.every((path) => path.startsWith('/user/'))).toBe(true);
+    expect(new Set(RATE_LIMIT_RULES.map((rule) => rule.path)).size).toBe(RATE_LIMIT_RULES.length);
   });
 });

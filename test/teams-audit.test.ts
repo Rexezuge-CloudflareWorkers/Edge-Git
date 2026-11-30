@@ -1,10 +1,11 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it, vi } from 'vitest';
 import { TeamService } from '@edge-git/backend-services/team';
 import { AuditService } from '@edge-git/backend-services/audit';
 import { AuditEventBuilder, buildRequestEvent, resolveAction } from '@edge-git/backend-services/audit';
 import { PermissionService } from '@edge-git/backend-services/permission';
 import { parseCodeownerTeam } from '@edge-git/backend-services/collab';
+import { appRequest } from './helpers/app-request';
 
 function orgRepo(id = 'r1') {
   return {
@@ -48,7 +49,7 @@ describe('AuditEventBuilder', () => {
   });
 
   it('buildRequestEvent infers resource and lowercases unknown', () => {
-    const req = new Request('https://git.example.com/user/orgs/acme/teams', { method: 'POST', headers: { 'user-agent': 'vitest' } });
+    const req = appRequest('https://git.example.com/user/orgs/acme/teams', { method: 'POST', headers: { 'user-agent': 'vitest' } });
     const event = buildRequestEvent(req, '', 201);
     expect(event.userEmail).toBe('unknown');
     expect(event.resource).toBe('org/acme');
@@ -72,7 +73,7 @@ describe('TeamService guards', () => {
         ({
           getByOrgAndSlug: async () => null,
           countByOrg: async () => 0,
-          create: async () => undefined,
+          create: async () => {},
           getById: async () => ({
             id: 't1',
             org_id: 'org-1',
@@ -85,16 +86,16 @@ describe('TeamService guards', () => {
             updated_at: 1,
           }),
         }) as never,
-      teamMemberDAO: async () => ({ get: async () => null, listByTeam: async () => [], upsert: async () => undefined }) as never,
-      teamGrantDAO: async () => ({ get: async () => null, countByTeam: async () => 0, upsert: async () => undefined }) as never,
+      teamMemberDAO: async () => ({ get: async () => null, listByTeam: async () => [], upsert: async () => {} }) as never,
+      teamGrantDAO: async () => ({ get: async () => null, countByTeam: async () => 0, upsert: async () => {} }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => ({ id: 'org-1', username: 'acme', username_ci: 'acme' }) }) as never,
       organizationMemberDAO: async () =>
         ({
           get: async (_org: string, email: string) =>
             email === 'owner@x.com' ? { role: 'owner' } : email === 'member@x.com' ? { role: 'member' } : null,
         }) as never,
-      userDAO: async () => ({ getByCurrentEmail: async () => null,
-getByUsernameCi: async () => ({ email: 'bob@x.com', username: 'bob' }) }) as never,
+      userDAO: async () =>
+        ({ getByCurrentEmail: async () => null, getByUsernameCi: async () => ({ email: 'bob@x.com', username: 'bob' }) }) as never,
       repositoryDAO: async () => ({ getById: async () => null }) as never,
       ...overrides,
     };
@@ -131,8 +132,8 @@ getByUsernameCi: async () => ({ email: 'bob@x.com', username: 'bob' }) }) as nev
             get: async (_t: string, email: string) =>
               email === 'solo@x.com' ? { role: 'admin', team_id: 't1', user_email: email, joined_at: 1 } : null,
             countAdmins: async () => 1,
-            upsert: async () => undefined,
-            remove: async () => undefined,
+            upsert: async () => {},
+            remove: async () => {},
           }) as never,
       }),
     );
@@ -158,7 +159,7 @@ getByUsernameCi: async () => ({ email: 'bob@x.com', username: 'bob' }) }) as nev
               updated_at: 1,
             }),
             countByOrg: async () => 0,
-            create: async () => undefined,
+            create: async () => {},
             getById: async () => ({
               id: 't1',
               org_id: 'org-1',
@@ -176,7 +177,7 @@ getByUsernameCi: async () => ({ email: 'bob@x.com', username: 'bob' }) }) as nev
             get: async (_t: string, email: string) =>
               email === 'tadmin@x.com' ? { role: 'admin', team_id: 't1', user_email: email, joined_at: 1 } : null,
             listByTeam: async () => [],
-            upsert: vi.fn(async () => undefined),
+            upsert: vi.fn(async () => {}),
           }) as never,
       }),
     );
@@ -215,7 +216,7 @@ describe('PermissionService team grants', () => {
             { team_id: 't2', repo_id: 'r1', role: 'admin' },
           ],
         }) as never,
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
   }
 

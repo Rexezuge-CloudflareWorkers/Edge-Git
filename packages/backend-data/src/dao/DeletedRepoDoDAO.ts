@@ -21,12 +21,17 @@ class DeletedRepoDoDAO extends BaseDAO {
   }
 
   public async enqueue(doKey: string, fullName: string, repoId: string, now: number): Promise<void> {
-    await this.run('INSERT INTO deleted_repo_dos (do_key, full_name, repo_id, deleted_at, attempts) VALUES (?, ?, ?, ?, 0) ON CONFLICT (do_key) DO UPDATE SET full_name = excluded.full_name, repo_id = excluded.repo_id, deleted_at = excluded.deleted_at, attempts = 0', [doKey, fullName, repoId, now]);
+    await this.run(
+      'INSERT INTO deleted_repo_dos (do_key, full_name, repo_id, deleted_at, attempts) VALUES (?, ?, ?, ?, 0) ON CONFLICT (do_key) DO UPDATE SET full_name = excluded.full_name, repo_id = excluded.repo_id, deleted_at = excluded.deleted_at, attempts = 0',
+      [doKey, fullName, repoId, now],
+    );
   }
 
   public async listDue(olderThan: number, limit: number): Promise<DeletedRepoDoRow[]> {
     const result = await this.database
-      .prepare('SELECT do_key, full_name, repo_id, deleted_at, attempts FROM deleted_repo_dos WHERE deleted_at <= ? ORDER BY deleted_at ASC LIMIT ?')
+      .prepare(
+        'SELECT do_key, full_name, repo_id, deleted_at, attempts FROM deleted_repo_dos WHERE deleted_at <= ? ORDER BY deleted_at ASC LIMIT ?',
+      )
       .bind(olderThan, limit)
       .all<DeletedRepoDoRow>();
     return result.results ?? [];

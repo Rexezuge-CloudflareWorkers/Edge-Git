@@ -1,4 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
+import { BadRequestError } from '@rexezuge/errors';
+import { errorResponseFromUnknown } from '@rexezuge/http';
 import type { CheckRunDAO } from '@edge-git/backend-data/dao';
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
 import { isBuiltInCheckContext } from '@edge-git/backend-services/checks';
@@ -42,9 +44,8 @@ class CheckRunnerWorker extends DurableObject<Env> {
     if (url.pathname === '/enqueue' && request.method === 'POST') {
       const body = (await request.json().catch(() => null)) as EnqueueChecksInput | null;
       if (!body || typeof body.repositoryId !== 'string' || typeof body.headSha !== 'string' || !Array.isArray(body.contexts)) {
-        return Response.json(
-          { Exception: { Type: 'BadRequest', Message: 'repositoryId, headSha, and contexts are required.' } },
-          { status: 400 },
+        return errorResponseFromUnknown(new BadRequestError('repositoryId, headSha, and contexts are required.'), (payload, status) =>
+          Response.json(payload, { status }),
         );
       }
       await this.enqueueChecks(body);
@@ -67,7 +68,7 @@ class CheckRunnerWorker extends DurableObject<Env> {
       attempts: 0,
     });
     await this.ctx.storage.put('pending', pending.slice(-20));
-    await this.ctx.storage.setAlarm(Date.now() + 1000).catch(() => undefined);
+    await this.ctx.storage.setAlarm(Date.now() + 1000).catch(() => {});
     return { queued: contexts.length };
   }
 
@@ -79,7 +80,7 @@ class CheckRunnerWorker extends DurableObject<Env> {
     const pending = (await this.ctx.storage.get<PendingItem[]>('pending').catch(() => null)) ?? [];
     const kept = pending.filter((p) => p.repositoryId !== repositoryId);
     if (kept.length !== pending.length) {
-      await this.ctx.storage.put('pending', kept).catch(() => undefined);
+      await this.ctx.storage.put('pending', kept).catch(() => {});
     }
     return { removed: pending.length - kept.length };
   }
@@ -96,8 +97,8 @@ class CheckRunnerWorker extends DurableObject<Env> {
         if (item.attempts < MAX_ATTEMPTS) {
           const rest = ((await this.ctx.storage.get<PendingItem[]>('pending')) ?? []).slice(-19);
           rest.push({ ...item, attempts: item.attempts + 1 });
-          await this.ctx.storage.put('pending', rest).catch(() => undefined);
-          await this.ctx.storage.setAlarm(Date.now() + 30_000).catch(() => undefined);
+          await this.ctx.storage.put('pending', rest).catch(() => {});
+          await this.ctx.storage.setAlarm(Date.now() + 30_000).catch(() => {});
         }
       }
     }
@@ -168,8 +169,7 @@ class CheckRunnerWorker extends DurableObject<Env> {
       return;
     }
     const entry = definition.checks.find((c) => c.context.toLowerCase() === context.toLowerCase()) ?? null;
-    if (!entry) return;
-    if (!ConfigurationManager.checks.isCustomJsEnabled(this.env)) return;
+    if (!entry || !ConfigurationManager.checks.isCustomJsEnabled(this.env)) return;
     await this.executeCustom(dao, repoStub, item, context, entry);
   }
 
@@ -216,8 +216,8 @@ class CheckRunnerWorker extends DurableObject<Env> {
         now: done,
         completedAt: done,
       })
-      .catch(() => undefined);
-    await this.emitCheckCompleted(item, id, context, step.conclusion, step.title).catch(() => undefined);
+      .catch(() => {});
+    await this.emitCheckCompleted(item, id, context, step.conclusion, step.title).catch(() => {});
   }
 
   private async executeCustom(
@@ -233,7 +233,7 @@ class CheckRunnerWorker extends DurableObject<Env> {
     if (existing) {
       await dao
         .updateStatus(existing.id, item.repositoryId, { status: 'in_progress', conclusion: null, now, completedAt: null })
-        .catch(() => undefined);
+        .catch(() => {});
     }
     try {
       const maxScriptBytes = ConfigurationManager.checks.getCustomJsMaxScriptBytes(this.env);
@@ -307,8 +307,8 @@ class CheckRunnerWorker extends DurableObject<Env> {
         action: 'completed',
         extra: { check_run_id: runId, context, conclusion, title },
       })
-      .catch(() => undefined);
-    await publishCheckLive(this.env, fullName, item, { runId, context, conclusion, title }).catch(() => undefined);
+      .catch(() => {});
+    await publishCheckLive(this.env, fullName, item, { runId, context, conclusion, title }).catch(() => {});
   }
 }
 

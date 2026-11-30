@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 
 /**
- * Loads the real `DofsFsAdapter` module with a fake `dofs` implementation.
- * Direct import would pull `dofs` -> `cloudflare:*` (unparsable in the node
- * unit pool), so the source is transpiled and evaluated with a stubbed
- * `require('dofs')`. This exercises the real adapter logic without the real
- * module.
- */
+Loads the real `DofsFsAdapter` module with a fake `dofs` implementation.
+Direct import would pull `dofs` -> `cloudflare:*` (unparsable in the node
+unit pool), so the source is transpiled and evaluated with a stubbed
+`require('dofs')`. This exercises the real adapter logic without the real
+module.
+*/
 function loadAdapter() {
   const src = fs.readFileSync(new URL('../packages/git-service/src/DofsFsAdapter.ts', import.meta.url), 'utf8');
   const { outputText } = ts.transpileModule(src, {
@@ -29,6 +29,7 @@ function loadAdapter() {
   const nodeRequire = createRequire(import.meta.url);
   const fakeRequire = (id: string) => (id === 'dofs' ? { Fs: FakeFs } : nodeRequire(id));
   const mod = { exports: {} as Record<string, never> };
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval, sonarjs/code-eval -- evaluates the transpiled dofs adapter in isolation: the `dofs` runtime cannot load in node, and the input is this repo's own source
   new Function('require', 'exports', 'module', outputText)(fakeRequire, mod.exports, mod);
   return {
     adapter: mod.exports as unknown as {

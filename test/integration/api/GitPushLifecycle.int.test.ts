@@ -1,6 +1,6 @@
 import { SELF, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { setupIntegrationTest } from '../helpers/setup';
+import { setupIntegrationTest, asSpa } from '../helpers/setup';
 
 const USER = 'test@example.com';
 const OWNER = 'test';
@@ -9,11 +9,11 @@ const REPO = 'push-live';
 type TestEnv = Record<string, unknown> & { DB: D1Database };
 
 function api(path: string, init?: RequestInit): Promise<Response> {
-  return SELF.fetch(`http://localhost${path}`, init);
+  return SELF.fetch(`http://localhost${path}`, asSpa(init));
 }
 
 function json(init?: RequestInit): RequestInit {
-  return { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } };
+  return { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } };
 }
 
 function b64(text: string): string {
@@ -47,6 +47,32 @@ describe('git push lifecycle on real D1+DO', () => {
       body: '0000',
     });
     expect([200, 400]).toContain(fetch.status);
+  });
+
+  it('guards the git POSTs by exact content type, and inflates a gzip fetch request like git sends it', async () => {
+    const upload = (headers: Record<string, string>, body: BodyInit) =>
+      api(`/${OWNER}/${REPO}/git-upload-pack`, { method: 'POST', headers, body });
+    const receive = (headers: Record<string, string>) =>
+      api(`/${OWNER}/${REPO}/git-receive-pack`, { method: 'POST', headers, body: '0000' });
+
+    for (const type of ['application/json', 'text/plain', 'application/x-git-receive-pack-request']) {
+      expect((await upload({ 'Content-Type': type }, '0000')).status, type).toBe(415);
+    }
+    for (const type of ['application/json', 'application/x-git-upload-pack-request']) {
+      expect((await receive({ 'Content-Type': type })).status, type).toBe(415);
+    }
+
+    // `git` sends `Content-Encoding: gzip` for a fetch request over 1 KiB; the same request must answer as the plain one.
+    const request = '0014command=ls-refs\n00010000';
+    const headers = { 'Content-Type': 'application/x-git-upload-pack-request' };
+    const plain = await upload(headers, request);
+    const zipped = new Uint8Array(
+      await new Response(new Blob([request]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),
+    );
+    const gzipped = await upload({ ...headers, 'Content-Encoding': 'gzip' }, zipped);
+    expect(gzipped.status).toBe(plain.status);
+    expect(await gzipped.text()).toBe(await plain.text());
+    expect((await upload({ ...headers, 'Content-Encoding': 'gzip' }, 'not gzip')).status).toBe(400);
   });
 
   it('rejects anon pushes and oversized authed packs', async () => {

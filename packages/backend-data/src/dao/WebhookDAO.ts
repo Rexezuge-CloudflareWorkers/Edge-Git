@@ -1,5 +1,4 @@
 import { DatabaseError } from '@rexezuge/errors';
-import { decryptData, encryptData } from '../crypto/aes-gcm';
 import type { D1Queryable } from '@rexezuge/d1';
 import type { SubrequestMeter } from '@rexezuge/shared';
 import { EncryptedDAO } from './BaseDAO';
@@ -34,10 +33,9 @@ class WebhookDAO extends EncryptedDAO {
   }
 
   private async resolveSecret(row: RepoWebhookRow): Promise<string> {
-    if (!this.masterKey) throw new DatabaseError('Webhook encryption key is not configured for this scope.');
     if (!row.encrypted_secret || !row.secret_iv) throw new DatabaseError('Webhook secret envelope is missing.');
     try {
-      return await decryptData(row.encrypted_secret, row.secret_iv, this.masterKey);
+      return await this.open({ ciphertext: row.encrypted_secret, iv: row.secret_iv });
     } catch (error) {
       throw new DatabaseError(`Failed to decrypt webhook secret: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
@@ -60,8 +58,22 @@ class WebhookDAO extends EncryptedDAO {
     creatorEmail: string;
     now: number;
   }): Promise<void> {
-    const envelope = await encryptData(input.secret, this.masterKey);
-    await this.run('INSERT INTO repo_webhooks (id, repository_id, url, url_prefix, secret_suffix, is_active, consecutive_failures, last_delivery_at, last_delivery_status, creator_email, created_at, updated_at, encrypted_secret, secret_iv) VALUES (?, ?, ?, ?, ?, 1, 0, NULL, NULL, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.url, input.urlPrefix, input.secretSuffix, input.creatorEmail, input.now, input.now, envelope.encrypted, envelope.iv]);
+    const envelope = await this.seal(input.secret);
+    await this.run(
+      'INSERT INTO repo_webhooks (id, repository_id, url, url_prefix, secret_suffix, is_active, consecutive_failures, last_delivery_at, last_delivery_status, creator_email, created_at, updated_at, encrypted_secret, secret_iv) VALUES (?, ?, ?, ?, ?, 1, 0, NULL, NULL, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.url,
+        input.urlPrefix,
+        input.secretSuffix,
+        input.creatorEmail,
+        input.now,
+        input.now,
+        envelope.ciphertext,
+        envelope.iv,
+      ],
+    );
     // Events live only in the junction table (0024 dropped the JSON column).
     await this.replaceEvents(input.id, input.events, input.now);
   }
@@ -89,7 +101,9 @@ class WebhookDAO extends EncryptedDAO {
 
   public async listByRepo(repositoryId: string): Promise<RepoWebhookRow[]> {
     const result = await this.database
-      .prepare(`SELECT repo_webhooks.*, ${WebhookDAO.FULL_NAME_ALIAS} FROM repo_webhooks WHERE repository_id = ? ORDER BY created_at ASC, id ASC`)
+      .prepare(
+        `SELECT repo_webhooks.*, ${WebhookDAO.FULL_NAME_ALIAS} FROM repo_webhooks WHERE repository_id = ? ORDER BY created_at ASC, id ASC`,
+      )
       .bind(repositoryId)
       .all<RepoWebhookRow>();
     return this.withDecryptedSecret(result.results ?? []);
@@ -144,26 +158,37 @@ class WebhookDAO extends EncryptedDAO {
   }
 
   public async rotateSecret(id: string, repositoryId: string, secret: string, secretSuffix: string, now: number): Promise<void> {
-    const envelope = await encryptData(secret, this.masterKey);
-    await this.run('UPDATE repo_webhooks SET secret_suffix = ?, consecutive_failures = 0, updated_at = ?, encrypted_secret = ?, secret_iv = ? WHERE id = ? AND repository_id = ?', [secretSuffix, now, envelope.encrypted, envelope.iv, id, repositoryId]);
+    const envelope = await this.seal(secret);
+    await this.run(
+      'UPDATE repo_webhooks SET secret_suffix = ?, consecutive_failures = 0, updated_at = ?, encrypted_secret = ?, secret_iv = ? WHERE id = ? AND repository_id = ?',
+      [secretSuffix, now, envelope.ciphertext, envelope.iv, id, repositoryId],
+    );
   }
 
   public async recordDeliveryOutcome(hookId: string, success: boolean, now: number, disableAfterFailures: number): Promise<void> {
     if (success) {
-      await this.run('UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = 0, updated_at = ? WHERE id = ?', [now, 'success', now, hookId]);
+      await this.run(
+        'UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = 0, updated_at = ? WHERE id = ?',
+        [now, 'success', now, hookId],
+      );
       return;
     }
-    await this.run(`UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = consecutive_failures + 1,
-             is_active = CASE WHEN consecutive_failures + 1 >= ? THEN 0 ELSE is_active END, updated_at = ? WHERE id = ?`, [now, 'failure', disableAfterFailures, now, hookId]);
+    await this.run(
+      `UPDATE repo_webhooks SET last_delivery_at = ?, last_delivery_status = ?, consecutive_failures = consecutive_failures + 1,
+             is_active = CASE WHEN consecutive_failures + 1 >= ? THEN 0 ELSE is_active END, updated_at = ? WHERE id = ?`,
+      [now, 'failure', disableAfterFailures, now, hookId],
+    );
   }
 
   public async deleteById(id: string, repositoryId: string): Promise<void> {
     await this.run('DELETE FROM repo_webhooks WHERE id = ? AND repository_id = ?', [id, repositoryId]);
-    await this.deleteEvents(id).catch(() => undefined);
+    await this.deleteEvents(id).catch(() => {});
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {
-    await this.run('DELETE FROM webhook_events WHERE hook_id IN (SELECT id FROM repo_webhooks WHERE repository_id = ?)', [repositoryId]).catch(() => undefined);
+    await this.run('DELETE FROM webhook_events WHERE hook_id IN (SELECT id FROM repo_webhooks WHERE repository_id = ?)', [
+      repositoryId,
+    ]).catch(() => {});
     await this.run('DELETE FROM repo_webhooks WHERE repository_id = ?', [repositoryId]);
   }
 }

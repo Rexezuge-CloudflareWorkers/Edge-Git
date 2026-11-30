@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { RepoWebhook, WebhookDelivery } from '../../types';
 import { listWebhookDeliveries, redeliverWebhook, rotateWebhookSecret, testWebhook, updateWebhook } from '../../services/webhookService';
 import { formatTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 import { toLocalizedErrorMessage, type TranslateFn } from '../../lib/backendErrors';
 
 export type Notice = (type: 'success' | 'error', text: string) => void;
@@ -25,12 +25,7 @@ export function DeliveryStatusBadge({ status }: { status: WebhookDelivery['statu
   return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${tone}`}>{label}</span>;
 }
 
-async function runHookAction(
-  showNotice: Notice,
-  t: TranslateFn,
-  successMessage: string,
-  action: () => Promise<unknown>,
-): Promise<void> {
+async function runHookAction(showNotice: Notice, t: TranslateFn, successMessage: string, action: () => Promise<unknown>): Promise<void> {
   try {
     await action();
     showNotice('success', successMessage);
@@ -102,15 +97,10 @@ export function WebhookRow({
 
   const sendTest = () =>
     void withWorking(() =>
-      runHookAction(
-        showNotice,
-        t,
-        t('webhooks.testSent', 'Test Ping Sent. See Delivery History.'),
-        async () => {
-          await testWebhook(owner, repo, hook.id);
-          await loadDeliveries();
-        },
-      ),
+      runHookAction(showNotice, t, t('webhooks.testSent', 'Test Ping Sent. See Delivery History.'), async () => {
+        await testWebhook(owner, repo, hook.id);
+        await loadDeliveries();
+      }),
     );
 
   const rotateSecret = () =>

@@ -23,7 +23,7 @@ async function runImportJob(env: Env, fullName: string, jobId: string): Promise<
   const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
   const fail = async (message: string): Promise<void> => {
     logger.error(`Import ${jobId} for ${fullName} failed: ${message}`);
-    await importDAO.markFailed(jobId, message, TimestampUtil.getCurrentUnixTimestampInSeconds()).catch(() => undefined);
+    await importDAO.markFailed(jobId, message, TimestampUtil.getCurrentUnixTimestampInSeconds()).catch(() => {});
   };
   try {
     // Route via the canonical lowercase DO key (see doStubs.getRepoStub):
@@ -44,9 +44,9 @@ async function runImportJob(env: Env, fullName: string, jobId: string): Promise<
     // Preserve the upstream default branch so clones and default reads land
     // on real content when the source lives off `main`. Best-effort.
     if (symbolicHead && symbolicHead.startsWith('refs/heads/') && importedRefs.includes(symbolicHead)) {
-      await stub.setDefaultBranch(symbolicHead.slice('refs/heads/'.length)).catch(() => undefined);
+      await stub.setDefaultBranch(symbolicHead.slice('refs/heads/'.length)).catch(() => {});
     }
-    await importDAO.markDone(jobId, JSON.stringify(refs), importedRefs.length, now).catch(() => undefined);
+    await importDAO.markDone(jobId, JSON.stringify(refs), importedRefs.length, now).catch(() => {});
     logger.info(`Import ${jobId} for ${fullName} done: ${importedRefs.length} refs`);
   } catch (error) {
     await fail(error instanceof Error ? error.message : 'import failed');

@@ -3,6 +3,7 @@ import { NotificationService } from '@edge-git/backend-services/social/Notificat
 import type { IRealtimePublisher } from '@edge-git/backend-services/ports';
 import { mapRepoEventToWebhookEvent } from '@edge-git/backend-services/webhook';
 import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
+import { createLogger } from '@edge-git/backend-runtime/logger';
 import type { WebhookEventName } from '@edge-git/shared';
 import type { RepoEventType } from '@edge-git/backend-data/dao';
 import type { RealtimeWorker } from '@edge-git/background';
@@ -22,11 +23,13 @@ interface SocialEmitInput {
   mentionText?: string | null;
 }
 
+const logger = createLogger('SocialEmit');
+
 // Observer fan-out: social writes must never fail the user-visible mutation.
 // All failures are logged secret-safe and swallowed (fail-open by design,
 // documented per call site).
 function logSocialFailure(message: string, context: string, fullName: string, error: unknown): void {
-  console.error(message, context, fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+  logger.error(message, context, fullName, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
 }
 
 // Best-effort activity + notification fan-out for issue/PR/fork/push flows.
@@ -143,7 +146,7 @@ async function flushDueWebhookDeliveries(env: Env, limit = 50): Promise<{ proces
   try {
     return await createRequestScope(env).get(Tokens.WebhookDeliveryService).processDue({ limit });
   } catch (error) {
-    console.error('Failed to flush webhook deliveries', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
+    logger.error('Failed to flush webhook deliveries', ErrorSanitizationUtil.sanitizeErrorForLogging(error));
     return { processed: 0, succeeded: 0, failed: 0 };
   }
 }

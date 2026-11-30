@@ -35,4 +35,4 @@ export function ModalEmpty({ message }: { message: string }) {
   return <div className="text-center text-[var(--color-text-muted)] py-10 text-sm">{message}</div>;
 }
 
-export {ModalShell} from '@rexezuge/web';
+export { ModalShell } from '@rexezuge/web';

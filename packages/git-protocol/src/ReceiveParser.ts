@@ -37,29 +37,28 @@ export function parseReceivePackRequest(data: Uint8Array): { commands: Command[]
       break;
     }
 
-    if (packet.type === 'data') {
-      const line = PktLine.decodeText(packet.data).trim();
+    if (packet.type !== 'data') continue;
+    const line = PktLine.decodeText(packet.data).trim();
 
-      const nullIdx = line.indexOf('\0');
-      const refLine = nullIdx === -1 ? line : line.slice(0, Math.max(0, nullIdx));
-      const caps = nullIdx === -1 ? [] : line.slice(Math.max(0, nullIdx + 1)).split(' ');
+    const nullIdx = line.indexOf('\0');
+    const refLine = nullIdx === -1 ? line : line.slice(0, Math.max(0, nullIdx));
+    const caps = nullIdx === -1 ? [] : line.slice(Math.max(0, nullIdx + 1)).split(' ');
 
-      const parts = refLine.split(' ');
-      // Strict split: ref names cannot contain spaces, so a line that does not
-      // split into exactly 3 parts is malformed — throw so callers return 400
-      // instead of silently treating a push as a no-op success.
-      if (parts.length !== 3) {
-        throw new Error(`Malformed receive-pack line: expected 3 parts, got ${parts.length}`);
-      }
-      commands.push({
-        oldOid: parts[0],
-        newOid: parts[1],
-        ref: parts[2],
-      });
+    const parts = refLine.split(' ');
+    // Strict split: ref names cannot contain spaces, so a line that does not
+    // split into exactly 3 parts is malformed — throw so callers return 400
+    // instead of silently treating a push as a no-op success.
+    if (parts.length !== 3) {
+      throw new Error(`Malformed receive-pack line: expected 3 parts, got ${parts.length}`);
+    }
+    commands.push({
+      oldOid: parts[0],
+      newOid: parts[1],
+      ref: parts[2],
+    });
 
-      if (caps.length > 0 && capabilities.length === 0) {
-        capabilities = caps;
-      }
+    if (caps.length > 0 && capabilities.length === 0) {
+      capabilities = caps;
     }
   }
 
@@ -127,14 +126,20 @@ export function validateReceivePackCommands(commands: Command[]): string | null 
 }
 
 function isValidRefName(ref: string): boolean {
-  if (!ref || ref.length > 255) return false;
-  if (!ref.startsWith('refs/')) return false;
-  if (ref.includes('..') || ref.includes('//')) return false;
-  if (ref.endsWith('/') || ref.endsWith('.') || ref.endsWith('.lock')) return false;
+  if (
+    !ref ||
+    ref.length > 255 ||
+    !ref.startsWith('refs/') ||
+    ref.includes('..') ||
+    ref.includes('//') ||
+    ref.endsWith('/') ||
+    ref.endsWith('.') ||
+    ref.endsWith('.lock')
+  )
+    return false;
   for (const ch of ref) {
     const code = ch.codePointAt(0) ?? 0;
-    if (code === 0x7f || code === 0x5c || code <= 0x20) return false;
-    if ('~^:?*[]@{'.includes(ch)) return false;
+    if (code === 0x7f || code === 0x5c || code <= 0x20 || '~^:?*[]@{'.includes(ch)) return false;
   }
   return ref.split('/').every((seg) => seg.length > 0 && seg !== '.' && seg !== '..' && seg !== '@' && REF_SEGMENT_RE.test(seg));
 }

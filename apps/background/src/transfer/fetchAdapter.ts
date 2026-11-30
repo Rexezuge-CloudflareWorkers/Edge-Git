@@ -13,10 +13,10 @@ interface FetchAdapterOptions {
 }
 
 /**
- * Pure redirect-budget specification. Centralizes the clamp so the transfer
- * client and the adapter agree on the hop limit (previously the client
- * accepted `maxRedirects` but silently ignored it).
- */
+Pure redirect-budget specification. Centralizes the clamp so the transfer
+client and the adapter agree on the hop limit (previously the client
+accepted `maxRedirects` but silently ignored it).
+*/
 function resolveMaxRedirects(raw: unknown): number {
   if (raw === undefined) return DEFAULT_MAX_REDIRECT_HOPS;
   if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw > 10) {
@@ -52,7 +52,7 @@ async function fetchNoAutoRedirect(url: string, init: RequestInit, maxRedirects:
     const location = res.headers.get('location');
     if (!location) return res;
     if (hop === budget) {
-      await res.arrayBuffer().catch(() => undefined);
+      await res.arrayBuffer().catch(() => {});
       throw new Error(`too many redirects (limit ${budget})`);
     }
     const next = new URL(location, current).href;
@@ -65,7 +65,7 @@ async function fetchNoAutoRedirect(url: string, init: RequestInit, maxRedirects:
       delete rest.body;
       currentInit = { ...rest, redirect: 'manual' };
     }
-    await res.arrayBuffer().catch(() => undefined);
+    await res.arrayBuffer().catch(() => {});
   }
   throw new Error(`too many redirects (limit ${budget})`);
 }

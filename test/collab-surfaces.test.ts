@@ -18,7 +18,7 @@ function fakeProjectDAO(overrides: Record<string, (...args: never[]) => Promise<
   ];
   return {
     nextNumber: async () => 1,
-    createProject: async () => undefined,
+    createProject: async () => {},
     listByRepo: async () => [],
     getByNumber: async () => ({
       id: 'p1',
@@ -43,22 +43,22 @@ function fakeProjectDAO(overrides: Record<string, (...args: never[]) => Promise<
       updated_at: 1,
     }),
     countByRepo: async () => 0,
-    setStatus: async () => undefined,
-    updateProject: async () => undefined,
-    deleteProject: async () => undefined,
-    createColumn: async () => undefined,
+    setStatus: async () => {},
+    updateProject: async () => {},
+    deleteProject: async () => {},
+    createColumn: async () => {},
     listColumns: async () => columns,
     getColumn: async (id: string) => columns.find((c) => c.id === id) ?? null,
-    renameColumn: async () => undefined,
-    deleteColumn: async () => undefined,
-    createCard: async () => undefined,
+    renameColumn: async () => {},
+    deleteColumn: async () => {},
+    createCard: async () => {},
     listCards: async () => [],
     getCard: async () => null,
-    moveCard: async () => undefined,
-    setCardArchived: async () => undefined,
-    deleteCard: async () => undefined,
+    moveCard: async () => {},
+    setCardArchived: async () => {},
+    deleteCard: async () => {},
     countCardsInColumn: async () => 0,
-    deleteByRepo: async () => undefined,
+    deleteByRepo: async () => {},
     ...overrides,
   };
 }
@@ -87,7 +87,7 @@ describe('collab surfaces: projects', () => {
 
   it('rejects blank titles and duplicate column names', async () => {
     const svc = new ProjectService(env, { projectDAO: async () => fakeProjectDAO() as never });
-    await expect(svc.createProject('r1', { title: '   ' }, 'a@x.com')).rejects.toThrow('title is required');
+    await expect(svc.createProject('r1', { title: ' '.repeat(3) }, 'a@x.com')).rejects.toThrow('title is required');
     await expect(svc.createColumn('r1', 1, { title: 'todo' })).rejects.toThrow('a column with this title already exists');
   });
 
@@ -125,22 +125,22 @@ describe('collab surfaces: discussions', () => {
       listCategories: async () => [],
       getCategoryBySlug: async () => null,
       getCategoryById: async () => null,
-      createCategory: async () => undefined,
+      createCategory: async () => {},
       ensureDefaultCategories: async () => [],
-      createDiscussion: async () => undefined,
+      createDiscussion: async () => {},
       listByRepo: async () => [],
       getByNumber: async () => null,
       getById: async () => null,
       countByRepo: async () => 0,
-      setStatus: async () => undefined,
-      updateDiscussion: async () => undefined,
-      deleteDiscussion: async () => undefined,
-      createComment: async () => undefined,
+      setStatus: async () => {},
+      updateDiscussion: async () => {},
+      deleteDiscussion: async () => {},
+      createComment: async () => {},
       listComments: async () => [],
       getComment: async () => null,
-      updateComment: async () => undefined,
-      deleteComment: async () => undefined,
-      deleteByRepo: async () => undefined,
+      updateComment: async () => {},
+      deleteComment: async () => {},
+      deleteByRepo: async () => {},
       ...overrides,
     };
   }
@@ -195,7 +195,7 @@ describe('collab surfaces: discussions', () => {
 describe('collab surfaces: wiki', () => {
   function wikiDAO(overrides: Record<string, (...args: never[]) => Promise<never>> = {}) {
     return {
-      createPage: async () => undefined,
+      createPage: async () => {},
       listByRepo: async () => [],
       getBySlug: async () => null,
       countByRepo: async () => 0,
@@ -210,10 +210,10 @@ describe('collab surfaces: wiki', () => {
         created_at: 1,
         updated_at: 2,
       }),
-      deletePage: async () => undefined,
+      deletePage: async () => {},
       listRevisions: async () => [],
       searchByRepo: async () => [],
-      deleteByRepo: async () => undefined,
+      deleteByRepo: async () => {},
       ...overrides,
     };
   }
@@ -248,7 +248,7 @@ describe('collab surfaces: wiki', () => {
 
   it('normalizes titles to slugs', () => {
     expect(titleToSlug('Hello, World!')).toBe('hello-world');
-    expect(titleToSlug('   ')).toBe('untitled');
+    expect(titleToSlug(' '.repeat(3))).toBe('untitled');
     expect(isValidWikiSlug('home')).toBe(true);
     expect(isValidWikiSlug('Bad_Slug')).toBe(false);
     expect(normalizeWikiSlug('  A--B  ')).toBe('a-b');
@@ -258,16 +258,16 @@ describe('collab surfaces: wiki', () => {
 describe('collab surfaces: snippets', () => {
   function snippetDAO(overrides: Record<string, (...args: never[]) => Promise<never>> = {}) {
     return {
-      createSnippet: async () => undefined,
-      addFile: async () => undefined,
+      createSnippet: async () => {},
+      addFile: async () => {},
       getById: async () => null,
       listByOwner: async () => [],
       listPublic: async () => [],
       countByOwner: async () => 0,
       listFiles: async () => [],
-      updateSnippet: async () => undefined,
-      replaceFiles: async () => undefined,
-      deleteSnippet: async () => undefined,
+      updateSnippet: async () => {},
+      replaceFiles: async () => {},
+      deleteSnippet: async () => {},
       searchPublic: async () => [],
       ...overrides,
     };
@@ -339,6 +339,6 @@ describe('collab surfaces: web helpers', () => {
     expect(positionBetween(2, null)).toBe(3);
     expect(positionBetween(1, 3)).toBe(2);
     expect(isValidPosition(1.5)).toBe(true);
-    expect(isValidPosition(Number.NaN)).toBe(false);
+    expect(isValidPosition(NaN)).toBe(false);
   });
 });

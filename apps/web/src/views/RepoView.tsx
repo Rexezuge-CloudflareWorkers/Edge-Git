@@ -14,7 +14,7 @@ import { PullsTab } from '../components/repo/PullsTab';
 import { ReleasesTab } from '../components/repo/ReleasesTab';
 import { WikiTab } from '../components/repo/WikiTab';
 import { RepoSettingsTab } from '../components/repo/RepoSettingsTab';
-import { Card } from '../components/ui/Card';
+import { Card } from '@rexezuge/web';
 import { AppPage } from '../components/layout/AppPage';
 import { LoadingSpinner } from '../components/layout/PageState';
 import { parseEnumParam, writeParams } from '../lib/urlParams';
@@ -129,7 +129,9 @@ export function RepoView({
     return (
       <AppPage>
         <Card>
-          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">{t('repos.repositoryNotFound', 'Repository Not Found')}</h1>
+          <h1 className="text-lg font-semibold text-[var(--color-text-primary)]">
+            {t('repos.repositoryNotFound', 'Repository Not Found')}
+          </h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             {t('repos.repositoryNotFoundDescription', '{{owner}}/{{repo}} Does Not Exist Or You Do Not Have Access To It.', {
               owner,

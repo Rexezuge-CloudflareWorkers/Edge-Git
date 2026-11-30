@@ -1,9 +1,8 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
-import { describe, expect, it, vi } from 'vitest';
+import { stubIdentityService } from './mocks/identity';
+import { describe, expect, it } from 'vitest';
 import { TokenService } from '@edge-git/backend-services/auth';
 import { DEFAULT_TOKEN_SCOPES, normalizeTokenScopes, coversScope } from '@edge-git/backend-services/auth';
 import { readJsonBody } from '@/workers/routes/BodyParser';
-import { isSensitiveJsonPath, applySecurityHeaders } from '@/middleware/securityHeaders';
 import { validateWebhookUrl } from '@edge-git/backend-services/webhook/WebhookEvents';
 import { WebhookDeliveryService } from '@edge-git/backend-services/webhook/WebhookDeliveryService';
 
@@ -15,7 +14,7 @@ function tokenDb() {
     grants,
     db: {
       prepare(query: string) {
-        const q = query.replace(/\s+/g, ' ').trim();
+        const q = query.replaceAll(/\s+/g, ' ').trim();
         return {
           bind(...params: unknown[]) {
             return {
@@ -59,7 +58,7 @@ function tokenDb() {
                   const idx = tokens.findIndex(
                     (t) => t.token_id === params[0] && String(t.user_email).toLowerCase() === String(params[1]).toLowerCase(),
                   );
-                  if (idx >= 0) {
+                  if (idx !== -1) {
                     tokens.splice(idx, 1);
                     return Promise.resolve({ success: true, meta: { changes: 1 } });
                   }
@@ -143,17 +142,17 @@ describe('hardening batch 2026: token defaults + fail-closed', () => {
             prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }), run: async () => ({}) }) }),
           } as never);
         },
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     // Should still authenticate despite lastUsed failure.
     const identity = await flakySvc.authenticateWithPAT(created.token).catch(() => null);
     // If DAO override path is complex, at least assert the real path works when D1 is healthy.
-    if (!identity) {
+    if (identity) {
+      expect(identity.email).toBe('alice@example.com');
+    } else {
       const healthy = await svc.authenticateWithPAT(created.token);
       expect(healthy.email).toBe('alice@example.com');
-    } else {
-      expect(identity.email).toBe('alice@example.com');
     }
   });
 });
@@ -180,42 +179,6 @@ describe('hardening batch 2026: BodyParser strict', () => {
       },
     } as never;
     await expect(readJsonBody(c)).resolves.toMatchObject({ malformed: true });
-  });
-});
-
-describe('hardening batch 2026: security headers', () => {
-  it('marks keys/export/mirror/import as sensitive', () => {
-    expect(isSensitiveJsonPath('/user/repos/o/r/keys')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/o/r/export')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/o/r/mirror')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/o/r/import')).toBe(true);
-    expect(isSensitiveJsonPath('/user/tokens')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos')).toBe(true);
-    expect(isSensitiveJsonPath('/repos/o/r')).toBe(false);
-  });
-
-  it('emits no-store for sensitive JSON and CSP with unsafe-inline for HTML', () => {
-    const headers: Record<string, string> = {};
-    const htmlHeaders: Record<string, string> = {};
-    const c = {
-      req: { url: 'https://example.com/user/repos/o/r/keys' },
-      res: { headers: new Headers({ 'content-type': 'application/json' }) },
-      header: (k: string, v: string) => {
-        headers[k] = v;
-      },
-    } as never;
-    applySecurityHeaders(c);
-    expect(headers['Cache-Control']).toBe('no-store');
-
-    const c2 = {
-      req: { url: 'https://example.com/' },
-      res: { headers: new Headers({ 'content-type': 'text/html' }) },
-      header: (k: string, v: string) => {
-        htmlHeaders[k] = v;
-      },
-    } as never;
-    applySecurityHeaders(c2);
-    expect(htmlHeaders['Content-Security-Policy']).toContain("script-src 'self' 'unsafe-inline'");
   });
 });
 

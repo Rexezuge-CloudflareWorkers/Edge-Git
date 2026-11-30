@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../components/ui/Card';
+import { Card } from '@rexezuge/web';
 import { ContextBar } from '../components/layout/ContextBar';
 import { SegmentedTabs } from '../components/layout/SegmentedTabs';
 import { AppPage } from '../components/layout/AppPage';
@@ -93,7 +93,12 @@ export function SearchView({ showNotice }: { showNotice: (type: 'success' | 'err
         }
       />
       <AppPage>
-        <SegmentedTabs ariaLabel={t('search.categories', 'Search Categories')} tabs={searchTabs} value={type} onChange={(id) => switchTab(id as SearchTab)} />
+        <SegmentedTabs
+          ariaLabel={t('search.categories', 'Search Categories')}
+          tabs={searchTabs}
+          value={type}
+          onChange={(id) => switchTab(id as SearchTab)}
+        />
         {loading ? (
           <p className="text-sm text-[var(--color-text-secondary)]">{t('common.loading', 'Loading…')}</p>
         ) : query.length < 2 ? (

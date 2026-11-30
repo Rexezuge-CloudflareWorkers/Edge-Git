@@ -33,7 +33,13 @@ class NamespaceDAO extends BaseDAO {
     orgId?: string | null;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO namespaces (username_ci, kind, user_email, org_id, created_at) VALUES (?, ?, ?, ?, ?)', [input.usernameCi, input.kind, input.userEmail ?? null, input.orgId ?? null, input.now]);
+    await this.run('INSERT INTO namespaces (username_ci, kind, user_email, org_id, created_at) VALUES (?, ?, ?, ?, ?)', [
+      input.usernameCi,
+      input.kind,
+      input.userEmail ?? null,
+      input.orgId ?? null,
+      input.now,
+    ]);
   }
 
   public async claimIgnore(input: {
@@ -43,7 +49,13 @@ class NamespaceDAO extends BaseDAO {
     orgId?: string | null;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT OR IGNORE INTO namespaces (username_ci, kind, user_email, org_id, created_at) VALUES (?, ?, ?, ?, ?)', [input.usernameCi, input.kind, input.userEmail ?? null, input.orgId ?? null, input.now]);
+    await this.run('INSERT OR IGNORE INTO namespaces (username_ci, kind, user_email, org_id, created_at) VALUES (?, ?, ?, ?, ?)', [
+      input.usernameCi,
+      input.kind,
+      input.userEmail ?? null,
+      input.orgId ?? null,
+      input.now,
+    ]);
   }
 
   public async release(usernameCi: string): Promise<void> {

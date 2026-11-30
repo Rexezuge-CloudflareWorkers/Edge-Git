@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AuditLogEntry } from '../../types';
 import { loadOrgAudit } from '../../services/teamService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Button, Card, CardHeader, CardTitle, Input } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
-import { Input } from '../ui/Input';
 import { RefreshButton } from '../shared/RefreshButton';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

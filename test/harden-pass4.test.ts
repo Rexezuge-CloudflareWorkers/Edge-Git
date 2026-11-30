@@ -27,9 +27,9 @@ import { countVisibleRepos, deduplicateRepoRows, filterVisibleOrgUsernames } fro
 import { selectUntaggedTags } from '../apps/web/src/components/repo/useReleases';
 
 /**
- * Hardening pass 4: covers the extracted specifications/policies/builders
- * plus the DomainEventBus mediator and the web/route splits.
- */
+Hardening pass 4: covers the extracted specifications/policies/builders
+plus the DomainEventBus mediator and the web/route splits.
+*/
 describe('pass4: UpdateClause builder', () => {
   it('builds SET clauses preserving assignment order', () => {
     expect(buildSetClause([])).toEqual({ clause: '', values: [] });
@@ -223,7 +223,7 @@ describe('pass4: DomainEventBus mediator', () => {
       },
     ]);
     await expect(
-      bus.emit({ type: 'realtime.publish', input: {} as never, via: { publishToShard: async () => undefined } }),
+      bus.emit({ type: 'realtime.publish', input: {} as never, via: { publishToShard: async () => {} } }),
     ).resolves.toBeUndefined();
   });
 
@@ -250,7 +250,7 @@ describe('pass4: transport subscribers', () => {
   }
 
   it('audit subscriber delegates to AuditService', async () => {
-    const record = vi.fn(async () => undefined);
+    const record = vi.fn(async () => {});
     const container = fakeContainer({ [Tokens.AuditService]: { record } });
     await handleAuditRecord(container, { action: 'x' } as never);
     expect(record).toHaveBeenCalledTimes(1);
@@ -276,7 +276,7 @@ describe('pass4: transport subscribers', () => {
   });
 
   it('realtime subscriber respects the disabled guard and channels', async () => {
-    const publishToShard = vi.fn(async () => undefined);
+    const publishToShard = vi.fn(async () => {});
     const enabled = fakeContainer({ [Tokens.AppConfig]: { isRealtimeEnabled: () => true } });
     const disabled = fakeContainer({ [Tokens.AppConfig]: { isRealtimeEnabled: () => false } });
     const input = {
@@ -299,7 +299,7 @@ describe('pass4: transport subscribers', () => {
   it('check subscriber validates SHAs and builds per-SHA channels', async () => {
     expect(CHECK_SHA_RE.test('abc123')).toBe(true);
     expect(CHECK_SHA_RE.test('nope!')).toBe(false);
-    const publishToShard = vi.fn(async () => undefined);
+    const publishToShard = vi.fn(async () => {});
     const container = fakeContainer({ [Tokens.AppConfig]: { isRealtimeEnabled: () => true } });
     await handleCheckUpdated(
       container,
@@ -330,7 +330,11 @@ describe('pass4: CODEOWNERS probe helpers', () => {
   });
 
   it('returns [] when nothing matches', async () => {
-    const stub = { getBlob: async () => Promise.reject(new Error('miss')) };
+    const stub = {
+      getBlob: async () => {
+        throw new Error('miss');
+      },
+    };
     expect(await probeCodeownerCandidates(stub, 'main')).toEqual([]);
   });
 

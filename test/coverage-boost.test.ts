@@ -10,7 +10,8 @@ import {
   RetryableError,
   UnauthorizedError,
 } from '@rexezuge/errors';
-import { mapServiceError, hideExistence } from '@edge-git/backend-services/errors';
+import { mapError } from '@rexezuge/http';
+import { hideExistence } from '@edge-git/backend-services/errors';
 import { ConsoleLogger, FixedClock, NullLogger, SystemClock, createServiceContext } from '@edge-git/backend-runtime/di/ServiceContext';
 import { SearchService } from '@edge-git/backend-services/search';
 import { coversScope } from '@edge-git/backend-services/auth/TokenScopes';
@@ -37,9 +38,9 @@ describe('@rexezuge/errors constructors', () => {
   });
 
   it('maps unknown errors to generic 500', () => {
-    expect(mapServiceError(new Error('D1 secret')).status).toBe(500);
-    expect(mapServiceError(new Error('D1 secret')).body.Exception?.Message ?? '').not.toContain('D1');
-    expect(mapServiceError(new UnauthorizedError('denied')).status).toBe(401);
+    expect(mapError(new Error('D1 secret')).status).toBe(500);
+    expect(mapError(new Error('D1 secret')).body.Exception?.Message ?? '').not.toContain('D1');
+    expect(mapError(new UnauthorizedError('denied')).status).toBe(401);
   });
 
   it('hideExistence swallows to null', async () => {
@@ -112,11 +113,11 @@ describe('web helpers parity', () => {
   });
 
   it('prefers authed path with public fallback', async () => {
-    const realFetch = globalThis.fetch;
+    const realFetch = fetch;
     let calls = 0;
     (globalThis as { fetch: typeof fetch }).fetch = (async (url: string | URL | Request) => {
       calls += 1;
-      const href = String(url);
+      const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
       if (href.includes('/user/')) return new Response('boom', { status: 500 });
       return Response.json({ ok: true });
     }) as typeof fetch;

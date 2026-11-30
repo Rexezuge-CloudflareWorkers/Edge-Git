@@ -19,6 +19,7 @@ import { WebhookDeliveryService } from '@edge-git/backend-services/webhook/Webho
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
 import { CRON_TASK_DEFINITIONS, WebhookDeliveryTask } from '@edge-git/background/scheduled';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
+import { appRequest } from './helpers/app-request';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -38,7 +39,7 @@ function createWebhookFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM users WHERE lower(email)')) {
@@ -53,8 +54,7 @@ function createWebhookFakeDb() {
           const row = state.namespaces.find((n) => n.username_ci === params[0]);
           return Promise.resolve((row ?? null) as T | null);
         }
-        if (q.includes('FROM organizations')) return Promise.resolve(null);
-        if (q.includes('FROM repo_collaborators')) return Promise.resolve(null);
+        if (q.includes('FROM organizations') || q.includes('FROM repo_collaborators')) return Promise.resolve(null);
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
           const row = state.repos.find(
             (r) =>
@@ -117,7 +117,8 @@ function createWebhookFakeDb() {
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email, username: null, updated_at: null });
+          if (state.users.every((u) => u.email !== email))
+            state.users.push({ email, created_at, id, current_email, username: null, updated_at: null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET')) {
@@ -135,7 +136,7 @@ function createWebhookFakeDb() {
         }
         if (q.includes('INTO namespaces')) {
           const [username_ci, kind, user_email, org_id, created_at] = params as [string, string, string, null, number];
-          if (!state.namespaces.some((n) => n.username_ci === username_ci)) {
+          if (state.namespaces.every((n) => n.username_ci !== username_ci)) {
             state.namespaces.push({ username_ci, kind, user_email, org_id, created_at });
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -143,8 +144,9 @@ function createWebhookFakeDb() {
         if (q.startsWith('INSERT INTO repo_webhooks')) {
           // Envelope-only shape since 0027 (no plaintext `secret` column):
           // (id, repoId, url, urlPrefix, suffix, creator, created, updated, enc, iv).
-          const [id, repository_id, url, url_prefix, secret_suffix, creator_email, created_at, updated_at] =
-            params as Array<string | number>;
+          const [id, repository_id, url, url_prefix, secret_suffix, creator_email, created_at, updated_at] = params as Array<
+            string | number
+          >;
           state.hooks.push({
             id,
             repository_id,
@@ -169,7 +171,7 @@ function createWebhookFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO webhook_events')) {
           const [hook_id, event] = params as [string, string];
-          if (!state.hookEvents.some((e) => e.hook_id === hook_id && e.event === event)) state.hookEvents.push({ hook_id, event });
+          if (state.hookEvents.every((e) => !(e.hook_id === hook_id && e.event === event))) state.hookEvents.push({ hook_id, event });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE repo_webhooks SET last_delivery_at')) {
@@ -205,7 +207,7 @@ function createWebhookFakeDb() {
         }
         if (q.startsWith('UPDATE repo_webhooks SET')) {
           const setClause = q.slice('UPDATE repo_webhooks SET'.length, q.indexOf(' WHERE '));
-          const cols = setClause.split(',').map((s) => s.trim().split(' ')[0]);
+          const cols = setClause.split(',').map((s) => s.trim().split(' ', 1)[0]);
           const [id, repositoryId] = params.slice(-2) as [string, string];
           const hook = state.hooks.find((h) => h.id === id && h.repository_id === repositoryId);
           if (hook) {
@@ -338,7 +340,7 @@ function routeEnv(db: D1Queryable) {
   };
 }
 
-const routeCtx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const routeCtx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 // Deterministic 256-bit AES-GCM test key (32 zero bytes, base64). Valid for
 // WebCrypto import; keeps route/fake-DB tests free of async key generation.
@@ -346,7 +348,7 @@ const TEST_ENCRYPTION_KEY = btoa('0'.repeat(32));
 
 async function callRoute(db: D1Queryable, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), routeEnv(db), routeCtx);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), routeEnv(db), routeCtx);
 }
 
 function json(method: string, body: unknown): RequestInit {
@@ -547,7 +549,7 @@ describe('WebhookService', () => {
     };
   }
 
-  function service(dao: ReturnType<typeof stubDao>, env: Record<string, unknown> = {}) {
+  function service(dao: ReturnType<typeof stubDao>) {
     return new WebhookService({ DB: {} } as never, { webhookDAO: async () => dao as never });
   }
 
@@ -687,7 +689,9 @@ describe('WebhookDeliveryService', () => {
     };
     const webhookDAO = {
       listByRepo: vi.fn().mockResolvedValue(deps.hooks ?? []),
-      listEvents: vi.fn(async (id: string) => eventsFor(((deps.hooks as Array<{ id: string }> | undefined) ?? []).find((h) => h.id === id) ?? { id })),
+      listEvents: vi.fn(async (id: string) =>
+        eventsFor(((deps.hooks as Array<{ id: string }> | undefined) ?? []).find((h) => h.id === id) ?? { id }),
+      ),
       getById: vi.fn(async (id: string) => (deps.hooks as Array<{ id: string }> | undefined)?.find((h) => h.id === id) ?? null),
       getByIdAndRepo: vi.fn(),
     };
@@ -714,7 +718,7 @@ describe('WebhookDeliveryService', () => {
     const svc = new WebhookDeliveryService({ DB: {} } as never, {
       webhookDAO: async () => webhookDAO as never,
       deliveryDAO: async () => deliveryDAO as never,
-      ...(deps.postJson ? { postJson: deps.postJson } : {}),
+      ...(deps.postJson && { postJson: deps.postJson }),
     });
     return { svc, webhookDAO, deliveryDAO, deliveries };
   }
@@ -773,13 +777,9 @@ describe('WebhookDeliveryService', () => {
   });
 
   it('retries retryable failures then fails terminally with auto-disable accounting', async () => {
-    const calls: unknown[] = [];
     const { svc, deliveryDAO, webhookDAO } = deliveryService({
       hooks: [hookRow()],
-      postJson: async () => {
-        calls.push(1);
-        return { httpStatus: 500, error: 'Webhook returned HTTP 500' };
-      },
+      postJson: async () => ({ httpStatus: 500, error: 'Webhook returned HTTP 500' }),
     });
     (deliveryDAO.listDue as ReturnType<typeof vi.fn>).mockResolvedValue([{ id: 'd1', hook_id: 'h1', payload: '{}', attempts: 0 }]);
     (deliveryDAO.getById as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'd1', hook_id: 'h1', payload: '{}', attempts: 0 });
@@ -890,7 +890,10 @@ describe('webhook composition and cron', () => {
         return new Response('ok', { status: 200 });
       }),
     );
-    await new WebhookDeliveryTask().run({ DB: db, WEBHOOK_ENCRYPTION_KEY_SECRET: { get: async () => TEST_ENCRYPTION_KEY } } as unknown as Env);
+    await new WebhookDeliveryTask().run({
+      DB: db,
+      WEBHOOK_ENCRYPTION_KEY_SECRET: { get: async () => TEST_ENCRYPTION_KEY },
+    } as unknown as Env);
     expect(posts).toHaveLength(1);
     expect(posts[0].url).toBe('https://hooks.example.com/x');
     const headers = posts[0].init.headers as Record<string, string>;
@@ -995,10 +998,10 @@ describe('webhook HTTP routes', () => {
       IMPORT_ENCRYPTION_KEY_SECRET: { get: async () => TEST_ENCRYPTION_KEY },
     };
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-    const listed = await worker.onRequest(new Request('https://git.example.com/user/repos/alice/demo/hooks'), strangerEnv, routeCtx);
+    const listed = await worker.onRequest(appRequest('https://git.example.com/user/repos/alice/demo/hooks'), strangerEnv, routeCtx);
     expect(listed.status).toBe(200);
     const denied = await worker.onRequest(
-      new Request('https://git.example.com/user/repos/alice/demo/hooks', json('POST', { url: 'https://hooks.example.com/evil' })),
+      appRequest('https://git.example.com/user/repos/alice/demo/hooks', json('POST', { url: 'https://hooks.example.com/evil' })),
       strangerEnv,
       routeCtx,
     );

@@ -18,8 +18,8 @@ function moveEnv(stubs: Record<string, Record<string, (...args: never[]) => unkn
   return {
     DB: db,
     REPO: {
-      getByName: (fullName: string) => stubs[fullName] ?? { setFullName: async () => undefined },
-      get: (fullName: string) => stubs[fullName] ?? { setFullName: async () => undefined },
+      getByName: (fullName: string) => stubs[fullName] ?? { setFullName: async () => {} },
+      get: (fullName: string) => stubs[fullName] ?? { setFullName: async () => {} },
       idFromName: (n: string) => n,
     },
     ENVIRONMENT: 'development',
@@ -29,11 +29,13 @@ function moveEnv(stubs: Record<string, Record<string, (...args: never[]) => unkn
 function gitStubs(refs: Array<{ ref: string; oid: string }> = [], failExport = false) {
   const deleted: string[] = [];
   const make = () => ({
-    setFullName: async () => undefined,
-    ensureRepoInitialized: async () => undefined,
+    setFullName: async () => {},
+    ensureRepoInitialized: async () => {},
     listRefs: async () => ({ refs, symbolicHead: null }),
     exportPack: failExport
-      ? async () => Promise.reject(new Error('pack too large'))
+      ? async () => {
+          throw new Error('pack too large');
+        }
       : async () => ({ oids: refs.map((r) => r.oid), pack: new Uint8Array([1]) }),
     importPack: async () => ({ importedRefs: refs.map((r) => r.ref) }),
     deleteRepo: async () => void deleted.push('x'),
@@ -94,7 +96,12 @@ describe('RepoMove fail-closed orchestration', () => {
 
   it('tolerates source and target purge failures', async () => {
     const refs = [{ ref: 'refs/heads/main', oid: 'a'.repeat(40) }];
-    const failingDelete = { ...gitStubs(refs).make(), deleteRepo: async () => Promise.reject(new Error('DO busy')) };
+    const failingDelete = {
+      ...gitStubs(refs).make(),
+      deleteRepo: async () => {
+        throw new Error('DO busy');
+      },
+    };
     const env = moveEnv({ 'alice/demo': gitStubs(refs).make(), 'bob/demo': failingDelete });
     // Source purge failure is best-effort: the move still reports success.
     const out = await moveOneRepo(env, 'a@x.com', { id: 'r1', name: 'demo', oldFull: 'alice/demo', newFull: 'bob/demo' });
@@ -141,7 +148,12 @@ describe('RepoMove fail-closed orchestration', () => {
     });
     const env = moveEnv({
       'alice/one': flakyExport(),
-      'bob/one': { ...flakyExport(), deleteRepo: async () => Promise.reject(new Error('DO busy')) },
+      'bob/one': {
+        ...flakyExport(),
+        deleteRepo: async () => {
+          throw new Error('DO busy');
+        },
+      },
       'alice/two': flakyExport(),
       'bob/two': flakyExport(),
     });
@@ -159,7 +171,9 @@ describe('RepoMove fail-closed orchestration', () => {
     const lists = { releases: false, assets: false };
     const source = {
       ...gitStubs(refs).make(),
-      getReleaseAsset: async () => Promise.reject(new Error('DO flap')),
+      getReleaseAsset: async () => {
+        throw new Error('DO flap');
+      },
     };
     const target = gitStubs(refs).make();
     const db = {
@@ -202,8 +216,7 @@ describe('RepoMove fail-closed orchestration', () => {
         bind: (..._params: unknown[]) => ({
           first: async () => null,
           all: async <T>() => {
-            if (query.includes('FROM releases WHERE')) throw new Error('D1 flap');
-            if (query.includes('FROM release_assets WHERE')) throw new Error('D1 flap');
+            if (query.includes('FROM releases WHERE') || query.includes('FROM release_assets WHERE')) throw new Error('D1 flap');
             return { results: [] as T[] };
           },
           run: async () => ({ success: true }),
@@ -223,7 +236,13 @@ describe('RepoMove fail-closed orchestration', () => {
     const env = {
       ...moveEnv({ 'alice/demo': make(), 'bob/demo': make() }),
       REALTIME_ENABLED: 'true',
-      REALTIME: { getByName: () => ({ publish: async () => Promise.reject(new Error('shard busy')) }) },
+      REALTIME: {
+        getByName: () => ({
+          publish: async () => {
+            throw new Error('shard busy');
+          },
+        }),
+      },
     } as unknown as Env;
     const out = await moveRepoDosForRename(env, 'alice@example.com', [
       { id: 'r1', name: 'demo', oldFull: 'alice/demo', newFull: 'bob/demo' },

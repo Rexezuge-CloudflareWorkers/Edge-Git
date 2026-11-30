@@ -25,8 +25,7 @@ function normalizeWikiSlug(raw: string): string {
 }
 
 function isValidWikiSlug(slug: string): boolean {
-  if (slug.length === 0 || slug.length > MAX_SLUG) return false;
-  if (slug.startsWith('-') || slug.endsWith('-') || slug.includes('--')) return false;
+  if (slug.length === 0 || slug.length > MAX_SLUG || slug.startsWith('-') || slug.endsWith('-') || slug.includes('--')) return false;
   for (const ch of slug) {
     if (ch !== '-' && !isAlnum(ch)) return false;
   }

@@ -9,7 +9,7 @@ import { maxTeamGrantRole } from '@edge-git/backend-services/permission';
 // runtime at module load, which breaks node vitest ESM in combination with
 // API route imports; `GitLogger` is dependency-free).
 import { consoleGitLogger, mergeGitLogger, nullGitLogger } from '@edge-git/git-service/GitLogger';
-import { rateLimit } from '@/middleware/rateLimit';
+import { rateLimit } from '@rexezuge/http';
 import { PushBodyInvalidError, PushProtectionsUnavailableError } from '@/workers/routes/PushProtections';
 import { getRepoSocial } from '@/workers/routes/RepoSocialHelper';
 
@@ -54,12 +54,7 @@ describe('harden all phases', () => {
     const legacy = () => Promise.resolve(41);
     // Missing table → fallback.
     await expect(
-      allocateNumberWithFallback(
-        () => Promise.reject(new Error('no such table: repo_number_counters')),
-        legacy,
-        'repo-1',
-        'issue',
-      ),
+      allocateNumberWithFallback(() => Promise.reject(new Error('no such table: repo_number_counters')), legacy, 'repo-1', 'issue'),
     ).resolves.toBe(41);
     // Missing column (deploy skew) → fallback via shared classifier.
     await expect(
@@ -94,12 +89,34 @@ describe('harden all phases', () => {
       { team_id: 't2', role: 'write' as const },
       { team_id: 't3', role: 'admin' as const },
     ];
-    expect(maxTeamGrantRole(grants, () => true, () => true)).toBe('admin');
     expect(
-      maxTeamGrantRole(grants, (id) => id === 't1', () => true),
+      maxTeamGrantRole(
+        grants,
+        () => true,
+        () => true,
+      ),
+    ).toBe('admin');
+    expect(
+      maxTeamGrantRole(
+        grants,
+        (id) => id === 't1',
+        () => true,
+      ),
     ).toBe('read');
-    expect(maxTeamGrantRole(grants, () => true, (id) => id === 't1')).toBe('read');
-    expect(maxTeamGrantRole([], () => true, () => true)).toBeNull();
+    expect(
+      maxTeamGrantRole(
+        grants,
+        () => true,
+        (id) => id === 't1',
+      ),
+    ).toBe('read');
+    expect(
+      maxTeamGrantRole(
+        [],
+        () => true,
+        () => true,
+      ),
+    ).toBeNull();
   });
 
   it('git loggers default to console sink, null logger silences', () => {

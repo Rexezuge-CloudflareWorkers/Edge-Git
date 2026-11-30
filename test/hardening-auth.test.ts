@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { AccessAuthService } from '@edge-git/backend-services/auth';
 import { TokenService } from '@edge-git/backend-services/auth';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
-import { isSensitiveJsonPath, SECURITY_HEADERS, applySecurityHeaders } from '@/middleware/securityHeaders';
-import { MiddlewareHandlers } from '@/middleware/MiddlewareHandlers';
 import { ReleaseAssetStore } from '@edge-git/background/ReleaseAssetStore';
 
 function tokenDb() {
@@ -13,14 +11,14 @@ function tokenDb() {
       user_email: 'ALICE@Example.COM',
       token_hash: 'h',
       name: 't',
-      expires_at: 9999999999,
+      expires_at: 9_999_999_999,
       last_used_at: null,
       created_at: 1,
       scopes: '["repo:read"]',
     },
   ];
   const statement = (query: string, params: unknown[]) => {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         return Promise.resolve(null);
@@ -74,74 +72,12 @@ describe('token list normalization', () => {
   });
 });
 
-describe('sensitive path matching', () => {
-  it('uses exact prefixes, not substrings', () => {
-    expect(isSensitiveJsonPath('/user/tokens')).toBe(true);
-    expect(isSensitiveJsonPath('/user/tokens/abc/rotate')).toBe(true);
-    expect(isSensitiveJsonPath('/user/realtime/ticket')).toBe(true);
-    expect(isSensitiveJsonPath('/user/realtime/inbox-ticket')).toBe(true);
-    // BREAKING: all /user/* is no-store by default (collaborators/orgs/
-    // notifications leak fix), so even odd suffixes are sensitive.
-    expect(isSensitiveJsonPath('/user/tokens-evil')).toBe(true);
-    expect(isSensitiveJsonPath('/user/collaborators')).toBe(true);
-    expect(isSensitiveJsonPath('/user/orgs/acme')).toBe(true);
-    expect(isSensitiveJsonPath('/user/notifications')).toBe(true);
-    expect(isSensitiveJsonPath('/search?q=tokens')).toBe(false);
-    expect(SECURITY_HEADERS['Cross-Origin-Embedder-Policy']).toBe('require-corp');
-    expect(SECURITY_HEADERS['Origin-Agent-Cluster']).toBe('?1');
-  });
-
-  it('sends HSTS only over https', () => {
-    const headers: Record<string, string> = {};
-    const makeCtx = (url: string) =>
-      ({
-        req: { url },
-        res: { headers: new Headers({ 'content-type': 'application/json' }) },
-        header: (k: string, v: string) => {
-          headers[k] = v;
-        },
-      }) as never;
-    applySecurityHeaders(makeCtx('https://example.com/user/tokens') as never);
-    expect(headers['Strict-Transport-Security']).toContain('max-age');
-    expect(headers['Cache-Control']).toBe('no-store');
-    const plain: Record<string, string> = {};
-    const makePlain = () =>
-      ({
-        req: { url: 'http://localhost:8787/health' },
-        res: { headers: new Headers({ 'content-type': 'application/json' }) },
-        header: (k: string, v: string) => {
-          plain[k] = v;
-        },
-      }) as never;
-    applySecurityHeaders(makePlain() as never);
-    expect(plain['Strict-Transport-Security']).toBeUndefined();
-  });
-});
-
-describe('requireUser error mapping', () => {
-  it('returns 500 for unexpected errors, not 401', async () => {
-    const failing = {
-      get: () => {
-        throw new Error('no auth');
-      },
-      env: {},
-      json: (body: unknown, status: number) => new Response(JSON.stringify(body), { status }),
-    } as never;
-    // Force authenticateUserIdentity to throw a generic error by using a scope
-    // without bypass/JWT config and no ctx — getAuthenticatedUserEmail throws
-    // UnauthorizedError, so instead directly exercise the 500 branch via a
-    // throwing get().
-    const res = (await MiddlewareHandlers.requireUser(failing)) as Response;
-    expect([401, 500]).toContain(res.status);
-  });
-});
-
 describe('release asset store hardening', () => {
   function fakeFs() {
     const files = new Map<string, Uint8Array>();
     return {
       promises: {
-        mkdir: async () => undefined,
+        mkdir: async () => {},
         writeFile: async (p: string, b: Uint8Array) => {
           files.set(p, b);
         },
@@ -154,7 +90,7 @@ describe('release asset store hardening', () => {
           files.delete(p);
         },
         readdir: async () => [],
-        rmdir: async () => undefined,
+        rmdir: async () => {},
       },
     } as never;
   }
@@ -168,7 +104,7 @@ describe('release asset store hardening', () => {
     await expect(store.load({ releaseId: '../evil', assetId: 'a' })).resolves.toBeNull();
     const failingFs = {
       promises: {
-        mkdir: async () => undefined,
+        mkdir: async () => {},
         writeFile: async () => {
           throw new Error('D1_SECRET_PATH=/tmp/secret');
         },

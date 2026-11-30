@@ -78,7 +78,26 @@ class PullRequestDAO extends BaseDAO {
     now: number;
     headRepositoryId?: string | null;
   }): Promise<void> {
-    await this.run('INSERT INTO pull_requests (id, repository_id, number, title, body, status, base_branch, head_branch, base_oid, head_oid, merge_base_oid, creator_email, merged_by, merged_at, created_at, updated_at, head_repository_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)', [input.id, input.repositoryId, input.number, input.title, input.body, 'open', input.baseBranch, input.headBranch, input.baseOid, input.headOid, input.mergeBaseOid, input.creatorEmail, input.now, input.now, input.headRepositoryId ?? null]);
+    await this.run(
+      'INSERT INTO pull_requests (id, repository_id, number, title, body, status, base_branch, head_branch, base_oid, head_oid, merge_base_oid, creator_email, merged_by, merged_at, created_at, updated_at, head_repository_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.number,
+        input.title,
+        input.body,
+        'open',
+        input.baseBranch,
+        input.headBranch,
+        input.baseOid,
+        input.headOid,
+        input.mergeBaseOid,
+        input.creatorEmail,
+        input.now,
+        input.now,
+        input.headRepositoryId ?? null,
+      ],
+    );
   }
 
   // `full_name` / `head_full_name` are computed from `repositories` (0024
@@ -89,7 +108,9 @@ class PullRequestDAO extends BaseDAO {
 
   public async listByRepo(repositoryId: string, limit = 50): Promise<PullRequestRow[]> {
     const result = await this.database
-      .prepare(`SELECT pull_requests.*, ${PullRequestDAO.NAME_ALIASES} FROM pull_requests WHERE repository_id = ? ORDER BY number DESC LIMIT ?`)
+      .prepare(
+        `SELECT pull_requests.*, ${PullRequestDAO.NAME_ALIASES} FROM pull_requests WHERE repository_id = ? ORDER BY number DESC LIMIT ?`,
+      )
       .bind(repositoryId, limit)
       .all<PullRequestRow>();
     return result.results ?? [];
@@ -114,7 +135,10 @@ class PullRequestDAO extends BaseDAO {
   }
 
   public async markMerged(id: string, mergedBy: string, commitOid: string | null, now: number): Promise<void> {
-    await this.run('UPDATE pull_requests SET status = ?, merged_by = ?, merged_at = ?, head_oid = COALESCE(?, head_oid), updated_at = ? WHERE id = ?', ['merged', mergedBy, now, commitOid, now, id]);
+    await this.run(
+      'UPDATE pull_requests SET status = ?, merged_by = ?, merged_at = ?, head_oid = COALESCE(?, head_oid), updated_at = ? WHERE id = ?',
+      ['merged', mergedBy, now, commitOid, now, id],
+    );
   }
 
   public async updateOids(
@@ -122,7 +146,10 @@ class PullRequestDAO extends BaseDAO {
     oids: { baseOid?: string | null; headOid?: string | null; mergeBaseOid?: string | null },
     now: number,
   ): Promise<void> {
-    await this.run('UPDATE pull_requests SET base_oid = COALESCE(?, base_oid), head_oid = COALESCE(?, head_oid), merge_base_oid = COALESCE(?, merge_base_oid), updated_at = ? WHERE id = ?', [oids.baseOid ?? null, oids.headOid ?? null, oids.mergeBaseOid ?? null, now, id]);
+    await this.run(
+      'UPDATE pull_requests SET base_oid = COALESCE(?, base_oid), head_oid = COALESCE(?, head_oid), merge_base_oid = COALESCE(?, merge_base_oid), updated_at = ? WHERE id = ?',
+      [oids.baseOid ?? null, oids.headOid ?? null, oids.mergeBaseOid ?? null, now, id],
+    );
   }
 
   public async setDraft(id: string, isDraft: boolean, now: number): Promise<void> {
@@ -130,7 +157,7 @@ class PullRequestDAO extends BaseDAO {
       .prepare('UPDATE pull_requests SET is_draft = ?, updated_at = ? WHERE id = ?')
       .bind(isDraft ? 1 : 0, now, id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 
   public async setMilestone(id: string, milestoneId: string | null, now: number): Promise<void> {
@@ -138,12 +165,16 @@ class PullRequestDAO extends BaseDAO {
       .prepare('UPDATE pull_requests SET milestone_id = ?, updated_at = ? WHERE id = ?')
       .bind(milestoneId, id, now)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {
-    await this.run('DELETE FROM pull_request_reviews WHERE pull_request_id IN (SELECT id FROM pull_requests WHERE repository_id = ?)', [repositoryId]);
-    await this.run('DELETE FROM pull_request_comments WHERE pull_request_id IN (SELECT id FROM pull_requests WHERE repository_id = ?)', [repositoryId]);
+    await this.run('DELETE FROM pull_request_reviews WHERE pull_request_id IN (SELECT id FROM pull_requests WHERE repository_id = ?)', [
+      repositoryId,
+    ]);
+    await this.run('DELETE FROM pull_request_comments WHERE pull_request_id IN (SELECT id FROM pull_requests WHERE repository_id = ?)', [
+      repositoryId,
+    ]);
     await this.run('DELETE FROM pull_requests WHERE repository_id = ?', [repositoryId]);
   }
 
@@ -156,7 +187,10 @@ class PullRequestDAO extends BaseDAO {
     commitOid: string | null;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO pull_request_reviews (id, pull_request_id, author_email, state, body, commit_oid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [input.id, input.pullRequestId, input.authorEmail, input.state, input.body, input.commitOid, input.now]);
+    await this.run(
+      'INSERT INTO pull_request_reviews (id, pull_request_id, author_email, state, body, commit_oid, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [input.id, input.pullRequestId, input.authorEmail, input.state, input.body, input.commitOid, input.now],
+    );
   }
 
   public async listReviews(pullRequestId: string): Promise<PullRequestReviewRow[]> {
@@ -168,7 +202,13 @@ class PullRequestDAO extends BaseDAO {
   }
 
   public async addComment(id: string, pullRequestId: string, authorEmail: string, body: string, now: number): Promise<void> {
-    await this.run('INSERT INTO pull_request_comments (id, pull_request_id, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)', [id, pullRequestId, authorEmail, body, now]);
+    await this.run('INSERT INTO pull_request_comments (id, pull_request_id, author_email, body, created_at) VALUES (?, ?, ?, ?, ?)', [
+      id,
+      pullRequestId,
+      authorEmail,
+      body,
+      now,
+    ]);
   }
 
   public async listComments(pullRequestId: string): Promise<PullRequestCommentRow[]> {
@@ -187,7 +227,12 @@ class PullRequestDAO extends BaseDAO {
   }
 
   public async dismissReview(reviewId: string, dismissedBy: string, reason: string | null, now: number): Promise<void> {
-    await this.run('UPDATE pull_request_reviews SET dismissed = 1, dismissed_by = ?, dismissed_at = ?, dismiss_reason = ? WHERE id = ?', [dismissedBy, now, reason, reviewId]);
+    await this.run('UPDATE pull_request_reviews SET dismissed = 1, dismissed_by = ?, dismissed_at = ?, dismiss_reason = ? WHERE id = ?', [
+      dismissedBy,
+      now,
+      reason,
+      reviewId,
+    ]);
   }
 }
 

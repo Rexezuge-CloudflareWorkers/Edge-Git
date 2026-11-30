@@ -10,7 +10,7 @@ import {
   uploadReleaseAsset,
 } from '../../services/releaseService';
 import { formatBytes, formatTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 import { Markdown } from '../shared/Markdown';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
@@ -25,10 +25,10 @@ export interface ReleaseRowProps {
 }
 
 /**
- * Single release row (presentational + row-scoped asset fetching),
- * extracted from `ReleasesTab` (Container/Presenter split). Owns only its
- * own assets/upload state; list-level loading lives in `useReleases`.
- */
+Single release row (presentational + row-scoped asset fetching),
+extracted from `ReleasesTab` (Container/Presenter split). Owns only its
+own assets/upload state; list-level loading lives in `useReleases`.
+*/
 export function ReleaseRow({ owner, repo, release, canWrite, authorized, showNotice, onChanged }: ReleaseRowProps) {
   const { t } = useTranslation();
   const [assets, setAssets] = useState<ReleaseAsset[]>([]);
@@ -64,7 +64,7 @@ export function ReleaseRow({ owner, repo, release, canWrite, authorized, showNot
   };
 
   const remove = async () => {
-    if (!globalThis.confirm(t('releases.deleteConfirm', 'Delete This Release? Assets Are Removed Too.'))) return;
+    if (!confirm(t('releases.deleteConfirm', 'Delete This Release? Assets Are Removed Too.'))) return;
     setBusy(true);
     try {
       await deleteRelease(owner, repo, release.tagName);

@@ -18,7 +18,7 @@ function makeWorker() {
     {},
     {
       get: (_t, prop: string) => {
-        if (prop === 'then') return undefined;
+        if (prop === 'then') return;
         return async (...args: unknown[]) => {
           calls.push(prop);
           if (prop === 'getBranches') return { branches: ['main'], currentBranch: 'main' };

@@ -52,9 +52,9 @@ class RealtimeTicketStore {
     const evicted = new Set(existing.filter((id) => !next.includes(id)));
     await this.storage.put('ticketIds', next);
     for (const id of evicted) {
-      await this.storage.delete(`ticket:${id}`).catch(() => undefined);
+      await this.storage.delete(`ticket:${id}`).catch(() => {});
     }
-    await this.storage.setAlarm?.(Date.now() + ttl * 1000 + 5000).catch(() => undefined);
+    await this.storage.setAlarm?.(Date.now() + ttl * 1000 + 5000).catch(() => {});
     return { ticket, expiresAt };
   }
 
@@ -66,11 +66,10 @@ class RealtimeTicketStore {
     } catch {
       record = undefined;
     }
-    await this.storage.delete(`ticket:${ticket}`).catch(() => undefined);
+    await this.storage.delete(`ticket:${ticket}`).catch(() => {});
     // Single-use + expiry enforced: expired tickets redeem to undefined so a
     // stolen/expired ticket can never upgrade to a socket.
-    if (!record) return undefined;
-    if (typeof record.expiresAt !== 'number' || record.expiresAt <= TimestampUtil.getCurrentUnixTimestampInSeconds()) {
+    if (!record || typeof record.expiresAt !== 'number' || record.expiresAt <= TimestampUtil.getCurrentUnixTimestampInSeconds()) {
       return undefined;
     }
     return record;
@@ -83,9 +82,9 @@ class RealtimeTicketStore {
     for (const id of ids) {
       const record = await this.storage.get<TicketRecord>(`ticket:${id}`).catch(() => null);
       if (record && record.expiresAt > nowSeconds) live.push(id);
-      else await this.storage.delete(`ticket:${id}`).catch(() => undefined);
+      else await this.storage.delete(`ticket:${id}`).catch(() => {});
     }
-    await this.storage.put('ticketIds', live.slice(-200)).catch(() => undefined);
+    await this.storage.put('ticketIds', live.slice(-200)).catch(() => {});
   }
 }
 

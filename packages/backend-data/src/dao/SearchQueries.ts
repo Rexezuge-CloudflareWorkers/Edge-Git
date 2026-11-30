@@ -1,13 +1,13 @@
 /**
- * Pure SQL builders for metadata/code search (Otter `*Queries.ts` pattern).
- * Keeps SQL strings and LIKE/FTS token math out of `SearchDAO` methods so
- * queries are unit-testable without D1 and the DAO shrinks toward the
- * god-file guard.
- *
- * FTS-first, LIKE-fallback strategy is unchanged: callers try the FTS5
- * statement, and on `catch` (unit fakes, old D1 without FTS5) fall back to
- * the case-insensitive LIKE statement with `ESCAPE '!'`.
- */
+Pure SQL builders for metadata/code search (Otter `*Queries.ts` pattern).
+Keeps SQL strings and LIKE/FTS token math out of `SearchDAO` methods so
+queries are unit-testable without D1 and the DAO shrinks toward the
+god-file guard.
+
+FTS-first, LIKE-fallback strategy is unchanged: callers try the FTS5
+statement, and on `catch` (unit fakes, old D1 without FTS5) fall back to
+the case-insensitive LIKE statement with `ESCAPE '!'`.
+*/
 const SEARCH_DEFAULT_LIMIT = 20;
 const SEARCH_MAX_LIMIT = 50;
 const SEARCH_MAX_TOKENS = 10;
@@ -43,10 +43,10 @@ function buildLikePattern(token: string): string {
 }
 
 /**
- * One `(a LIKE ? OR b LIKE ? ...)` group per token, groups joined with AND.
- * `columns` are SQL value expressions (e.g. `lower(title)`); every LIKE uses
- * `ESCAPE '!'` so `%`/`_` in user input match literally.
- */
+One `(a LIKE ? OR b LIKE ? ...)` group per token, groups joined with AND.
+`columns` are SQL value expressions (e.g. `lower(title)`); every LIKE uses
+`ESCAPE '!'` so `%`/`_` in user input match literally.
+*/
 function buildLikeOrClause(columns: string[], tokenCount: number): string {
   const perToken = `(${columns.map((c) => `${c} LIKE ? ESCAPE '!'`).join(' OR ')})`;
   return Array.from({ length: tokenCount }, () => perToken).join(' AND ');
@@ -77,12 +77,12 @@ interface ScopedLikeSearch {
 }
 
 /**
- * LIKE-fallback statement for the four repo-scoped searches (issues, pulls,
- * code, discussions). Centralizes the `WHERE <scope> = ? AND <likes> ...`
- * vs unscoped template plus the bind-order contract (scope first, LIKE
- * patterns, limit last) so the DAOs no longer juggle `params.push/slice`.
- * Returns `scoped` so the caller binds `scopeValue` only when present.
- */
+LIKE-fallback statement for the four repo-scoped searches (issues, pulls,
+code, discussions). Centralizes the `WHERE <scope> = ? AND <likes> ...`
+vs unscoped template plus the bind-order contract (scope first, LIKE
+patterns, limit last) so the DAOs no longer juggle `params.push/slice`.
+Returns `scoped` so the caller binds `scopeValue` only when present.
+*/
 function buildScopedLikeStatement(search: ScopedLikeSearch): { text: string; scoped: boolean } {
   const likes = buildLikeOrClause(search.columns, search.tokenCount);
   if (search.scopeValue) {

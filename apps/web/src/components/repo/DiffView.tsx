@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { FileDiff } from '../../types';
 import { Badge } from '../ui/Badge';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Card, CardHeader, CardTitle } from '@rexezuge/web';
 
 function lineClass(kind: string): string {
   if (kind === 'add') return 'bg-[var(--color-success-bg)] text-[var(--color-text-primary)]';

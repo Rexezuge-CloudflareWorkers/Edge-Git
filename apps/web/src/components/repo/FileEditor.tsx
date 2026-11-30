@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { deleteFile, saveFile } from '../../services/repoService';
-import { Button } from '../ui/Button';
-import { Input, Label, Textarea } from '../ui/Input';
+import { Button, Input, Label, Textarea } from '@rexezuge/web';
 import { ConfirmDeleteModal } from '../modals/ConfirmDeleteModal';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

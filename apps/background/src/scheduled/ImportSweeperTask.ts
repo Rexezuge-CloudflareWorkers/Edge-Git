@@ -26,7 +26,7 @@ class ImportSweeperTask extends BaseScheduledTask {
       try {
         const repo = await repoDAO.getById(job.repository_id).catch(() => null);
         if (!repo) {
-          await importDAO.markFailed(job.id, 'repository no longer exists', now).catch(() => undefined);
+          await importDAO.markFailed(job.id, 'repository no longer exists', now).catch(() => {});
           continue;
         }
         await runImportJob(env, `${repo.owner}/${repo.name}`, job.id);

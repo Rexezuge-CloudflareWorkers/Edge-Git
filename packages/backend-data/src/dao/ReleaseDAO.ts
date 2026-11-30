@@ -44,7 +44,21 @@ class ReleaseDAO extends BaseDAO {
     now: number;
     publishedAt?: number | null;
   }): Promise<void> {
-    await this.run('INSERT INTO releases (id, repository_id, tag_name, name, body, is_draft, is_prerelease, created_by, created_at, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.tagName, input.name, input.body, input.isDraft ? 1 : 0, input.isPrerelease ? 1 : 0, input.createdBy, input.now, input.publishedAt ?? (input.isDraft ? null : input.now)]);
+    await this.run(
+      'INSERT INTO releases (id, repository_id, tag_name, name, body, is_draft, is_prerelease, created_by, created_at, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        input.id,
+        input.repositoryId,
+        input.tagName,
+        input.name,
+        input.body,
+        input.isDraft ? 1 : 0,
+        input.isPrerelease ? 1 : 0,
+        input.createdBy,
+        input.now,
+        input.publishedAt ?? (input.isDraft ? null : input.now),
+      ],
+    );
   }
 
   public async listByRepo(repositoryId: string): Promise<ReleaseRow[]> {
@@ -109,7 +123,7 @@ class ReleaseDAO extends BaseDAO {
   }
 
   public async deleteRelease(id: string, repositoryId: string): Promise<void> {
-    await this.run('DELETE FROM release_assets WHERE release_id = ?', [id]).catch(() => undefined);
+    await this.run('DELETE FROM release_assets WHERE release_id = ?', [id]).catch(() => {});
     await this.run('DELETE FROM releases WHERE id = ? AND repository_id = ?', [id, repositoryId]);
   }
 
@@ -124,7 +138,10 @@ class ReleaseDAO extends BaseDAO {
     createdBy: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO release_assets (id, release_id, repository_id, name, size, content_type, sha256, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.id, input.releaseId, input.repositoryId, input.name, input.size, input.contentType, input.sha256, input.createdBy, input.now]);
+    await this.run(
+      'INSERT INTO release_assets (id, release_id, repository_id, name, size, content_type, sha256, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [input.id, input.releaseId, input.repositoryId, input.name, input.size, input.contentType, input.sha256, input.createdBy, input.now],
+    );
   }
 
   public async listAssets(releaseId: string): Promise<ReleaseAssetRow[]> {
@@ -166,12 +183,12 @@ class ReleaseDAO extends BaseDAO {
       .prepare('DELETE FROM release_assets WHERE repository_id = ?')
       .bind(repositoryId)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.database
       .prepare('DELETE FROM releases WHERE repository_id = ?')
       .bind(repositoryId)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 }
 

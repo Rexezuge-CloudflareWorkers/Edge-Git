@@ -1,10 +1,9 @@
 import * as git from 'isomorphic-git';
 import type { IsoGitFs } from './IsoGitFs';
 import { isValidBranchName } from './RefValidation';
+import { writeGitLogger } from './GitLogger';
 
-const logger = {
-  warn: (...args: unknown[]): void => console.warn('[WARN] [WriteService]', ...args),
-};
+const logger = writeGitLogger;
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
@@ -48,9 +47,9 @@ function detectBinary(content: Uint8Array): boolean {
 }
 
 /**
- * Split and validate a repo-relative file path. Returns the segments, or an
- * error message when the path is unsafe (traversal, `.git`, empty parts).
- */
+Split and validate a repo-relative file path. Returns the segments, or an
+error message when the path is unsafe (traversal, `.git`, empty parts).
+*/
 export function splitFilePath(path: string): { ok: true; segments: string[] } | { ok: false; error: string } {
   if (!path) return { ok: false, error: 'path is required' };
   if (path.length > MAX_FILE_PATH_LENGTH) return { ok: false, error: `path too long (max ${MAX_FILE_PATH_LENGTH} chars)` };
@@ -109,10 +108,10 @@ export class WriteService {
   }
 
   /**
-   * Rebuild the tree for `segments` with the leaf set to `blobOid` (or
-   * removed when `blobOid` is null). Returns the new tree oid, or null when
-   * the tree becomes empty. Sibling entries keep their modes.
-   */
+  Rebuild the tree for `segments` with the leaf set to `blobOid` (or
+  removed when `blobOid` is null). Returns the new tree oid, or null when
+  the tree becomes empty. Sibling entries keep their modes.
+  */
   private async updateTree(treeOid: string | null, segments: string[], blobOid: string | null, leafMode: string): Promise<string | null> {
     let entries: TreeEntry[] = [];
     if (treeOid) {
@@ -148,10 +147,10 @@ export class WriteService {
   }
 
   /**
-   * Commit a single file create/update/delete on `branch` using git plumbing
-   * (no workdir checkout, HEAD untouched). Results are discriminated unions
-   * — never throws — so they survive Durable Object RPC boundaries.
-   */
+  Commit a single file create/update/delete on `branch` using git plumbing
+  (no workdir checkout, HEAD untouched). Results are discriminated unions
+  — never throws — so they survive Durable Object RPC boundaries.
+  */
   public async commitFile(input: CommitFileInput): Promise<CommitFileResult> {
     if (!isValidBranchName(input.branch)) {
       return { ok: false, error: `invalid branch name: ${input.branch}`, status: 400 };

@@ -29,11 +29,11 @@ interface ForkServiceDeps {
 }
 
 /**
- * Forks: destination-allowlisted (`self + member orgs`, mirroring new-repo
- * creation) copies of a visible source repo. D1 lineage (`forked_from_*`) is
- * recorded at creation; git object copying is orchestrated by the API layer
- * via DO RPC (`exportPack`/`importPack`) and rolled back on failure.
- */
+Forks: destination-allowlisted (`self + member orgs`, mirroring new-repo
+creation) copies of a visible source repo. D1 lineage (`forked_from_*`) is
+recorded at creation; git object copying is orchestrated by the API layer
+via DO RPC (`exportPack`/`importPack`) and rolled back on failure.
+*/
 class ForkService {
   private readonly deps: Required<ForkServiceDeps>;
 
@@ -106,11 +106,11 @@ class ForkService {
   }
 
   /**
-   * Destination allowlist (mirrors new-repo creation): a fork may only land
-   * in the forker's own namespace or an org where the forker is a member.
-   * Anything else — another user, a non-member org, an unclaimed name — is
-   * a permission escalation and is rejected before any row is created.
-   */
+  Destination allowlist (mirrors new-repo creation): a fork may only land
+  in the forker's own namespace or an org where the forker is a member.
+  Anything else — another user, a non-member org, an unclaimed name — is
+  a permission escalation and is rejected before any row is created.
+  */
   private async assertForkDestinationAllowed(forkerEmail: string, normalizedOwner: string): Promise<void> {
     const ownerCi = normalizedOwner.toLowerCase();
     const callerLowercased = await this.resolveCallerUsernameLowercased(forkerEmail);
@@ -142,10 +142,10 @@ class ForkService {
   }
 
   /**
-   * Validate the fork request and create the destination D1 row (with
-   * lineage). The caller must copy git objects afterwards and roll back via
-   * `rollbackFork` when the copy fails.
-   */
+  Validate the fork request and create the destination D1 row (with
+  lineage). The caller must copy git objects afterwards and roll back via
+  `rollbackFork` when the copy fails.
+  */
   public async createForkRow(
     forkerEmail: string,
     sourceOwner: string,

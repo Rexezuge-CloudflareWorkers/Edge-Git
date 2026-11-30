@@ -3,13 +3,13 @@ import type { RepositoryRow } from '@edge-git/backend-data/dao';
 import { toRepoJson } from './PublicViewerResolver';
 
 /**
- * Presenter for repository detail responses (Presenter pattern).
- *
- * Why: `RepoRoutes`, `UserRoutes`, and `SocialRoutes` triplicated the same
- * `toRepoJson + viewerCanManage + viewerRole + forksCount + social` spread
- * with divergent `starred/watching` aliases. Centralizing here keeps the
- * wire shape in one place and makes future field renames single-point.
- */
+Presenter for repository detail responses (Presenter pattern).
+
+Why: `RepoRoutes`, `UserRoutes`, and `SocialRoutes` triplicated the same
+`toRepoJson + viewerCanManage + viewerRole + forksCount + social` spread
+with divergent `starred/watching` aliases. Centralizing here keeps the
+wire shape in one place and makes future field renames single-point.
+*/
 function toRepoDetailJson(
   row: RepositoryRow,
   role: string | null,

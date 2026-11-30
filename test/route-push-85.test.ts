@@ -89,7 +89,11 @@ describe('slice1: UserRoutes pure helpers', () => {
   });
 
   it('hasVisibleRepo fails closed on DAO errors (hides the repo)', async () => {
-    await expect(hasVisibleRepo([{ id: 'r1' } as never], async () => Promise.reject(new Error('D1 down')))).resolves.toBe(false);
+    await expect(
+      hasVisibleRepo([{ id: 'r1' } as never], async () => {
+        throw new Error('D1 down');
+      }),
+    ).resolves.toBe(false);
   });
 
   it('parseProjectNumber validates', () => {
@@ -124,7 +128,7 @@ describe('slice1: SocialEmit channels and never-throw fan-out', () => {
 
   it('publishLiveUpdate fans out to repo shard and inbox when enabled', async () => {
     const published: Array<{ shard: string; msg: unknown }> = [];
-    const stub = { publish: vi.fn((msg: unknown) => Promise.resolve({ delivered: 1 })) };
+    const stub = { publish: vi.fn(() => Promise.resolve({ delivered: 1 })) };
     const env = {
       REALTIME_ENABLED: 'true',
       REALTIME: {
@@ -219,6 +223,7 @@ describe('slice1: FetchHandler uncovered branches', () => {
       fetchLimits,
     );
     expect(res.status).toBe(400);
+    // eslint-disable-next-line sonarjs/publicly-writable-directories -- asserts the response does not echo the test's fake path
     expect(await res.text()).not.toContain('/tmp/x');
     const limited = fetchGit({ findCommonCommits: vi.fn().mockRejectedValue(new PackLimitError('too many haves')) });
     const res2 = await new FetchHandler({ git: limited, env: {} as Env, getFullName: () => 'a/b' }).uploadPack(
@@ -353,20 +358,20 @@ describe('slice1: PushHandler uncovered branches', () => {
 
   it('enforces command-count limits', async () => {
     const data = pushPayload([create, { ...create, ref: 'refs/heads/other' }]);
-    const res = await handler(pushGit()).receivePack(data, { maxCommands: 1, maxPackBytes: 100000 }, []);
+    const res = await handler(pushGit()).receivePack(data, { maxCommands: 1, maxPackBytes: 100_000 }, []);
     expect(await res.text()).toContain('too many');
   });
 
   it('rejects malformed commands', async () => {
     const data = pushPayload([{ oldOid: WANT, newOid: HAVE, ref: 'refs/heads/a..b' }]);
-    const res = await handler(pushGit()).receivePack(data, { maxCommands: 100, maxPackBytes: 100000 }, []);
+    const res = await handler(pushGit()).receivePack(data, { maxCommands: 100, maxPackBytes: 100_000 }, []);
     expect(await res.text()).toContain('invalid ref name');
   });
 
   it('logs and ignores push-options', async () => {
     const data = pushPayload([create], 'report-status push-options');
     const git = pushGit();
-    const res = await handler(git).receivePack(data, { maxCommands: 100, maxPackBytes: 100000 }, []);
+    const res = await handler(git).receivePack(data, { maxCommands: 100, maxPackBytes: 100_000 }, []);
     expect(res.status).toBe(200);
     expect(git.applyRefUpdates).toHaveBeenCalled();
   });
@@ -374,7 +379,7 @@ describe('slice1: PushHandler uncovered branches', () => {
   it('blocks protected deletions pre-receive style', async () => {
     const del = { oldOid: WANT, newOid: '0'.repeat(40), ref: 'refs/heads/main' };
     const git = pushGit();
-    const res = await handler(git).receivePack(pushPayload([del]), { maxCommands: 100, maxPackBytes: 100000 }, [
+    const res = await handler(git).receivePack(pushPayload([del]), { maxCommands: 100, maxPackBytes: 100_000 }, [
       { ref: 'refs/heads/main', blockDeletion: true } as never,
     ]);
     expect(await res.text()).toContain('deletion');
@@ -384,7 +389,7 @@ describe('slice1: PushHandler uncovered branches', () => {
   it('blocks non-fast-forward force pushes after indexing', async () => {
     const git = pushGit({ isAncestor: vi.fn().mockResolvedValue(false) });
     const update = { oldOid: HAVE, newOid: WANT, ref: 'refs/heads/main' };
-    const res = await handler(git).receivePack(pushPayload([update]), { maxCommands: 100, maxPackBytes: 100000 }, [
+    const res = await handler(git).receivePack(pushPayload([update]), { maxCommands: 100, maxPackBytes: 100_000 }, [
       { ref: 'refs/heads/main', blockForcePush: true } as never,
     ]);
     expect(await res.text()).toContain('non-fast-forward');
@@ -394,7 +399,7 @@ describe('slice1: PushHandler uncovered branches', () => {
   it('fails closed on transient ancestry errors', async () => {
     const git = pushGit({ isAncestor: vi.fn().mockRejectedValue(new Error('D1 flake')) });
     const update = { oldOid: HAVE, newOid: WANT, ref: 'refs/heads/main' };
-    const res = await handler(git).receivePack(pushPayload([update]), { maxCommands: 100, maxPackBytes: 100000 }, [
+    const res = await handler(git).receivePack(pushPayload([update]), { maxCommands: 100, maxPackBytes: 100_000 }, [
       { ref: 'refs/heads/main', blockForcePush: true } as never,
     ]);
     expect(await res.text()).toContain('transient ancestry');
@@ -425,7 +430,7 @@ describe('PushHandler first-push default branch', () => {
   it('points HEAD at the first created branch while HEAD dangles', async () => {
     const git = firstPushGit(null);
     const create = { oldOid: '0'.repeat(40), newOid: WANT, ref: 'refs/heads/master' };
-    const res = await handler(git).receivePack(pushPayload([create]), { maxCommands: 100, maxPackBytes: 100000 }, []);
+    const res = await handler(git).receivePack(pushPayload([create]), { maxCommands: 100, maxPackBytes: 100_000 }, []);
     expect(res.status).toBe(200);
     expect(git.setDefaultBranch).toHaveBeenCalledWith('master');
   });
@@ -433,14 +438,14 @@ describe('PushHandler first-push default branch', () => {
   it('leaves HEAD alone when it already resolves', async () => {
     const git = firstPushGit(WANT);
     const create = { oldOid: '0'.repeat(40), newOid: WANT, ref: 'refs/heads/feature' };
-    const res = await handler(git).receivePack(pushPayload([create]), { maxCommands: 100, maxPackBytes: 100000 }, []);
+    const res = await handler(git).receivePack(pushPayload([create]), { maxCommands: 100, maxPackBytes: 100_000 }, []);
     expect(res.status).toBe(200);
     expect(git.setDefaultBranch).not.toHaveBeenCalled();
   });
 });
 
 describe('slice1: GitRoutes early rejects (no D1)', () => {
-  const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+  const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 
   async function call(path: string): Promise<Response> {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };

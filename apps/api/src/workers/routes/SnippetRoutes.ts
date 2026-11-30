@@ -1,13 +1,12 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { presentMany, presentSingle } from './IdentityPresenter';
-import type { AccessIdentityContext } from '@edge-git/backend-services/auth';
 import { emitWebhookEvent } from './SocialEmit';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 import { parseLimitParam } from './RouteInput';
 
-type SnippetApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type SnippetApp = EdgeGitApp;
 
 function registerSnippetPublicRoutes(app: SnippetApp): void {
   app.get('/snippets/public', async (c) => {
@@ -28,9 +27,7 @@ function registerSnippetPublicRoutes(app: SnippetApp): void {
       // their identity via Access/PAT (best-effort, never throws).
       let viewerEmail: string | null = null;
       try {
-        viewerEmail = await getScope(c)
-          .get(Tokens.AccessAuthService)
-          .getAuthenticatedUserEmail(c.req.raw, c.executionCtx as unknown as AccessIdentityContext);
+        viewerEmail = await getScope(c).get(Tokens.AccessAuthService).getAuthenticatedUserEmail(c.req.raw);
       } catch {
         viewerEmail = null;
       }
@@ -49,9 +46,7 @@ function registerSnippetPublicRoutes(app: SnippetApp): void {
       if (!user) return jsonError(c, 'Not found', 404);
       let viewerEmail: string | null = null;
       try {
-        viewerEmail = await getScope(c)
-          .get(Tokens.AccessAuthService)
-          .getAuthenticatedUserEmail(c.req.raw, c.executionCtx as unknown as AccessIdentityContext);
+        viewerEmail = await getScope(c).get(Tokens.AccessAuthService).getAuthenticatedUserEmail(c.req.raw);
       } catch {
         viewerEmail = null;
       }
@@ -96,7 +91,7 @@ function registerSnippetUserRoutes(app: SnippetApp): void {
         title: `Snippet ${result.snippet.id} created`,
         subjectType: 'snippet',
         subjectOid: result.snippet.id,
-      }).catch(() => undefined);
+      }).catch(() => {});
       return c.json({ snippet: await presentSingle(scope, result.snippet), files: result.files }, 201);
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed to create snippet'), toServiceStatus(error));

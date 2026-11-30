@@ -1,17 +1,16 @@
 import * as git from 'isomorphic-git';
 import type { IsoGitFs } from './IsoGitFs';
+import { consoleGitLogger } from './GitLogger';
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
-const logger = {
-  error: (...args: unknown[]): void => console.error('[ERROR] [GitService]', ...args),
-};
+const logger = consoleGitLogger;
 
 /**
- * Tree/blob reads extracted from `HistoryService` (SRP). Owns `readTree` /
- * `readBlob` + binary detection; history (log/blame/diff) stays in
- * `HistoryService`, which delegates here for backward compatibility.
- */
+Tree/blob reads extracted from `HistoryService` (SRP). Owns `readTree` /
+`readBlob` + binary detection; history (log/blame/diff) stays in
+`HistoryService`, which delegates here for backward compatibility.
+*/
 class TreeReader {
   constructor(
     private readonly fs: PromiseFsClient,

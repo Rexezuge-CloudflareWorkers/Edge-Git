@@ -77,7 +77,7 @@ class TokenService {
     const tokenData: UserAccessTokenMetadata | undefined = await dao.getByTokenHash(tokenHash, now);
     if (tokenData) {
       // Best-effort touch: D1 transient failure must not deny a valid token.
-      await dao.updateLastUsedByHash(tokenHash, now).catch(() => undefined);
+      await dao.updateLastUsedByHash(tokenHash, now).catch(() => {});
       // Fail closed: if the grant list cannot be read, deny rather than
       // treating a scoped token as unrestricted (previous `.catch(() => [])`
       // fail-open). A scoped token with unreadable grants must not escalate.
@@ -98,14 +98,14 @@ class TokenService {
   }
 
   /**
-   * The address a token authenticates as.
-   *
-   * `user_access_tokens.user_email` is the account's frozen anchor, so a token
-   * minted before an address change would otherwise authenticate as a stale
-   * address and lose its owner's access. Resolving through the owning account
-   * returns the address the account currently uses, so a PAT keeps working
-   * across the change. Falls back to the stored anchor for pre-0028 rows.
-   */
+  The address a token authenticates as.
+  
+  `user_access_tokens.user_email` is the account's frozen anchor, so a token
+  minted before an address change would otherwise authenticate as a stale
+  address and lose its owner's access. Resolving through the owning account
+  returns the address the account currently uses, so a PAT keeps working
+  across the change. Falls back to the stored anchor for pre-0028 rows.
+  */
   private async resolveAccountEmail(tokenData: { userEmail: string; userId?: string | null }): Promise<string> {
     const anchor = tokenData.userEmail.toLowerCase();
     if (!tokenData.userId) return anchor;
@@ -218,7 +218,7 @@ class TokenService {
     try {
       const after = await dao.getByUserEmail(normalized);
       if (after.length > maxTokens) {
-        await dao.delete(tokenId, normalized).catch(() => undefined);
+        await dao.delete(tokenId, normalized).catch(() => {});
         throw new BadRequestError(`Maximum ${maxTokens} tokens allowed per user`);
       }
     } catch (error) {
@@ -236,7 +236,7 @@ class TokenService {
         // silently become unrestricted. Best-effort rollback then throw so
         // the caller sees 500 (masked) instead of a full-access token.
         // `cause` preserves the D1 outage stack (why: bare `new Error` lost it).
-        await dao.delete(tokenId, normalized).catch(() => undefined);
+        await dao.delete(tokenId, normalized).catch(() => {});
         throw new Error('Failed to persist repository grants for token', { cause: error });
       }
     }
@@ -323,11 +323,11 @@ class TokenService {
     const dao = await this.deps.tokenDAO();
     const deleted = await dao.delete(tokenId, userEmail.toLowerCase());
     if (!deleted) throw new NotFoundError('Token not found');
-    await this.deps.tokenGrantDAO().then((d) => d.deleteByToken(tokenId).catch(() => undefined));
+    await this.deps.tokenGrantDAO().then((d) => d.deleteByToken(tokenId).catch(() => {}));
     // Junction cleanup mirrors the grant cleanup above (never throws: the
     // row is already gone, orphans are inert until the drop migration).
     if (typeof dao.deleteScopes === 'function') {
-      await dao.deleteScopes(tokenId).catch(() => undefined);
+      await dao.deleteScopes(tokenId).catch(() => {});
     }
   }
 }

@@ -62,7 +62,7 @@ class ProjectService {
         for (const seed of seeds) {
           await dao
             .createColumn({ id: UUIDUtil.getRandomUUID(), projectId: id, title: seed.title, position: seed.position, now })
-            .catch(() => undefined);
+            .catch(() => {});
         }
         const row = await dao.getById(id, repositoryId);
         if (!row) throw new NotFoundError('Project not found');

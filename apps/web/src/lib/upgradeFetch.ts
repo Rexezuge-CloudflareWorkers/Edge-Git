@@ -21,19 +21,19 @@ export type UpgradeLoad<T> = () => Promise<T>;
 export type UpgradeResult<T> = { status: 'skipped' } | { status: 'loaded'; data: T };
 
 /**
- * Single-flight read across the anonymous→signed-in upgrade.
- *
- * Public and authed read-models return identical payloads for any request
- * the public endpoint serves (same DO RPC, no viewer input — sessions even
- * leak identity into public handlers best-effort), so:
- * - a same-key request that already settled is skipped, and
- * - a same-key request still in flight is awaited instead of firing a
- *   second request for the same data.
- *
- * Keys are marked only on success, so a public 404 (private repo, no
- * session) still retries authed after the upgrade. Callers check their own
- * `cancelled` flag afterwards.
- */
+Single-flight read across the anonymous→signed-in upgrade.
+
+Public and authed read-models return identical payloads for any request
+the public endpoint serves (same DO RPC, no viewer input — sessions even
+leak identity into public handlers best-effort), so:
+- a same-key request that already settled is skipped, and
+- a same-key request still in flight is awaited instead of firing a
+  second request for the same data.
+
+Keys are marked only on success, so a public 404 (private repo, no
+session) still retries authed after the upgrade. Callers check their own
+`cancelled` flag afterwards.
+*/
 export async function fetchUpgraded<T>(st: UpgradeFetchState<T>, key: string, load: UpgradeLoad<T>): Promise<UpgradeResult<T>> {
   if (st.key === key) return { status: 'skipped' };
   const shared = st.inflightKey === key ? st.inflight : null;

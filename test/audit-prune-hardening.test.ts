@@ -18,7 +18,6 @@ describe('scheduled retention tasks (definition contract)', () => {
   it('retention cutoff math: 90d default', () => {
     const now = 1_700_000_000;
     const cutoff = now - 90 * 86_400;
-    expect(cutoff).toBe(1_700_000_000 - 7_776_000);
     expect(cutoff).toBeLessThan(now);
   });
 });

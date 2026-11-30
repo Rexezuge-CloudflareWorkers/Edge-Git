@@ -27,13 +27,13 @@ import { ErrorSanitizationUtil } from '@rexezuge/shared';
 const logger = createLogger('CronTasks');
 
 /**
- * Where a caught failure goes.
- *
- * The kit's default writes to `console.error` directly, which would put this
- * repo's failures on a different channel from every other line it logs — and
- * past the level the deployment configured. Kept at module scope because it
- * holds no per-task state: every task's failures go to the same channel.
- */
+Where a caught failure goes.
+
+The kit's default writes to `console.error` directly, which would put this
+repo's failures on a different channel from every other line it logs — and
+past the level the deployment configured. Kept at module scope because it
+holds no per-task state: every task's failures go to the same channel.
+*/
 const taskLogger: TaskLogger = (level, message) => {
   if (level === 'warn') logger.warn(message);
   else logger.error(message);
@@ -46,23 +46,23 @@ interface ScheduledTask {
 }
 
 /**
- * The event and context the base's own signature names.
- *
- * Derived from `handle` rather than declared here: the two are the kit's, and
- * a local copy of a structural type the base passes is a copy that can drift
- * from the one it actually receives.
- */
+The event and context the base's own signature names.
+
+Derived from `handle` rather than declared here: the two are the kit's, and
+a local copy of a structural type the base passes is a copy that can drift
+from the one it actually receives.
+*/
 type CronHandle = KitAbstractScheduledTask<Env>['handle'];
 type CronEvent = Parameters<CronHandle>[0];
 type CronContext = Parameters<CronHandle>[2];
 
 /**
- * The event a manual run reports.
- *
- * The cron runs from the platform's trigger *and* from the Durable Object's
- * `POST /run`, and a manual run has no platform event to hand — so it reports
- * an empty one rather than a fabricated schedule.
- */
+The event a manual run reports.
+
+The cron runs from the platform's trigger *and* from the Durable Object's
+`POST /run`, and a manual run has no platform event to hand — so it reports
+an empty one rather than a fabricated schedule.
+*/
 const MANUAL_EVENT: CronEvent = {
   cron: '',
   scheduledTime: 0,
@@ -70,9 +70,9 @@ const MANUAL_EVENT: CronEvent = {
 };
 
 /**
- * The execution context a manual run reports: nothing to keep alive and
- * nothing to pass through, because a manual run *is* the whole invocation.
- */
+The execution context a manual run reports: nothing to keep alive and
+nothing to pass through, because a manual run *is* the whole invocation.
+*/
 const MANUAL_CONTEXT: CronContext = {
   waitUntil: () => {},
   passThroughOnException: () => {},
@@ -87,12 +87,12 @@ abstract class BaseScheduledTask extends KitAbstractScheduledTask<Env> implement
   }
 
   /**
-   * The task's work.
-   *
-   * Named apart from the kit's `handleScheduledTask` so the two are not
-   * confused: the kit's takes the event and the context as well, and this
-   * repo's tasks need neither.
-   */
+  The task's work.
+  
+  Named apart from the kit's `handleScheduledTask` so the two are not
+  confused: the kit's takes the event and the context as well, and this
+  repo's tasks need neither.
+  */
   protected abstract performTask(env: Env): Promise<void>;
 
   protected override async handleScheduledTask(_event: CronEvent, env: Env, _ctx: CronContext): Promise<void> {
@@ -101,21 +101,21 @@ abstract class BaseScheduledTask extends KitAbstractScheduledTask<Env> implement
   }
 
   /**
-   * Where a caught failure goes.
-   *
-   * The shared channel, not the kit's default — see `taskLogger` above.
-   */
+  Where a caught failure goes.
+  
+  The shared channel, not the kit's default — see `taskLogger` above.
+  */
   protected override logger(): TaskLogger {
     return taskLogger;
   }
 
   /**
-   * How a caught error is described.
-   *
-   * Redacted, because a failure whose message carries a token, a bearer
-   * header or a signed URL must not write credential material into a record
-   * an operator reads back.
-   */
+  How a caught error is described.
+  
+  Redacted, because a failure whose message carries a token, a bearer
+  header or a signed URL must not write credential material into a record
+  an operator reads back.
+  */
   protected override describeFailure(error: unknown): string {
     return ErrorSanitizationUtil.sanitizeErrorForLogging(error);
   }

@@ -7,7 +7,7 @@ import { fetchUpgraded, useUpgradeFetchState } from '../lib/upgradeFetch';
 import { firstLine, formatCommitDate } from '../lib/format';
 import { RepoHeader, type RepoTab } from '../components/repo/RepoHeader';
 import { DiffView } from '../components/repo/DiffView';
-import { Card } from '../components/ui/Card';
+import { Card } from '@rexezuge/web';
 import { AppPage } from '../components/layout/AppPage';
 import { LoadingSpinner } from '../components/layout/PageState';
 import Unauthorized from '../components/layout/Unauthorized';

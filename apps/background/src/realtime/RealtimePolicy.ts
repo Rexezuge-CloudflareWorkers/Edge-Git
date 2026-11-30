@@ -1,9 +1,9 @@
 /**
- * Pure realtime socket policy (Otter pure-helper pattern).
- *
- * Extracted from `RealtimeWorker` so rate-limit and eviction rules are
- * unit testable without Durable Object hibernation.
- */
+Pure realtime socket policy (Otter pure-helper pattern).
+
+Extracted from `RealtimeWorker` so rate-limit and eviction rules are
+unit testable without Durable Object hibernation.
+*/
 function pruneFrameTimes(frameTimes: number[], now: number, windowMs = 60_000): number[] {
   return frameTimes.filter((time) => now - time < windowMs);
 }

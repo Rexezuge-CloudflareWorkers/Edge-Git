@@ -20,7 +20,7 @@ function fakeDb(users: Array<{ email: string; username: string | null }>): never
             },
             all: async <T>(): Promise<{ results: T[] }> => {
               if (query.includes('IN (')) {
-                const wanted = new Set((params as string[]).map((p) => String(p).toLowerCase()));
+                const wanted = new Set((params as string[]).map((p) => p.toLowerCase()));
                 if (query.includes('lower(email)')) {
                   return { results: users.filter((u) => wanted.has(u.email.toLowerCase())) as T[] };
                 }

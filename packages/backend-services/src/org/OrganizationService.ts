@@ -59,8 +59,7 @@ class OrganizationService {
       eventDAO: () => Promise.resolve(new EventDAO(env.DB)),
       notificationDAO: () => Promise.resolve(new NotificationDAO(env.DB)),
       userIdentity: () => Promise.resolve(new UserIdentityService(env)),
-      webhookDAO: () =>
-        Promise.reject<WebhookDAO>(new Error('OrganizationService requires an injected webhookDAO outside request scope.')),
+      webhookDAO: () => Promise.reject<WebhookDAO>(new Error('OrganizationService requires an injected webhookDAO outside request scope.')),
       ...deps,
     };
   }
@@ -165,7 +164,13 @@ class OrganizationService {
     if (role !== 'owner' && role !== 'member') throw new BadRequestError('Invalid role');
     const targetEmail = await this.resolveEmail(targetUsernameOrEmail);
     const memberDAO = await this.deps.organizationMemberDAO();
-    await memberDAO.upsert(org.id, targetEmail, role, TimestampUtil.getCurrentUnixTimestampInSeconds(), await this.resolveUserId(targetEmail));
+    await memberDAO.upsert(
+      org.id,
+      targetEmail,
+      role,
+      TimestampUtil.getCurrentUnixTimestampInSeconds(),
+      await this.resolveUserId(targetEmail),
+    );
   }
 
   public async setMemberRole(orgUsername: string, actorEmail: string, targetUsernameOrEmail: string, role: OrgMemberRole): Promise<void> {
@@ -179,7 +184,13 @@ class OrganizationService {
       const owners = await memberDAO.countOwners(org.id);
       assertNotLastOrgOwner(existing.role, owners, 'demote');
     }
-    await memberDAO.upsert(org.id, targetEmail, role, TimestampUtil.getCurrentUnixTimestampInSeconds(), await this.resolveUserId(targetEmail));
+    await memberDAO.upsert(
+      org.id,
+      targetEmail,
+      role,
+      TimestampUtil.getCurrentUnixTimestampInSeconds(),
+      await this.resolveUserId(targetEmail),
+    );
   }
 
   public async removeMember(orgUsername: string, actorEmail: string, targetUsernameOrEmail: string): Promise<void> {
@@ -304,10 +315,10 @@ class OrganizationService {
   }
 
   /**
-   * Account id for an address, or null when the address is not registered.
-   * Used to stamp `user_id` on membership rows so a member keeps access after
-   * changing their address; the address column stays for legacy readers.
-   */
+  Account id for an address, or null when the address is not registered.
+  Used to stamp `user_id` on membership rows so a member keeps access after
+  changing their address; the address column stays for legacy readers.
+  */
   private async resolveUserId(email: string): Promise<string | null> {
     try {
       const identity = await this.deps.userIdentity();
@@ -316,7 +327,6 @@ class OrganizationService {
       return null;
     }
   }
-
 }
 
 export { OrganizationService };

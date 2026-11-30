@@ -35,7 +35,7 @@ function tombRow(overrides: Record<string, unknown> = {}): Record<string, unknow
 
 function createFakeDb(tables: VacuumTables): D1Queryable {
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
@@ -202,9 +202,9 @@ describe('RepoLifecycle.vacuum', () => {
     const storage = {
       get: vi.fn(async () => boundName),
       delete: vi.fn(async (key: string) => void deletedKeys.push(key)),
-      deleteAll: vi.fn(async () => undefined),
+      deleteAll: vi.fn(async () => {}),
     };
-    const git = { initRepo: vi.fn(async () => undefined), clearCache: vi.fn() };
+    const git = { initRepo: vi.fn(async () => {}), clearCache: vi.fn() };
     const lifecycle = new RepoLifecycle(
       { storage } as never,
       {} as never,
@@ -212,8 +212,8 @@ describe('RepoLifecycle.vacuum', () => {
       {} as never,
       git as never,
       {} as never,
-      () => undefined,
-      async () => undefined,
+      () => {},
+      async () => {},
     );
     return { lifecycle, storage, git, state };
   }
@@ -362,7 +362,11 @@ describe('RepoVacuumTask background reclaim', () => {
 
   it('keeps failed tombstones with an attempt counted, drops poison ones', async () => {
     const tables = seedTables({ tombs: [oldTomb({ do_key: 'flaky/x', full_name: 'flaky/x' })] });
-    const flaky = taskEnv(tables, { vacuumImpl: async () => Promise.reject(new Error('DO busy')) });
+    const flaky = taskEnv(tables, {
+      vacuumImpl: async () => {
+        throw new Error('DO busy');
+      },
+    });
     await new RepoVacuumTask().run(flaky.env);
     expect(tables.tombs).toHaveLength(1);
     expect(tables.tombs[0]).toMatchObject({ do_key: 'flaky/x', attempts: 1 });
@@ -391,35 +395,38 @@ describe('vacuum tombstone enqueue paths', () => {
     const repo = { id: 'r1', owner: 'alice', name: 'demo', owner_email: 'a@x.com', is_private: 0 };
     const deleted: string[] = [];
     const ok = () => Promise.resolve({ deleteByRepo: () => Promise.resolve() });
-    const svc = new RepoService({ DB: createFakeDb(tables) } as never, {
-      repositoryDAO: async () =>
-        ({ getByOwnerAndName: async () => repo, deleteById: async (id: string) => void deleted.push(id) }) as never,
-      permissionService: async () => ({ getRole: async () => 'admin' }) as never,
-      issueDAO: ok,
-      pullRequestDAO: ok,
-      pullThreadDAO: ok,
-      branchProtectionDAO: ok,
-      repoCollaboratorDAO: ok,
-      starDAO: ok,
-      watchDAO: ok,
-      eventDAO: ok,
-      notificationDAO: ok,
-      releaseDAO: ok,
-      projectDAO: ok,
-      discussionDAO: ok,
-      wikiDAO: ok,
-      importDAO: ok,
-      mirrorDAO: ok,
-      deployKeyDAO: ok,
-      tokenGrantDAO: ok,
-      securitySettingsDAO: ok,
-      collaborationDAO: ok,
-      webhookDAO: ok,
-      webhookDeliveryDAO: ok,
-      auditLogDAO: ok,
-      teamGrantDAO: ok,
-      checkRunDAO: ok,
-    } as never);
+    const svc = new RepoService(
+      { DB: createFakeDb(tables) } as never,
+      {
+        repositoryDAO: async () =>
+          ({ getByOwnerAndName: async () => repo, deleteById: async (id: string) => void deleted.push(id) }) as never,
+        permissionService: async () => ({ getRole: async () => 'admin' }) as never,
+        issueDAO: ok,
+        pullRequestDAO: ok,
+        pullThreadDAO: ok,
+        branchProtectionDAO: ok,
+        repoCollaboratorDAO: ok,
+        starDAO: ok,
+        watchDAO: ok,
+        eventDAO: ok,
+        notificationDAO: ok,
+        releaseDAO: ok,
+        projectDAO: ok,
+        discussionDAO: ok,
+        wikiDAO: ok,
+        importDAO: ok,
+        mirrorDAO: ok,
+        deployKeyDAO: ok,
+        tokenGrantDAO: ok,
+        securitySettingsDAO: ok,
+        collaborationDAO: ok,
+        webhookDAO: ok,
+        webhookDeliveryDAO: ok,
+        auditLogDAO: ok,
+        teamGrantDAO: ok,
+        checkRunDAO: ok,
+      } as never,
+    );
     await expect(svc.deleteRepo('alice', 'demo', 'a@x.com')).resolves.toEqual({ id: 'r1' });
     expect(deleted).toEqual(['r1']);
     expect(tables.tombs).toHaveLength(1);

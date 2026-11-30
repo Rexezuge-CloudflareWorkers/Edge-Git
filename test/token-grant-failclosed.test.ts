@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it, vi } from 'vitest';
 import { TokenService } from '@edge-git/backend-services/auth';
 
@@ -26,7 +26,7 @@ describe('TokenService scoped-grant fail-closed', () => {
     const deleted: string[] = [];
     const tokenDAO = {
       getByUserEmail: async () => [],
-      create: async () => undefined,
+      create: async () => {},
       delete: async (tokenId: string) => {
         deleted.push(tokenId);
       },
@@ -43,7 +43,7 @@ describe('TokenService scoped-grant fail-closed', () => {
       tokenDAO: () => Promise.resolve(tokenDAO as never),
       tokenGrantDAO: () => Promise.resolve(tokenGrantDAO as never),
       repositoryDAO: () => Promise.resolve(repositoryDAO as never),
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(
       svc.createToken('Alice@Example.com', 'scoped', 30, ['repo:read'], [{ owner: 'a', name: 'r', scope: 'repo:read' }]),
@@ -54,10 +54,10 @@ userIdentity: async () => stubIdentityService() as never,
   it('createToken without grants does not touch the grant DAO', async () => {
     const setGrants = vi.fn();
     const svc = new TokenService(makeEnv(), {
-      tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [], create: async () => undefined } as never),
+      tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [], create: async () => {} } as never),
       tokenGrantDAO: () => Promise.resolve({ setGrants } as never),
       repositoryDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     const created = await svc.createToken('a@example.com', 'plain');
     expect(created.tokenId).toBeTruthy();
@@ -75,7 +75,7 @@ userIdentity: async () => stubIdentityService() as never,
           },
         } as never),
       repositoryDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(svc.listTokens('A@EXAMPLE.com')).rejects.toThrow();
   });
@@ -94,7 +94,7 @@ userIdentity: async () => stubIdentityService() as never,
         } as never),
       tokenGrantDAO: () => Promise.resolve({} as never),
       repositoryDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     const out = await svc.rotateToken('tid-9', 'User@Example.COM');
     expect(out.token).toBeTruthy();
@@ -108,7 +108,7 @@ userIdentity: async () => stubIdentityService() as never,
       tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [expired], rotate: async () => true } as never),
       tokenGrantDAO: () => Promise.resolve({} as never),
       repositoryDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(svc.rotateToken('tid-old', 'user@example.com')).rejects.toThrow(/expired/i);
   });

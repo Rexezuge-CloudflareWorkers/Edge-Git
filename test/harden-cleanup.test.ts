@@ -37,7 +37,7 @@ describe('harden: shared BranchValidation (single source of truth)', () => {
     expect(BRANCH_SEGMENT_RE.test('ok-name_1.2')).toBe(true);
     expect(hasIllegalBranchChar('ok')).toBe(false);
     expect(hasIllegalBranchChar('has space')).toBe(true);
-    expect(hasIllegalBranchChar('back\\slash')).toBe(true);
+    expect(hasIllegalBranchChar(String.raw`back\slash`)).toBe(true);
   });
 });
 
@@ -132,7 +132,7 @@ describe('harden: PackLimits pure budget', () => {
     );
     expect(() => checkObjectBudget({ objectsToSend: 5, visited: 5, maxObjects: 10, maxVisited: 1000 })).not.toThrow();
     expect(maxVisitedFor(10)).toBe(10 * 4 + 1000);
-    expect(maxVisitedFor(undefined)).toBe(10_000 * 4 + 1000);
+    expect(maxVisitedFor(void 0)).toBe(10_000 * 4 + 1000);
   });
 });
 
@@ -144,7 +144,7 @@ describe('harden: GitCache composition (no duplicated TTL logic)', () => {
     cache.clearCache();
     expect(cache.getCache()).not.toBe(before);
     cache.ensureFreshCache(0);
-    cache.ensureFreshCache(Number.NaN);
+    cache.ensureFreshCache(NaN);
     cache.ensureFreshCache(-1);
     expect(cache.getCache()).toBe(cache.getCache());
   });

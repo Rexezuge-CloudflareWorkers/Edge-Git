@@ -1,5 +1,5 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { stubIdentityService } from './mocks/identity';
+import { describe, expect, it, vi } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { DatabaseError } from '@rexezuge/errors';
 import { NumberingDAO } from '@edge-git/backend-data/dao';
@@ -85,7 +85,12 @@ describe('slice3: allocateNumberWithFallback', () => {
   });
 
   it('falls back to MAX+1 when the table is missing', async () => {
-    const broken = async () => ({ allocateNumber: async () => Promise.reject(new Error('no such table: repo_number_counters')) }) as never;
+    const broken = async () =>
+      ({
+        allocateNumber: async () => {
+          throw new Error('no such table: repo_number_counters');
+        },
+      }) as never;
     const n = await allocateNumberWithFallback(broken, async () => 4, 'r1', 'issue');
     expect(n).toBe(4);
   });
@@ -97,7 +102,7 @@ describe('slice3: IssueService numbering paths', () => {
     return {
       issues,
       prepare(query: string) {
-        const q = query.replace(/\s+/g, ' ').trim();
+        const q = query.replaceAll(/\s+/g, ' ').trim();
         return {
           bind(...params: unknown[]) {
             return {
@@ -225,7 +230,7 @@ describe('slice3: PermissionService strictSchema', () => {
 // --- fetchAdapter redirect loops --------------------------------------------
 
 function withFetchStub(handler: (url: string, init?: RequestInit) => Promise<Response> | Response) {
-  const realFetch = globalThis.fetch;
+  const realFetch = fetch;
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   globalThis.fetch = ((url: unknown, init?: RequestInit) => {
     calls.push({ url: String(url), init });
@@ -283,9 +288,7 @@ describe('slice3: fetchAdapter redirect loops', () => {
 // --- SPA catch-all table ----------------------------------------------------
 
 describe('slice3: SPA catch-all route table', () => {
-  const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
-
-  
+  const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 
   async function get(path: string, env: Record<string, unknown> = {}): Promise<Response> {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
@@ -343,7 +346,15 @@ describe('slice3: SPA catch-all route table', () => {
     const db = {
       prepare: () => ({
         bind: () => ({
-          first: async () => null,
+          // One row that answers both the address registry (`user_id`, `is_verified`) and the account read.
+          first: async () => ({
+            id: 'usr_alice',
+            user_id: 'usr_alice',
+            is_verified: 1,
+            email: 'alice@example.com',
+            current_email: 'alice@example.com',
+            username: 'alice',
+          }),
           all: async () => ({ results: [] }),
           run: async () => ({ success: true }),
         }),

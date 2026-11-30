@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GitFork } from 'lucide-react';
 import { forkRepo } from '../../services/forkService';
 import { listMyOrgs } from '../../services/profileService';
-import { Button } from '../ui/Button';
-import { Input, Label, Select } from '../ui/Input';
+import { Button, Input, Label, Select } from '@rexezuge/web';
 import { ModalBody, ModalHeader, ModalShell } from '../modals/ModalShell';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
@@ -90,7 +89,12 @@ export function ForkButton({
         <span className="text-xs text-[var(--color-text-muted)]">{forksCount}</span>
       </Button>
       {open && (
-        <ModalShell onClose={() => setOpen(false)} widthClass="w-full max-w-md mx-4" ariaLabel={t('forks.fork', 'Fork')} closeLabel={t('common.close', 'Close')}>
+        <ModalShell
+          onClose={() => setOpen(false)}
+          widthClass="w-full max-w-md mx-4"
+          ariaLabel={t('forks.fork', 'Fork')}
+          closeLabel={t('common.close', 'Close')}
+        >
           <ModalHeader title={t('forks.forkRepository', 'Fork {{fullName}}', { fullName: `${owner}/${repo}` })} />
           <ModalBody>
             <form onSubmit={submit} className="space-y-3">

@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/@rexezuge/tooling/schema/manifest.schema.json",
+  "name": "edge-git",
+  "scope": "@edge-git",
+  "features": {
+    // The SPA is embedded in the API worker (served from the generated spa-shell) and also deployed to Pages, which proxies to the worker.
+    "web": { "pages": true, "spaShell": true, "pagesProject": "edge-git-web" },
+    "d1": { "binding": "DB", "database": "edge-git-db", "migrationsDir": "migrations" },
+    "kv": { "bindings": ["CACHE"] },
+    "background": true,
+    "durableObjects": ["RepoWorker", "CronTasksWorker", "CheckRunnerWorker", "RealtimeWorker"],
+  },
+  "layers": [
+    { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": ["shared"] },
+    { "name": "backend-data", "dir": "packages/backend-data", "mayImport": ["shared"] },
+    { "name": "git-protocol", "dir": "packages/git-protocol", "mayImport": ["shared"] },
+    { "name": "git-service", "dir": "packages/git-service", "mayImport": ["shared", "backend-runtime", "backend-data", "git-protocol"] },
+    {
+      "name": "backend-services",
+      "dir": "packages/backend-services",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "git-protocol", "git-service"],
+    },
+    // The endpoints the SPA and the worker share: zod schemas and @rexezuge/contracts only (it must stay importable by the SPA).
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
+    {
+      "name": "background",
+      "dir": "apps/background",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "git-protocol", "git-service", "backend-services"],
+    },
+    // The API reaches DAOs only through backend-services (type-only imports of them are allowed) and never imports git-service:
+    // git traffic goes through git-protocol and the RepoWorker Durable Object exported by `background`.
+    {
+      "name": "api",
+      "dir": "apps/api",
+      "mayImport": ["shared", "backend-runtime", "backend-services", "git-protocol", "background", "contracts"],
+      "typeOnly": ["backend-data"],
+      "http": true,
+    },
+    { "name": "web", "dir": "apps/web", "mayImport": ["contracts"], "browser": true },
+  ],
+  "quality": {
+    // The repo's current floor (vitest.config.mts), never lowered.
+    "coverage": { "lines": 88, "branches": 75, "functions": 85, "statements": 85 },
+  },
+}

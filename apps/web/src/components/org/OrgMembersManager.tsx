@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OrgMember } from '../../types';
 import { inviteOrgMember, listOrgMembers, removeOrgMember, setOrgMemberRole } from '../../services/profileService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Button, Card, CardHeader, CardTitle, Input, Select } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
-import { Input, Select } from '../ui/Input';
 import { RefreshButton } from '../shared/RefreshButton';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
@@ -25,8 +23,7 @@ export function OrgMembersManager({ org, showNotice }: { org: string; showNotice
         const rows = await listOrgMembers(org);
         if (!cancelled) setMembers(rows);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'orgs.failedToLoadMembers', 'Failed To Load Members.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'orgs.failedToLoadMembers', 'Failed To Load Members.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

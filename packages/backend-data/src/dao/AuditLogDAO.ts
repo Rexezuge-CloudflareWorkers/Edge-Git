@@ -53,7 +53,25 @@ class AuditLogDAO extends BaseDAO {
     orgId?: string | null;
     repoId?: string | null;
   }): Promise<void> {
-    await this.run('INSERT INTO audit_logs (log_id, timestamp, user_email, action, resource, method, path, status_code, detail, ip_address, user_agent, org_id, repo_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [input.logId, input.timestamp, input.userEmail, input.action, input.resource ?? null, input.method, input.path, input.statusCode, input.detail ?? null, input.ipAddress ?? null, input.userAgent ?? null, input.orgId ?? null, input.repoId ?? null, input.timestamp]);
+    await this.run(
+      'INSERT INTO audit_logs (log_id, timestamp, user_email, action, resource, method, path, status_code, detail, ip_address, user_agent, org_id, repo_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [
+        input.logId,
+        input.timestamp,
+        input.userEmail,
+        input.action,
+        input.resource ?? null,
+        input.method,
+        input.path,
+        input.statusCode,
+        input.detail ?? null,
+        input.ipAddress ?? null,
+        input.userAgent ?? null,
+        input.orgId ?? null,
+        input.repoId ?? null,
+        input.timestamp,
+      ],
+    );
   }
 
   public async query(filters: AuditLogFilters, limit = 50, cursor?: string): Promise<{ logs: AuditLogRow[]; nextCursor: string | null }> {
@@ -106,11 +124,11 @@ class AuditLogDAO extends BaseDAO {
   }
 
   /**
-   * Org audit read: matches explicit `org_id` rows plus path-derived
-   * `resource` snapshots (`org/:username…` for org/team management,
-   * `:username/…` for pushes to org repos). Renames orphan old snapshots
-   * (accepted v1 limitation, same as AccessBridge resource strings).
-   */
+  Org audit read: matches explicit `org_id` rows plus path-derived
+  `resource` snapshots (`org/:username…` for org/team management,
+  `:username/…` for pushes to org repos). Renames orphan old snapshots
+  (accepted v1 limitation, same as AccessBridge resource strings).
+  */
   public async queryOrgAudit(
     orgId: string,
     orgUsername: string,
@@ -166,7 +184,7 @@ class AuditLogDAO extends BaseDAO {
   }
 
   public async pruneOlderThan(cutoff: number, limit: number): Promise<number> {
-    return this.deleteRowsOlderThan('audit_logs', 'timestamp', cutoff, limit, 'log_id');
+    return this.deleteRowsOlderThan('audit_logs', 'timestamp', cutoff, limit, { idColumn: 'log_id' });
   }
 }
 

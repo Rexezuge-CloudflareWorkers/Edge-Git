@@ -80,17 +80,13 @@ export async function buildLsRefsResponse(
 
     lines.push(PktLine.encode(`${line}\n`));
 
-    if (includePeel && ref.startsWith('refs/tags/')) {
-      const obj = await readObject(oid);
-      if (obj && obj.type === 'tag') {
-        const tagContent = typeof obj.object === 'string' ? obj.object : new TextDecoder().decode(obj.object);
-        const objectMatch = /^object ([0-9a-f]{40})/m.exec(tagContent);
-        if (objectMatch?.[1]) {
-          const peeledOid = objectMatch[1];
-          lines.push(PktLine.encode(`${peeledOid} ${ref}^{}\n`));
-        }
-      }
-    }
+    if (!includePeel || !ref.startsWith('refs/tags/')) continue;
+    const obj = await readObject(oid);
+    if (obj?.type !== 'tag') continue;
+    const tagContent = typeof obj.object === 'string' ? obj.object : new TextDecoder().decode(obj.object);
+    const objectMatch = /^object ([0-9a-f]{40})/m.exec(tagContent);
+    if (!objectMatch?.[1]) continue;
+    lines.push(PktLine.encode(`${objectMatch[1]} ${ref}^{}\n`));
   }
 
   lines.push(PktLine.encodeFlush());

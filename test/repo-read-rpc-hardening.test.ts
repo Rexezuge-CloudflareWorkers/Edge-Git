@@ -36,18 +36,18 @@ function makeGit(overrides: Record<string, Fn> = {}): Record<string, Fn> {
     deleteBranchRef: vi.fn(async () => ({ ok: true })),
     commitFile: vi.fn(async () => ({ ok: true, oid: OID_A })),
     setDefaultBranch: vi.fn(async () => ({ ok: true })),
-    clearCache: vi.fn(() => undefined),
-    ensureFreshCache: vi.fn(() => undefined),
+    clearCache: vi.fn(() => {}),
+    ensureFreshCache: vi.fn(() => {}),
     hasObject: vi.fn(async () => true),
     isAncestor: vi.fn(async () => true),
     applyRefUpdates: vi.fn(async (updates: Array<{ ref: string; oldOid: string; newOid: string }>) => updates.map(() => ({ ok: true }))),
     collectObjectsForPack: vi.fn(async () => ({ oids: [OID_A] })),
     packObjects: vi.fn(async () => new Uint8Array([1, 2, 3])),
-    indexPack: vi.fn(async () => undefined),
+    indexPack: vi.fn(async () => {}),
     mergeBranches: vi.fn(async () => ({ type: 'merged', oid: OID_A })),
     squashMerge: vi.fn(async () => ({ type: 'squashed', oid: OID_A })),
     rebaseMerge: vi.fn(async () => ({ type: 'rebased', oid: OID_A })),
-    deleteBranch: vi.fn(async () => undefined),
+    deleteBranch: vi.fn(async () => {}),
   };
   return { ...base, ...overrides };
 }
@@ -76,8 +76,8 @@ function makeReadModel(overrides: Record<string, Fn> = {}): Record<string, Fn> {
 function makeFs(): { promises: { writeFile: Fn; unlink: Fn } } {
   return {
     promises: {
-      writeFile: vi.fn(async () => undefined),
-      unlink: vi.fn(async () => undefined),
+      writeFile: vi.fn(async () => {}),
+      unlink: vi.fn(async () => {}),
     },
   };
 }
@@ -100,7 +100,7 @@ function makeRpc(
     limits?: { maxObjects: number; maxPackBytes: number; maxRefs?: number };
   } = {},
 ) {
-  const prepare = vi.fn(async () => undefined);
+  const prepare = vi.fn(async () => {});
   const git = makeGit(parts.gitOverrides);
   const readModel = makeReadModel(parts.readModelOverrides);
   const isoGitFs = parts.withFs === false ? undefined : makeFs();
@@ -630,7 +630,7 @@ describe('ReleaseAssetStore traversal + caps + masking', () => {
   function makeMemFs(files = new Map<string, Uint8Array>()) {
     return {
       promises: {
-        mkdir: vi.fn(async () => undefined),
+        mkdir: vi.fn(async () => {}),
         writeFile: vi.fn(async (path: string, bytes: Uint8Array) => {
           files.set(path, bytes);
         }),
@@ -649,7 +649,7 @@ describe('ReleaseAssetStore traversal + caps + masking', () => {
           if (names.length === 0) throw new Error('ENOENT');
           return names;
         }),
-        rmdir: vi.fn(async () => undefined),
+        rmdir: vi.fn(async () => {}),
       },
     } as never;
   }
@@ -691,7 +691,7 @@ describe('ReleaseAssetStore traversal + caps + masking', () => {
     const secret = new Error('D1_SECRET_PATH=/tmp/secret');
     const failingFs = {
       promises: {
-        mkdir: vi.fn(async () => undefined),
+        mkdir: vi.fn(async () => {}),
         writeFile: vi.fn(async () => {
           throw secret;
         }),
@@ -718,7 +718,7 @@ describe('RepoLifecycle targeted purge', () => {
     const rmdirs: string[] = [];
     const deletedKeys: string[] = [];
     const storage = {
-      deleteAll: vi.fn(async () => undefined),
+      deleteAll: vi.fn(async () => {}),
       delete: vi.fn(async (key: string) => {
         deletedKeys.push(key);
       }),
@@ -732,7 +732,7 @@ describe('RepoLifecycle targeted purge', () => {
         stat: vi.fn(async () => ({}) as never),
       },
     };
-    const git = { initRepo: vi.fn(async () => undefined) };
+    const git = { initRepo: vi.fn(async () => {}) };
     const lifecycle = new RepoLifecycle(
       { storage } as never,
       {} as never,
@@ -740,8 +740,8 @@ describe('RepoLifecycle targeted purge', () => {
       isoGitFs as never,
       git as never,
       {} as never,
-      () => undefined,
-      async () => undefined,
+      () => {},
+      async () => {},
     );
     return { lifecycle, rmdirs, deletedKeys, storage };
   }
@@ -782,7 +782,7 @@ describe('RepoWorker thin-facade routing', () => {
   });
 
   it('listRefs prepares via the lifecycle before reading git', async () => {
-    const prepare = vi.fn(async () => undefined);
+    const prepare = vi.fn(async () => {});
     const listRefs = vi.fn(async () => ({ refs: [], symbolicHead: null }));
     const worker = makeWorker({ lifecycle: { prepare }, git: { listRefs } });
     await worker.listRefs();
@@ -792,7 +792,7 @@ describe('RepoWorker thin-facade routing', () => {
   });
 
   it('setFullName validates, persists once, and fullName throws when unset', async () => {
-    const put = vi.fn(async () => undefined);
+    const put = vi.fn(async () => {});
     const clearCache = vi.fn();
     const worker = makeWorker({
       ctx: { storage: { put, get: vi.fn(async () => null) } },
@@ -821,10 +821,10 @@ describe('RepoWorker thin-facade routing', () => {
   });
 
   it('deleteRepo delegates to the lifecycle and clears the cached name', async () => {
-    const deleteRepo = vi.fn(async () => undefined);
+    const deleteRepo = vi.fn(async () => {});
     const worker = makeWorker({
       lifecycle: { deleteRepo },
-      ctx: { storage: { put: vi.fn(async () => undefined), get: vi.fn(async () => null) } },
+      ctx: { storage: { put: vi.fn(async () => {}), get: vi.fn(async () => null) } },
     });
     await worker.setFullName('alice/repo');
     await worker.deleteRepo();
@@ -885,7 +885,7 @@ describe('RepoMove owner/org rename moves', () => {
       behaviors.set(name, behavior);
       const stored: Array<{ releaseId: string; assetId: string; bytes: Uint8Array }> = [];
       const stub: Record<string, Fn> = {
-        setFullName: vi.fn(async () => undefined),
+        setFullName: vi.fn(async () => {}),
         ensureRepoInitialized: vi.fn(async () => {
           ensured.push(name);
         }),

@@ -24,14 +24,14 @@ function isBlockedIpv6Host(host: string): boolean {
 }
 
 /**
- * Public-git URL policy (Policy pattern), extracted from
- * `RemoteImportClient` (SRP).
- *
- * Normalize a user-supplied public git URL. v1 only supports public
- * `https` remotes: credentials are rejected and private/loopback hosts are
- * refused (same SSRF posture as webhook URLs, plus https-only since git
- * passwords must never travel in import URLs).
- */
+Public-git URL policy (Policy pattern), extracted from
+`RemoteImportClient` (SRP).
+
+Normalize a user-supplied public git URL. v1 only supports public
+`https` remotes: credentials are rejected and private/loopback hosts are
+refused (same SSRF posture as webhook URLs, plus https-only since git
+passwords must never travel in import URLs).
+*/
 function normalizePublicGitUrl(raw: string): string {
   if (typeof raw !== 'string' || raw.trim().length === 0) throw new BadRequestError('sourceUrl is required');
   const url = raw.trim();
@@ -50,8 +50,8 @@ function normalizePublicGitUrl(raw: string): string {
   if (isLocalhostName(host)) {
     throw new BadRequestError('sourceUrl must not target localhost');
   }
-  if (isBlockedIpv6Host(host)) throw new BadRequestError('sourceUrl must not target a private or reserved address');
-  if (isEncodedNumericHost(host)) throw new BadRequestError('sourceUrl must not target a private or reserved address');
+  if (isBlockedIpv6Host(host) || isEncodedNumericHost(host))
+    throw new BadRequestError('sourceUrl must not target a private or reserved address');
   if (isLoopbackHost(host)) {
     throw new BadRequestError('sourceUrl must not target a loopback address');
   }
@@ -79,12 +79,12 @@ function normalizePublicGitUrl(raw: string): string {
 }
 
 /**
- * Resolve + re-validate a redirect target against the original base. Every
- * hop must pass the same SSRF guard (`normalizePublicGitUrl`); callers using
- * manual-redirect fetch must loop with this (max MAX_REDIRECTS). DNS-rebind
- * between validation and connect is NOT covered (no resolver in Workers) —
- * documented, mitigated by https-only + short timeouts.
- */
+Resolve + re-validate a redirect target against the original base. Every
+hop must pass the same SSRF guard (`normalizePublicGitUrl`); callers using
+manual-redirect fetch must loop with this (max MAX_REDIRECTS). DNS-rebind
+between validation and connect is NOT covered (no resolver in Workers) —
+documented, mitigated by https-only + short timeouts.
+*/
 function resolveRedirectUrl(base: string, location: string): string {
   if (typeof location !== 'string' || location.trim().length === 0) {
     throw new BadRequestError('remote returned an empty redirect');

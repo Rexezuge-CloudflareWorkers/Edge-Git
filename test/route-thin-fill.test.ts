@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // FetchHandler value-imports PackLimitError from git-service barrel (dofs ->
 // cloudflare:*). Stub it like fetch-handler-hardening does.
@@ -13,18 +13,18 @@ import { PktLine } from '@edge-git/git-protocol';
 import { FetchHandler } from '@edge-git/background/FetchHandler';
 import { publishLiveUpdate, publishCheckUpdate, recordAndNotify } from '@/workers/routes/SocialEmit';
 import { triggerRequiredChecks } from '@/workers/routes/TriggerChecks';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 const BOB = 'bob@example.com';
-
 
 // --- Fake D1 ---------------------------------------------------------------
 // Copied from route-fill-hardening pattern + branch/snippet/check extensions.
 function createThinFakeDb() {
   const state = {
     users: [
-      { email: ALICE, username: 'alice', created_at: 1 },
-      { email: BOB, username: 'bob', created_at: 1 },
+      { id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 1 },
+      { id: 'usr_bob', email: BOB, current_email: BOB, username: 'bob', created_at: 1 },
     ] as Array<Record<string, unknown>>,
     namespaces: [
       { username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null },
@@ -82,7 +82,7 @@ function createThinFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     const P = (i: number): string => String(params[i] ?? '');
     return {
       first<T>(): Promise<T | null> {
@@ -246,7 +246,7 @@ function createThinFakeDb() {
         if (q.includes('FROM check_runs WHERE repository_id = ? AND head_sha = ?')) {
           return Promise.resolve({
             results: state.checks.filter((c) => c.repository_id === params[0] && c.head_sha === P(1).toLowerCase()) as T[],
-});
+          });
         }
         if (q.includes('FROM snippets WHERE owner_email = ?')) {
           const onlyPublic = q.includes("visibility = 'public'");
@@ -255,7 +255,7 @@ function createThinFakeDb() {
           return Promise.resolve({ results: rows as T[] });
         }
         if (q.includes("FROM snippets WHERE visibility = 'public'")) {
-          const limit = typeof params[params.length - 1] === 'number' ? (params[params.length - 1] as number) : 50;
+          const limit = typeof params.at(-1) === 'number' ? (params.at(-1) as number) : 50;
           return Promise.resolve({ results: state.snippets.filter((s) => s.visibility === 'public').slice(0, limit) as T[] });
         }
         if (q.includes('FROM snippet_files WHERE snippet_id = ?')) {
@@ -265,7 +265,9 @@ function createThinFakeDb() {
           return Promise.resolve({ results: state.repos.filter((r) => String(r.owner_email).toLowerCase() === P(0).toLowerCase()) as T[] });
         }
         if (q.includes('FROM repositories WHERE owner_ci = ? ORDER BY')) {
-          return Promise.resolve({ results: state.repos.filter((r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase()) as T[] });
+          return Promise.resolve({
+            results: state.repos.filter((r) => String(r.owner_ci ?? r.owner).toLowerCase() === P(0).toLowerCase()) as T[],
+          });
         }
         if (q.includes('FROM repositories WHERE lower(owner) = ?')) {
           return Promise.resolve({ results: state.repos.filter((r) => String(r.owner).toLowerCase() === P(0).toLowerCase()) as T[] });
@@ -340,7 +342,7 @@ function createThinFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO branch_protection_required_checks')) {
           const [rule_id, context] = params as [string, string];
-          if (!state.branchContexts.some((c) => c.rule_id === rule_id && c.context === context)) {
+          if (state.branchContexts.every((c) => !(c.rule_id === rule_id && c.context === context))) {
             state.branchContexts.push({ rule_id, context });
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -392,7 +394,7 @@ function createThinFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE snippets SET')) {
-          const id = params[params.length - 1];
+          const id = params.at(-1);
           const row = state.snippets.find((s) => s.id === id);
           if (row) {
             if (q.includes('title = ?') && q.includes('visibility = ?')) {
@@ -403,7 +405,7 @@ function createThinFakeDb() {
             } else if (q.includes('visibility = ?')) {
               row.visibility = params[0];
             }
-            row.updated_at = params[params.length - 2];
+            row.updated_at = params.at(-2);
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -416,17 +418,18 @@ function createThinFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO users')) {
-          if (!state.users.some((u) => u.email === params[0])) state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
+          if (state.users.every((u) => u.email !== params[0]))
+            state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET')) {
-          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params[params.length - 1]).toLowerCase());
+          const row = state.users.find((u) => String(u.email).toLowerCase() === String(params.at(-1)).toLowerCase());
           if (row && !row.username) row.username = params[0];
           if (row) row.username = params[0] ?? row.username;
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
-          if (!state.namespaces.some((n) => n.username_ci === params[0]))
+          if (state.namespaces.every((n) => n.username_ci !== params[0]))
             state.namespaces.push({ username_ci: params[0], kind: params[1], user_email: params[2] ?? null, org_id: params[3] ?? null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -473,7 +476,7 @@ function createThinFakeDb() {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE releases SET')) {
-          const row = state.releases.find((r) => r.id === params[params.length - 1]);
+          const row = state.releases.find((r) => r.id === params.at(-1));
           if (row) {
             // updateRelease DAO sends dynamic patch; handle is_draft + published_at generically
             if (q.includes('is_draft')) {
@@ -520,7 +523,7 @@ function createThinFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO token_scopes')) {
           const [token_id, scope] = params as [string, string];
-          if (!state.tokenScopes.some((s) => s.token_id === token_id && s.scope === scope)) state.tokenScopes.push({ token_id, scope });
+          if (state.tokenScopes.every((s) => !(s.token_id === token_id && s.scope === scope))) state.tokenScopes.push({ token_id, scope });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE user_access_tokens SET last_used_at')) {
@@ -609,12 +612,12 @@ function createAnonEnv(db: D1Queryable, overrides: Record<string, unknown> = {})
   };
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function postJson(path: string, body: unknown): RequestInit {
@@ -668,7 +671,8 @@ describe('GitRoutes thin edges', () => {
       body: new Uint8Array([1, 2, 3]) as unknown as BodyInit,
     });
     expect(res.status).toBe(413);
-    expect(await res.text()).toContain('too large');
+    // Refused by the worker's body ceiling before authentication, in plain text for the git client.
+    expect(await res.text()).toMatch(/larger than/i);
   });
 
   it('returns 413 when push body exceeds limit via Content-Length', async () => {
@@ -681,7 +685,7 @@ describe('GitRoutes thin edges', () => {
       body: new Uint8Array([1]) as unknown as BodyInit,
     });
     expect(res.status).toBe(413);
-    expect(await res.text()).toContain('pack too large');
+    expect(await res.text()).toMatch(/larger than/i);
   });
 
   it('fails closed with 503 when push protections D1 throws', async () => {

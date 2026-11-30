@@ -1,8 +1,8 @@
 /**
- * Contains a custom FS adapter for isomorphic-git using dofs (Durable Object File System).
- * @see https://isomorphic-git.org/docs/en/fs
- * @see https://github.com/benallfree/dofs/
- */
+Contains a custom FS adapter for isomorphic-git using dofs (Durable Object File System).
+@see https://isomorphic-git.org/docs/en/fs
+@see https://github.com/benallfree/dofs/
+*/
 
 import type { Fs } from 'dofs';
 import { ErrorNormalizer, normalizePath } from './ErrorNormalizer';
@@ -38,9 +38,9 @@ interface StatsLike {
 }
 
 /**
- * A file system abstraction layer that wraps a dofs instance
- * to provide a Node.js-like `fs.promises` API for isomorphic-git.
- */
+A file system abstraction layer that wraps a dofs instance
+to provide a Node.js-like `fs.promises` API for isomorphic-git.
+*/
 export class IsoGitFs {
   private readonly dofs: Fs;
   private readonly normalizer = new ErrorNormalizer();

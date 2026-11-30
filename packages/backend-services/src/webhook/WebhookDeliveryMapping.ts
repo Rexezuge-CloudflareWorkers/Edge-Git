@@ -2,13 +2,13 @@ import type { WebhookDeliveryRow } from '@edge-git/backend-data/dao';
 import type { WebhookDeliveryMetadata } from '@edge-git/shared';
 
 /**
- * Pure delivery mapping policy for webhooks (Layer 3).
- *
- * Extracted from `WebhookDeliveryService` so row mapping stays unit-testable
- * without D1. The service remains the orchestration facade
- * (enqueue/claim/settle); subscription matching reads the `webhook_events`
- * junction via the DAO, mirroring the `WebhookRetryPolicy` split.
- */
+Pure delivery mapping policy for webhooks (Layer 3).
+
+Extracted from `WebhookDeliveryService` so row mapping stays unit-testable
+without D1. The service remains the orchestration facade
+(enqueue/claim/settle); subscription matching reads the `webhook_events`
+junction via the DAO, mirroring the `WebhookRetryPolicy` split.
+*/
 
 function toPublicDelivery(row: WebhookDeliveryRow): WebhookDeliveryMetadata {
   return {

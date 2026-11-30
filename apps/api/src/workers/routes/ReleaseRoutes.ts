@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens, createRequestScope } from '@edge-git/backend-services/composition';
 import { isValidTagName } from '@edge-git/backend-services/release';
 import { presentMany, presentSingle } from './IdentityPresenter';
@@ -16,7 +16,7 @@ import {
 } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type ReleaseApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type ReleaseApp = EdgeGitApp;
 
 async function viewerCanSeeDrafts(env: Env, viewerEmail: string | null, owner: string, repoName: string): Promise<boolean> {
   try {

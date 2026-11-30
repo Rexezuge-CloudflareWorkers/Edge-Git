@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, UserRound } from 'lucide-react';
 import type { OrgMember, OrgSummary, Repo, UserOrOrgProfile } from '../types';
 import { listOrgMembers, listProfileOrgs, listProfileRepos, loadOrgAuthed, loadProfile } from '../services/profileService';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
+import { Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { Badge } from '../components/ui/Badge';
 import { VisibilityBadge } from '../components/ui/Badge';
 import { OrgSettingsCard } from '../components/org/OrgSettingsCard';

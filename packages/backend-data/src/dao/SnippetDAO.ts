@@ -25,11 +25,24 @@ class SnippetDAO extends BaseDAO {
   }
 
   public async createSnippet(input: { id: string; ownerEmail: string; title: string; visibility: string; now: number }): Promise<void> {
-    await this.run('INSERT INTO snippets (id, owner_email, title, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [input.id, input.ownerEmail, input.title, input.visibility, input.now, input.now]);
+    await this.run('INSERT INTO snippets (id, owner_email, title, visibility, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [
+      input.id,
+      input.ownerEmail,
+      input.title,
+      input.visibility,
+      input.now,
+      input.now,
+    ]);
   }
 
   public async addFile(input: { id: string; snippetId: string; filename: string; body: string; now: number }): Promise<void> {
-    await this.run('INSERT INTO snippet_files (id, snippet_id, filename, body, created_at) VALUES (?, ?, ?, ?, ?)', [input.id, input.snippetId, input.filename, input.body, input.now]);
+    await this.run('INSERT INTO snippet_files (id, snippet_id, filename, body, created_at) VALUES (?, ?, ?, ?, ?)', [
+      input.id,
+      input.snippetId,
+      input.filename,
+      input.body,
+      input.now,
+    ]);
   }
 
   public async getById(id: string): Promise<SnippetRow | null> {
@@ -103,9 +116,15 @@ class SnippetDAO extends BaseDAO {
       .prepare('DELETE FROM snippet_files WHERE snippet_id = ?')
       .bind(snippetId)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     for (const [index, file] of files.entries()) {
-      await this.run('INSERT INTO snippet_files (id, snippet_id, filename, body, created_at) VALUES (?, ?, ?, ?, ?)', [`${snippetId}:${index}:${file.filename}`, snippetId, file.filename, file.body, now]);
+      await this.run('INSERT INTO snippet_files (id, snippet_id, filename, body, created_at) VALUES (?, ?, ?, ?, ?)', [
+        `${snippetId}:${index}:${file.filename}`,
+        snippetId,
+        file.filename,
+        file.body,
+        now,
+      ]);
     }
   }
 
@@ -114,7 +133,7 @@ class SnippetDAO extends BaseDAO {
       .prepare('DELETE FROM snippet_files WHERE snippet_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.run('DELETE FROM snippets WHERE id = ?', [id]);
   }
 

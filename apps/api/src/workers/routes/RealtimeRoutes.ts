@@ -1,4 +1,5 @@
-import type { Hono } from 'hono';
+import { UpgradeRequiredError } from '@rexezuge/errors';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { RealtimeService } from '@edge-git/backend-services/realtime';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -9,7 +10,7 @@ import { getRealtimeStub } from '../doStubs';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type RealtimeApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string; AuthenticatedUserId?: string } }>;
+type RealtimeApp = EdgeGitApp;
 
 function realtimeDisabled(env: Env): boolean {
   try {
@@ -29,7 +30,7 @@ function registerRealtimePublicRoutes(app: RealtimeApp): void {
     const shard = new URL(c.req.url).searchParams.get('shard') ?? '';
     if (!isShard(shard)) return jsonError(c, 'Not found', 404);
     if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') {
-      return jsonError(c, 'WebSocket upgrade required', 426);
+      throw new UpgradeRequiredError('WebSocket upgrade required.');
     }
     try {
       // The shard DO serves `/ws`; rewrite the path but preserve the upgrade
@@ -88,12 +89,15 @@ function registerRealtimeUserRoutes(app: RealtimeApp): void {
     // an address change. Without an id (a database predating 0028) inbox realtime
     // is reported unavailable rather than keyed on a mutable address.
     const userId = c.get('AuthenticatedUserId');
-    if (!userId) return jsonError(c, 'Realtime is disabled', 503);
-    if (realtimeDisabled(c.env)) return jsonError(c, 'Realtime is disabled', 503);
+    if (!userId || realtimeDisabled(c.env)) return jsonError(c, 'Realtime is disabled', 503);
     try {
       const hash = await RealtimeService.inboxHashForUserId(userId);
       const grant = getScope(c).get(Tokens.RealtimeService).inboxSubscription(hash);
-      const issued = await getRealtimeStub(c.env, grant.shard).issueTicket({ shard: grant.shard, channels: grant.channels, viewer: userId });
+      const issued = await getRealtimeStub(c.env, grant.shard).issueTicket({
+        shard: grant.shard,
+        channels: grant.channels,
+        viewer: userId,
+      });
       if ('error' in issued) return jsonError(c, 'Unavailable', 503);
       return c.json({ shard: grant.shard, ticket: issued.ticket, expiresAt: issued.expiresAt, channels: grant.channels });
     } catch {

@@ -77,11 +77,10 @@
     "@edge-git/backend-runtime": "workspace:*",
     "@edge-git/git-protocol": "workspace:*",
     "@edge-git/shared": "workspace:*",
-    "@rexezuge/errors": "^1.9.2",
-    "@rexezuge/i18n": "^1.9.2",
-    "@rexezuge/identity": "^1.9.2",
-    "@rexezuge/shared": "^1.9.2",
-    "jose": "6.2.12"
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/http": "catalog:",
+    "@rexezuge/identity": "catalog:",
+    "@rexezuge/shared": "catalog:"
   },
   "devDependencies": {
     "@types/node": "26.6.6",

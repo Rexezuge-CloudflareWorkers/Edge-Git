@@ -7,8 +7,7 @@ import { listNotifications, markAllNotificationsRead, markNotificationRead } fro
 import { useRealtimeSubscription } from '../realtime/useRealtime';
 import { formatTimestamp } from '../lib/format';
 import { readParamFlag, writeParams } from '../lib/urlParams';
-import { Button } from '../components/ui/Button';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
+import { Button, Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { ContextBar } from '../components/layout/ContextBar';
 import { AppPage } from '../components/layout/AppPage';
 import { PageHeaderCard } from '../components/layout/PageHeaderCard';

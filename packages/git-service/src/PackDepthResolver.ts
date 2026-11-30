@@ -1,11 +1,10 @@
 import * as git from 'isomorphic-git';
 import type { IsoGitFs } from './IsoGitFs';
+import { consoleGitLogger } from './GitLogger';
 
 type PromiseFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
-const logger = {
-  warn: (...args: unknown[]): void => console.warn('[WARN] [GitService]', ...args),
-};
+const logger = consoleGitLogger;
 
 interface DepthResolveOptions {
   deepenRelative?: boolean;
@@ -15,11 +14,11 @@ interface DepthResolveOptions {
 }
 
 /**
- * Shallow-depth resolver extracted from `PackCollector` (SRP). Owns the
- * `deepen-relative` boundary measurement (BFS over commit parents) so
- * `PackCollector.collectObjectsForPack` keeps only the object walk.
- * `PackCollector` delegates via `resolveMaxDepth`.
- */
+Shallow-depth resolver extracted from `PackCollector` (SRP). Owns the
+`deepen-relative` boundary measurement (BFS over commit parents) so
+`PackCollector.collectObjectsForPack` keeps only the object walk.
+`PackCollector` delegates via `resolveMaxDepth`.
+*/
 class PackDepthResolver {
   constructor(
     private readonly fs: PromiseFsClient,

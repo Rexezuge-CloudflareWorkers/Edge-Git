@@ -110,7 +110,7 @@ describe('PullThreadService threads', () => {
     await expect(
       svc.openThread({ pullRequestId: 'pr-1', authorEmail: 'a@b.c', path: 'a.ts', side: 'middle', body: 'x' }),
     ).rejects.toThrow();
-    await expect(svc.openThread({ pullRequestId: 'pr-1', authorEmail: 'a@b.c', path: 'a.ts', body: '   ' })).rejects.toThrow();
+    await expect(svc.openThread({ pullRequestId: 'pr-1', authorEmail: 'a@b.c', path: 'a.ts', body: ' '.repeat(3) })).rejects.toThrow();
     await expect(svc.openThread({ pullRequestId: 'missing', authorEmail: 'a@b.c', path: 'a.ts', body: 'x' })).rejects.toThrow(
       'Pull request not found',
     );
@@ -220,7 +220,7 @@ describe('PullThreadDAO SQL', () => {
       dismissed: 0,
     });
     function statement(query: string, params: unknown[]) {
-      const q = query.replace(/\s+/g, ' ').trim();
+      const q = query.replaceAll(/\s+/g, ' ').trim();
       return {
         first<T>(): Promise<T | null> {
           if (q.includes('FROM pull_review_threads WHERE pull_request_id = ? AND id = ?')) {
@@ -345,7 +345,7 @@ describe('PullThreadDAO SQL', () => {
     const db = {
       prepare: (query: string) => ({
         bind: (...params: unknown[]) => {
-          const q = query.replace(/\s+/g, ' ').trim();
+          const q = query.replaceAll(/\s+/g, ' ').trim();
           if (q.startsWith('SELECT')) {
             return {
               first: () => Promise.resolve((reviews.find((r) => r.pull_request_id === params[0] && r.id === params[1]) ?? null) as unknown),

@@ -1,6 +1,6 @@
 import { SELF, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { seedRepo, setupIntegrationTest } from '../helpers/setup';
+import { seedRepo, setupIntegrationTest, asSpa } from '../helpers/setup';
 
 const USER = 'test@example.com';
 const OWNER = 'test';
@@ -9,7 +9,7 @@ const REPO = 'issue-demo';
 type TestEnv = Record<string, unknown> & { DB: D1Database };
 
 function api(path: string, init?: RequestInit): Promise<Response> {
-  return SELF.fetch(`http://localhost${path}`, init);
+  return SELF.fetch(`http://localhost${path}`, asSpa(init));
 }
 
 function postIssue(title: string | undefined): Promise<Response> {
@@ -82,7 +82,7 @@ describe('issue lifecycle on real D1', () => {
     const empty = await api(`/user/repos/${OWNER}/${REPO}/issues/1/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: '   ' }),
+      body: JSON.stringify({ body: ' '.repeat(3) }),
     });
     expect(empty.status).toBe(400);
   });

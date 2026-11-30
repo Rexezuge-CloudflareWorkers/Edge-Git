@@ -62,8 +62,8 @@ describe('audit query caps', () => {
 
 describe('commit message sanitization', () => {
   it('strips control chars and caps at 1000', () => {
-    expect(sanitizeCommitMessage('hello\x00\x1fworld', 'fallback')).toBe('helloworld');
-    expect(sanitizeCommitMessage('   ', 'fallback')).toBe('fallback');
+    expect(sanitizeCommitMessage('hello\x00\x1Fworld', 'fallback')).toBe('helloworld');
+    expect(sanitizeCommitMessage(' '.repeat(3), 'fallback')).toBe('fallback');
     expect(sanitizeCommitMessage('x'.repeat(2000), 'fallback').length).toBe(1000);
     expect(sanitizeCommitMessage('Update  file', 'fallback')).toBe('Update file');
   });
@@ -92,7 +92,13 @@ describe('asset content type normalization', () => {
 
 describe('readJsonBody malformed distinction', () => {
   it('flags invalid JSON instead of collapsing to {}', async () => {
-    const malformed = { req: { json: async () => Promise.reject(new SyntaxError('bad')) } };
+    const malformed = {
+      req: {
+        json: async () => {
+          throw new SyntaxError('bad');
+        },
+      },
+    };
     await expect(readJsonBody(malformed as never)).resolves.toMatchObject({ malformed: true });
     const ok = { req: { json: async () => ({ name: 'x' }) } };
     await expect(readJsonBody<{ name: string }>(ok as never)).resolves.toMatchObject({

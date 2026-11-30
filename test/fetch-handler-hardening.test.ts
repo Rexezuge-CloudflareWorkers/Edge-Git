@@ -21,7 +21,7 @@ function encodeCommand(command: string, args: string[]): Uint8Array {
   return PktLine.mergeLines(lines);
 }
 
-function fakeGit(overrides: Record<string, unknown> = {}) {
+function fakeGit() {
   return {
     ensureFreshCache: vi.fn(),
     listRefs: vi.fn().mockResolvedValue({ refs: [], symbolicHead: null }),
@@ -31,7 +31,6 @@ function fakeGit(overrides: Record<string, unknown> = {}) {
     packObjects: vi.fn().mockResolvedValue(new Uint8Array(0)),
     listTags: vi.fn().mockResolvedValue([]),
     peelTag: vi.fn().mockResolvedValue(null),
-    ...overrides,
   } as never;
 }
 

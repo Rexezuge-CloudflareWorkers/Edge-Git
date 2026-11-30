@@ -181,8 +181,8 @@ class TeamService {
     const grantDAO = await this.deps.teamGrantDAO();
     const memberDAO = await this.deps.teamMemberDAO();
     const dao = await this.deps.teamDAO();
-    await grantDAO.deleteByTeam(team.id).catch(() => undefined);
-    await memberDAO.deleteByTeam(team.id).catch(() => undefined);
+    await grantDAO.deleteByTeam(team.id).catch(() => {});
+    await memberDAO.deleteByTeam(team.id).catch(() => {});
     await dao.deleteById(team.id);
   }
 
@@ -213,7 +213,13 @@ class TeamService {
       const max = this.deps.config.getMaxTeamMembers();
       assertQuotaWithinLimit(count, max, 'team members');
     }
-    await memberDAO.upsert(team.id, targetEmail, role, TimestampUtil.getCurrentUnixTimestampInSeconds(), await this.resolveUserId(targetEmail));
+    await memberDAO.upsert(
+      team.id,
+      targetEmail,
+      role,
+      TimestampUtil.getCurrentUnixTimestampInSeconds(),
+      await this.resolveUserId(targetEmail),
+    );
   }
 
   public async setMemberRole(
@@ -233,7 +239,13 @@ class TeamService {
       const admins = await memberDAO.countAdmins(team.id);
       assertNotLastTeamAdmin(existing.role, admins, 'demote');
     }
-    await memberDAO.upsert(team.id, targetEmail, role, TimestampUtil.getCurrentUnixTimestampInSeconds(), await this.resolveUserId(targetEmail));
+    await memberDAO.upsert(
+      team.id,
+      targetEmail,
+      role,
+      TimestampUtil.getCurrentUnixTimestampInSeconds(),
+      await this.resolveUserId(targetEmail),
+    );
   }
 
   public async removeMember(orgUsername: string, teamSlug: string, actorEmail: string, targetUsernameOrEmail: string): Promise<void> {
@@ -317,10 +329,10 @@ class TeamService {
   }
 
   /**
-   * Account id for an address, or null when the address is not registered.
-   * Used to stamp `user_id` on membership rows so a member keeps access after
-   * changing their address; the address column stays for legacy readers.
-   */
+  Account id for an address, or null when the address is not registered.
+  Used to stamp `user_id` on membership rows so a member keeps access after
+  changing their address; the address column stays for legacy readers.
+  */
   private async resolveUserId(email: string): Promise<string | null> {
     try {
       const identity = await this.deps.userIdentity();
@@ -329,7 +341,6 @@ class TeamService {
       return null;
     }
   }
-
 }
 
 export { TeamService };

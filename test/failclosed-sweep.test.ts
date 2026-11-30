@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
+import { appRequest } from './helpers/app-request';
 
 // Fail-closed sweep (Slice 5): every major route against a totally down D1.
 // Goals: (1) prove no handler hangs or throws uncaught under outage — every
@@ -19,12 +20,12 @@ function outageDb(): D1Queryable {
   } as unknown as D1Queryable;
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callWorker(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function authedEnv(): Record<string, unknown> {
@@ -36,8 +37,6 @@ function postJson(body: unknown): RequestInit {
 }
 
 describe('fail-closed sweep under D1 outage', () => {
-  
-
   it('public reads always resolve (shell, JSON, or typed error)', async () => {
     const env = authedEnv();
     const paths = [
@@ -81,7 +80,7 @@ describe('fail-closed sweep under D1 outage', () => {
       const res = await callWorker(env, path);
       expect(res.status, path).toBeGreaterThanOrEqual(200);
       expect(res.status, path).toBeLessThanOrEqual(599);
-      await res.arrayBuffer().catch(() => undefined);
+      await res.arrayBuffer().catch(() => {});
     }
   });
 
@@ -141,7 +140,7 @@ describe('fail-closed sweep under D1 outage', () => {
       const res = await callWorker(env, path);
       expect(res.status, path).toBeGreaterThanOrEqual(200);
       expect(res.status, path).toBeLessThanOrEqual(599);
-      await res.arrayBuffer().catch(() => undefined);
+      await res.arrayBuffer().catch(() => {});
     }
   });
 
@@ -191,7 +190,7 @@ describe('fail-closed sweep under D1 outage', () => {
     for (const [path, init] of calls) {
       const res = await callWorker(env, path, init);
       expect(res.status, `${init.method ?? 'GET'} ${path}`).toBeGreaterThanOrEqual(300);
-      await res.arrayBuffer().catch(() => undefined);
+      await res.arrayBuffer().catch(() => {});
     }
   });
 
@@ -248,7 +247,7 @@ describe('fail-closed sweep under D1 outage', () => {
         const res = await callWorker(env, path, init);
         expect(res.status, `${init?.method ?? 'GET'} ${path}`).toBeGreaterThanOrEqual(200);
         expect(res.status, `${init?.method ?? 'GET'} ${path}`).toBeLessThanOrEqual(599);
-        await res.arrayBuffer().catch(() => undefined);
+        await res.arrayBuffer().catch(() => {});
       }
     }
   });
@@ -275,7 +274,7 @@ describe('fail-closed sweep under D1 outage', () => {
     const worker = new EdgeGitWorker() as unknown as {
       onScheduled(e: unknown, env: unknown, ctx: unknown): Promise<void>;
     };
-    const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+    const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
     const cron = { cron: '*/10 * * * *', scheduledTime: 1 };
     const okEnv = { CRON_TASKS: { idFromName: () => 'g', get: () => ({ fetch: async () => new Response('ok') }) } };
     await expect(worker.onScheduled(cron, okEnv, ctx)).resolves.toBeUndefined();

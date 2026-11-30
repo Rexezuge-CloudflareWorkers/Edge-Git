@@ -1,5 +1,5 @@
 import { getScope } from './PublicViewerResolver';
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { gitAuthForRepo } from '@/middleware';
 import { clientIp } from '@rexezuge/http';
 import { getRepoStub } from '../doStubs';
@@ -16,7 +16,7 @@ import { Tokens } from '@edge-git/backend-services/composition';
 import { scanBytes } from '@edge-git/backend-services/security';
 import { PushProtectionsUnavailableError, resolvePushProtections } from './PushProtections';
 import { recordAndNotify } from './SocialEmit';
-import { parseContentLength } from './RouteInput';
+import { parseContentLength, readGitBody } from './RouteInput';
 import { triggerRequiredChecks } from './TriggerChecks';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import {
@@ -32,7 +32,7 @@ import {
   withEtagHeaders,
 } from './RepoReadCache';
 
-type GitApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type GitApp = EdgeGitApp;
 
 // Git Smart HTTP — must stay outside Access auth (PAT/anonymous).
 function registerGitRoutes(app: GitApp): void {
@@ -98,10 +98,8 @@ function registerGitRoutes(app: GitApp): void {
     }
     const fullName = `${owner}/${repoName}`;
     const stub = getRepoStub(c.env, fullName);
-    const body = new Uint8Array(await c.req.arrayBuffer());
-    if (body.byteLength > maxFetchBodyBytes) {
-      return c.text(`ERR fetch request too large: ${body.byteLength} > ${maxFetchBodyBytes} bytes`, 413);
-    }
+    const body = await readGitBody(c.req.raw, maxFetchBodyBytes);
+    if (body === null) return c.text(`ERR fetch request too large: more than ${maxFetchBodyBytes} bytes`, 413);
     // Fetch-loop guard: identical bodies from the same caller inside 5min are
     // cheap 429s instead of repeated pack walks (each burns thousands of DO
     // rows). Fail-open on KV errors so caching can never break fetches.
@@ -142,7 +140,7 @@ function registerGitRoutes(app: GitApp): void {
         }
         const res = await stub.fetch(new Request('https://do/git-upload-pack', { method: 'POST', body: body as unknown as BodyInit }));
         const bytes = new Uint8Array(await res.arrayBuffer());
-        if (res.ok) await putCachedPack(cache, fullName, headOid, bodyHash, bytes).catch(() => undefined);
+        if (res.ok) await putCachedPack(cache, fullName, headOid, bodyHash, bytes).catch(() => {});
         return new Response(bytes, {
           status: res.status,
           headers: { 'Content-Type': 'application/x-git-upload-pack-result', 'Cache-Control': 'no-cache' },
@@ -177,10 +175,8 @@ function registerGitRoutes(app: GitApp): void {
     }
     const fullName = `${owner}/${repoName}`;
     const stub = getRepoStub(c.env, fullName);
-    const body = new Uint8Array(await c.req.arrayBuffer());
-    if (body.byteLength > maxPackBytes) {
-      return c.text(`ERR pack too large: ${body.byteLength} > ${maxPackBytes} bytes`, 413);
-    }
+    const body = await readGitBody(c.req.raw, maxPackBytes);
+    if (body === null) return c.text(`ERR pack too large: more than ${maxPackBytes} bytes`, 413);
     // Push-time secret scanning (warn by default, block when configured).
     // Warn mode lets the push through and flags it via a response header;
     // block mode rejects the whole push pre-receive style like branch
@@ -238,7 +234,7 @@ function registerGitRoutes(app: GitApp): void {
     // misses simply recompute from the DO.
     try {
       const cache = getScope(c).get(Tokens.KvCache);
-      c.executionCtx.waitUntil(invalidateRepoCaches(cache, fullName).catch(() => undefined));
+      c.executionCtx.waitUntil(invalidateRepoCaches(cache, fullName).catch(() => {}));
     } catch {
       // No execution context in tests — invalidation is best-effort.
     }
@@ -270,7 +266,7 @@ function registerGitRoutes(app: GitApp): void {
             branch,
             headSha: cmd.newOid,
             actorEmail: auth.userEmail,
-          }).catch(() => undefined);
+          }).catch(() => {});
         }
       } catch {
         // push succeeded; social bookkeeping must not fail the response

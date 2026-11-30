@@ -5,7 +5,7 @@ import type { Repo } from '../types';
 import { loadRepoAuthed, loadRepoPublic } from '../services/repoService';
 import { RepoHeader, type RepoTab } from '../components/repo/RepoHeader';
 import { IssueDetail } from '../components/repo/IssueDetail';
-import { Card } from '../components/ui/Card';
+import { Card } from '@rexezuge/web';
 import { AppPage } from '../components/layout/AppPage';
 import { LoadingSpinner } from '../components/layout/PageState';
 import Unauthorized from '../components/layout/Unauthorized';

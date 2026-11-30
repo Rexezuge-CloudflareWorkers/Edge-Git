@@ -4,11 +4,11 @@ import { PktLine } from '@edge-git/git-protocol/pkt';
 
 function fakeGit() {
   return {
-    indexPack: async () => undefined,
+    indexPack: async () => {},
     isAncestor: async () => true,
     applyRefUpdates: async () => [],
-    clearCache: () => undefined,
-    ensureFreshCache: () => undefined,
+    clearCache: () => {},
+    ensureFreshCache: () => {},
     listRefs: async () => ({ refs: [], symbolicHead: null }),
   } as never;
 }
@@ -19,7 +19,7 @@ function fakeFs(failWrite = false) {
       writeFile: async () => {
         if (failWrite) throw new Error('SECRET_DISK_PATH=/tmp/x');
       },
-      unlink: async () => undefined,
+      unlink: async () => {},
     },
   } as never;
 }
@@ -40,7 +40,7 @@ function receivePackPayload(): Uint8Array {
 describe('push handler hardening', () => {
   it('masks index errors without leaking paths', async () => {
     const handler = new PushHandler({ isoGitFs: fakeFs(true), git: fakeGit(), getFullName: () => 'a/b' });
-    const res = await handler.receivePack(receivePackPayload(), { maxCommands: 100, maxPackBytes: 100000 }, []);
+    const res = await handler.receivePack(receivePackPayload(), { maxCommands: 100, maxPackBytes: 100_000 }, []);
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).toContain('unpack failed: unable to index packfile');
@@ -53,7 +53,7 @@ describe('push handler hardening', () => {
       const parts = [PktLine.encodeFlush()];
       return parts[0];
     })();
-    const res = await handler.receivePack(empty, { maxCommands: 100, maxPackBytes: 100000 }, []);
+    const res = await handler.receivePack(empty, { maxCommands: 100, maxPackBytes: 100_000 }, []);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('no commands');
   });

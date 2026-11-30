@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@edge-git/git-service', () => {
   class PackLimitError extends Error {}
@@ -24,8 +24,7 @@ function isSafeHref(href?: string): boolean {
   const trimmed = href.trim();
   if (trimmed === '') return false;
   if (trimmed.startsWith('#') || trimmed.startsWith('/') || trimmed.startsWith('?')) {
-    if (trimmed.startsWith('//')) return false;
-    return true;
+    return !trimmed.startsWith('//');
   }
   if (trimmed.startsWith('//')) return false;
   try {
@@ -87,7 +86,7 @@ describe('thin-90 dofs adapter', () => {
 // --- FetchHandler edge caps ---
 describe('thin-90 fetch handler caps', () => {
   function fakeGit() {
-    return { ensureFreshCache: () => undefined, listRefs: async () => ({ refs: [], symbolicHead: null }) } as never;
+    return { ensureFreshCache: () => {}, listRefs: async () => ({ refs: [], symbolicHead: null }) } as never;
   }
 
   function encodeCommand(command: string, args: string[]): Uint8Array {
@@ -103,8 +102,7 @@ describe('thin-90 fetch handler caps', () => {
       out.set(body, head.length);
       return out;
     };
-    parts.push(frame(`command=${command}`));
-    parts.push(enc.encode('0001'));
+    parts.push(frame(`command=${command}`), enc.encode('0001'));
     for (const a of args) parts.push(frame(a));
     parts.push(enc.encode('0000'));
     const total = parts.reduce((n, p) => n + p.length, 0);
@@ -149,28 +147,23 @@ describe('thin-90 fetch handler caps', () => {
 // --- PushHandler static + force-block paths ---
 describe('thin-90 push handler', () => {
   function fakeFs() {
-    const files = new Map<string, Uint8Array>();
     return {
       promises: {
-        writeFile: async (p: string, b: Uint8Array) => {
-          files.set(p, b);
-        },
-        unlink: async (p: string) => {
-          files.delete(p);
-        },
+        writeFile: async () => {},
+        unlink: async () => {},
       },
     } as never;
   }
 
   it('rejects oversized packs before parsing', async () => {
-    const h = new PushHandler({ isoGitFs: fakeFs(), git: { clearCache: () => undefined } as never, getFullName: () => 'a/b' });
+    const h = new PushHandler({ isoGitFs: fakeFs(), git: { clearCache: () => {} } as never, getFullName: () => 'a/b' });
     const res = await h.receivePack(new Uint8Array(11), { maxCommands: 10, maxPackBytes: 10 }, []);
     const text = await res.text();
     expect(text).toContain('pack too large');
   });
 
   it('rejects empty body without indexing', async () => {
-    const h = new PushHandler({ isoGitFs: fakeFs(), git: { clearCache: () => undefined } as never, getFullName: () => 'a/b' });
+    const h = new PushHandler({ isoGitFs: fakeFs(), git: { clearCache: () => {} } as never, getFullName: () => 'a/b' });
     const res = await h.receivePack(new Uint8Array(0), { maxCommands: 10, maxPackBytes: 1_000_000 }, []);
     expect([200, 400, 500]).toContain(res.status);
   });
@@ -179,7 +172,7 @@ describe('thin-90 push handler', () => {
 // --- AuditLogDAO escapeLike + cursor ---
 describe('thin-90 audit dao', () => {
   function fakeDb(captured: { sql: string[] }) {
-    const statement = (q: string, _p: unknown[]) => ({
+    const statement = () => ({
       first: async () => null,
       all: async () => ({ results: [] }),
       run: async () => ({ success: true, meta: { changes: 1 } }),
@@ -187,7 +180,7 @@ describe('thin-90 audit dao', () => {
     return {
       prepare: (q: string) => {
         captured.sql.push(q);
-        return { bind: (...p: unknown[]) => statement(q, p) };
+        return { bind: () => statement() };
       },
     } as unknown as D1Queryable;
   }
@@ -195,7 +188,7 @@ describe('thin-90 audit dao', () => {
   it('escapes LIKE wildcards in resourcePrefix queries', async () => {
     const captured = { sql: [] as string[] };
     const dao = new AuditLogDAO(fakeDb(captured));
-    await dao.query({ resourcePrefix: '100%_x!y', limit: 10 } as never).catch(() => undefined);
+    await dao.query({ resourcePrefix: '100%_x!y', limit: 10 } as never).catch(() => {});
     expect(captured.sql.join(' ')).toContain('ESCAPE');
   });
 

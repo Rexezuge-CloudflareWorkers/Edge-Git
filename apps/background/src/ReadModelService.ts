@@ -146,10 +146,10 @@ class ReadModelService {
   }
 
   /**
-   * Resolve the overview's read ref: explicit `ref` (exact, no fallback),
-   * else HEAD with fallback to the current branch name and then the first
-   * branch so a repo whose HEAD dangles still reports its real content.
-   */
+  Resolve the overview's read ref: explicit `ref` (exact, no fallback),
+  else HEAD with fallback to the current branch name and then the first
+  branch so a repo whose HEAD dangles still reports its real content.
+  */
   private async resolveOverviewRef(
     ref: string | undefined,
     branches: string[],
@@ -172,12 +172,12 @@ class ReadModelService {
   }
 
   /**
-   * Aggregate read for the repo code page: branches + tags + fast tree
-   * (no per-file last-commit) + recent commits + root README, sharing one
-   * ref resolution. Replaces 5 sequential DO RPCs (branches, tags,
-   * tree?withLastCommit=0, commits, blob) with a single RPC so the DO input
-   * gate is paid once instead of per call.
-   */
+  Aggregate read for the repo code page: branches + tags + fast tree
+  (no per-file last-commit) + recent commits + root README, sharing one
+  ref resolution. Replaces 5 sequential DO RPCs (branches, tags,
+  tree?withLastCommit=0, commits, blob) with a single RPC so the DO input
+  gate is paid once instead of per call.
+  */
   public async getOverview(args: { ref?: string; path?: string; depth?: number; includeTags?: boolean; includeReadme?: boolean }): Promise<{
     branches: string[];
     currentBranch: string | null;

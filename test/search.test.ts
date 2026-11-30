@@ -16,7 +16,7 @@ function createSearchFakeDb(opts: {
   const ftsAvailable = opts.ftsAvailable ?? false;
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE id = ?')) {
@@ -32,27 +32,21 @@ function createSearchFakeDb(opts: {
           if (q.includes('FROM repo_fts')) {
             const hits = repos.filter((r) => {
               const hay = `${r.owner}/${r.name} ${r.description ?? ''}`.toLowerCase();
-              const tokens = fts
-                .replaceAll('"', '')
-                .replaceAll('*', '')
-                .split(/\s*(?:and|or)\s*/);
+              const tokens = fts.replaceAll(/["*]/g, '').split(/\s*(?:and|or)\s*/);
               return tokens.filter(Boolean).every((t) => hay.includes(t.trim()));
             });
             return Promise.resolve({ results: hits.slice(0, params[1] as number) as T[] });
           }
           const hits = issues.filter((i) => {
             const hay = `${i.title} ${i.body ?? ''}`.toLowerCase();
-            const tokens = fts
-              .replaceAll('"', '')
-              .replaceAll('*', '')
-              .split(/\s*(?:and|or)\s*/);
+            const tokens = fts.replaceAll(/["*]/g, '').split(/\s*(?:and|or)\s*/);
             return tokens.filter(Boolean).every((t) => hay.includes(t.trim()));
           });
           const scoped = params.length === 3 ? hits.filter((i) => i.repository_id === params[1]) : hits;
-          return Promise.resolve({ results: scoped.slice(0, params[params.length - 1] as number) as T[] });
+          return Promise.resolve({ results: scoped.slice(0, params.at(-1) as number) as T[] });
         }
         if (q.includes('FROM repositories WHERE')) {
-          const limit = params[params.length - 1] as number;
+          const limit = params.at(-1) as number;
           const patterns = (params.slice(0, -1) as string[]).map((p) => p.replaceAll('%', '').toLowerCase());
           const hits = repos.filter((r) => {
             const hay = `${r.owner} ${r.name} ${String(r.description ?? '').toLowerCase()}`;
@@ -61,7 +55,7 @@ function createSearchFakeDb(opts: {
           return Promise.resolve({ results: hits.slice(0, limit) as T[] });
         }
         if (q.includes('FROM issues WHERE')) {
-          const limit = params[params.length - 1] as number;
+          const limit = params.at(-1) as number;
           const hasRepoScope = q.includes('repository_id = ?');
           const likeParams = (hasRepoScope ? params.slice(1, -1) : params.slice(0, -1)) as string[];
           const patterns = likeParams.map((p) => p.replaceAll('%', '').toLowerCase());
@@ -78,10 +72,10 @@ function createSearchFakeDb(opts: {
           return Promise.resolve({ results: rows as T[] });
         }
         if (q.includes('FROM code_index WHERE')) {
-          const limit = params[params.length - 1] as number;
+          const limit = params.at(-1) as number;
           const hasRepoScope = q.includes('repo_id = ?');
           const likeParams = (hasRepoScope ? params.slice(1, -1) : params.slice(0, -1)) as string[];
-          const patterns = likeParams.map((p) => String(p).replaceAll('%', '').replaceAll('!', '').toLowerCase());
+          const patterns = likeParams.map((p) => p.replaceAll(/[%!]/g, '').toLowerCase());
           let hay = code;
           if (hasRepoScope) hay = hay.filter((c) => c.repo_id === params[0]);
           const hits = hay.filter((c) => {

@@ -35,20 +35,20 @@ class PullRequestService {
   }
 
   /**
-   * A pull request is merge-blocked when any reviewer's latest review requests
-   * changes. Delegates to the pure `PullReviewGate` helper (see
-   * `./PullReviewGate.ts`) so the rule is unit testable without D1.
-   * @deprecated Import isBlockedByReviews from PullReviewGate directly;
-   * kept for route/test compat.
-   */
+  A pull request is merge-blocked when any reviewer's latest review requests
+  changes. Delegates to the pure `PullReviewGate` helper (see
+  `./PullReviewGate.ts`) so the rule is unit testable without D1.
+  @deprecated Import isBlockedByReviews from PullReviewGate directly;
+  kept for route/test compat.
+  */
   public static isBlockedByReviews(reviews: ReviewGateInput[]): boolean {
     return isBlockedByReviews(reviews);
   }
 
   /**
-   * @deprecated Import isValidBranchName from @edge-git/shared/utils directly;
-   * kept for route/test compat.
-   */
+  @deprecated Import isValidBranchName from @edge-git/shared/utils directly;
+  kept for route/test compat.
+  */
   public static isValidBranchName(branch: string): boolean {
     return isValidBranchName(branch);
   }
@@ -122,7 +122,7 @@ class PullRequestService {
           headRepositoryId,
         });
         if (input.isDraft === true) {
-          await dao.setDraft(id, true, now).catch(() => undefined);
+          await dao.setDraft(id, true, now).catch(() => {});
         }
         return { id, number };
       } catch (error) {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 import { previewSync, syncFork } from '../../services/collabService';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

@@ -75,7 +75,7 @@ class ReleaseAssetStore {
           // best-effort per file
         }
       }
-      await this.fs.promises.rmdir(`/release-assets/${args.releaseId}`).catch(() => undefined);
+      await this.fs.promises.rmdir(`/release-assets/${args.releaseId}`).catch(() => {});
       return { deleted };
     } catch {
       return { deleted: 0 };

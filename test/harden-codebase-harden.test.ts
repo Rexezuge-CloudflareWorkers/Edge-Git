@@ -49,7 +49,7 @@ describe('harden codebase: edge param parsers fail fast on traversal', () => {
     expect(sanitizePathParam('../secret')).toBeUndefined();
     expect(sanitizePathParam('a/../../b')).toBeUndefined();
     expect(sanitizePathParam('/etc/passwd')).toBeUndefined();
-    expect(sanitizePathParam('a\\b')).toBeUndefined();
+    expect(sanitizePathParam(String.raw`a\b`)).toBeUndefined();
     expect(sanitizePathParam('a//b')).toBeUndefined();
     expect(sanitizePathParam(null)).toBeUndefined();
   });
@@ -100,7 +100,7 @@ describe('harden codebase: realtime tickets expire and do not leak', () => {
     await store.mint('s', [], 'v@x.co', 30);
     const ids = storage.data.get('ticketIds') as string[];
     expect(ids).toHaveLength(200);
-    expect(storage.deleted.some((k) => k === 'ticket:id-0')).toBe(true);
+    expect(storage.deleted.includes('ticket:id-0')).toBe(true);
   });
 });
 
@@ -133,9 +133,9 @@ describe('harden codebase: search degrades to [] on empty query', () => {
       },
     };
     const dao = new SearchDAO(fakeDb as never);
-    expect(await dao.searchRepos('   ')).toEqual([]);
+    expect(await dao.searchRepos(' '.repeat(3))).toEqual([]);
     expect(await dao.searchIssues('')).toEqual([]);
-    expect(await dao.searchCode('   ')).toEqual([]);
+    expect(await dao.searchCode(' '.repeat(3))).toEqual([]);
     expect(calls).toBe(0);
   });
 });

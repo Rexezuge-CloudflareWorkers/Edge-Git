@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { RepoFullName } from '@edge-git/shared/utils';
 import { recordAndNotify } from './SocialEmit';
@@ -6,7 +6,7 @@ import { jsonError, requireVisibleRepo, toSafeErrorMessage, toServiceStatus, wit
 import { readJsonBody } from './BodyParser';
 import { presentMany, presentSingle } from './IdentityPresenter';
 
-type WikiApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type WikiApp = EdgeGitApp;
 
 function registerWikiPublicRoutes(app: WikiApp): void {
   app.get('/repos/:owner/:repo/wiki', async (c) => {

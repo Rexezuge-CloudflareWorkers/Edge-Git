@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { presentSingle } from './IdentityPresenter';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -6,7 +6,7 @@ import { runMirrorSync } from '@edge-git/background/transfer/MirrorRunner';
 import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
 import { readJsonBody } from './BodyParser';
 
-type MirrorApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type MirrorApp = EdgeGitApp;
 
 function waitUntilOf(c: { executionCtx?: unknown }): ((promise: Promise<unknown>) => void) | null {
   try {
@@ -68,7 +68,7 @@ function registerMirrorRoutes(app: MirrorApp): void {
       if (!mirror) return jsonError(c, 'No mirror configured', 404);
       const waitUntil = waitUntilOf(c);
       if (waitUntil) {
-        waitUntil(runMirrorSync(c.env, repo.id).catch(() => undefined));
+        waitUntil(runMirrorSync(c.env, repo.id).catch(() => {}));
         const refreshed = await scope.get(Tokens.MirrorService).getForRepo(repo.id);
         return c.json({ mirror: refreshed ? await presentSingle(scope, refreshed) : refreshed, sync: 'started' }, 202);
       }

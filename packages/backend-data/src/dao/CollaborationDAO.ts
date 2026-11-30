@@ -51,7 +51,11 @@ class CollaborationDAO extends BaseDAO {
   ): Promise<void> {
     await this.run(`DELETE FROM ${tables.link} WHERE ${tables.idColumn} = ?`, [subjectId]);
     for (const email of emails) {
-      await this.run(`INSERT OR IGNORE INTO ${tables.link} (${tables.idColumn}, user_email, created_at) VALUES (?, ?, ?)`, [subjectId, email.toLowerCase(), now]);
+      await this.run(`INSERT OR IGNORE INTO ${tables.link} (${tables.idColumn}, user_email, created_at) VALUES (?, ?, ?)`, [
+        subjectId,
+        email.toLowerCase(),
+        now,
+      ]);
     }
   }
 
@@ -71,7 +75,14 @@ class CollaborationDAO extends BaseDAO {
     description: string | null;
     now: number;
   }): Promise<void> {
-    await this.run(CollaborationQueries.insertLabel(), [input.id, input.repositoryId, input.name, input.color, input.description, input.now]);
+    await this.run(CollaborationQueries.insertLabel(), [
+      input.id,
+      input.repositoryId,
+      input.name,
+      input.color,
+      input.description,
+      input.now,
+    ]);
   }
 
   public async listLabels(repositoryId: string): Promise<LabelRow[]> {
@@ -105,7 +116,14 @@ class CollaborationDAO extends BaseDAO {
     dueOn: number | null;
     now: number;
   }): Promise<void> {
-    await this.run(CollaborationQueries.insertMilestoneOpen(), [input.id, input.repositoryId, input.title, input.description, input.dueOn, input.now]);
+    await this.run(CollaborationQueries.insertMilestoneOpen(), [
+      input.id,
+      input.repositoryId,
+      input.title,
+      input.description,
+      input.dueOn,
+      input.now,
+    ]);
   }
 
   public async listMilestones(repositoryId: string): Promise<MilestoneRow[]> {
@@ -129,12 +147,12 @@ class CollaborationDAO extends BaseDAO {
       .prepare('UPDATE issues SET milestone_id = NULL WHERE milestone_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.database
       .prepare('UPDATE pull_requests SET milestone_id = NULL WHERE milestone_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.run('DELETE FROM milestones WHERE id = ? AND repository_id = ?', [id, repositoryId]);
   }
 
@@ -214,7 +232,7 @@ class CollaborationDAO extends BaseDAO {
       .prepare('UPDATE pull_reviewers SET status = ? WHERE pull_request_id = ? AND user_email = ?')
       .bind(status, pullRequestId, email.toLowerCase())
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 
   public async deleteByRepo(repositoryId: string): Promise<void> {
@@ -222,12 +240,12 @@ class CollaborationDAO extends BaseDAO {
       .prepare('DELETE FROM labels WHERE repository_id = ?')
       .bind(repositoryId)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.database
       .prepare('DELETE FROM milestones WHERE repository_id = ?')
       .bind(repositoryId)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 }
 

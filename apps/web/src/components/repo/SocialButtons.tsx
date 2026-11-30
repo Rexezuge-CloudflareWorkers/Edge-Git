@@ -5,7 +5,7 @@ import { getStarState, getWatchState, starRepo, unstarRepo, unwatchRepo, watchRe
 import type { Repo } from '../../types';
 import { useRealtimeSubscription } from '../../realtime/useRealtime';
 import { cn } from '../../lib/utils';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
 export type SocialNotice = (type: 'success' | 'error', text: string) => void;

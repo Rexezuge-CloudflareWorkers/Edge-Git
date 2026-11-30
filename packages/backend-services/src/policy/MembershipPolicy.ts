@@ -1,14 +1,14 @@
 import { BadRequestError } from '@rexezuge/errors';
 
 /**
- * Pure last-privileged-member guards (Policy pattern).
- *
- * `TeamService` (last team `admin`) and `OrganizationService` (last org
- * `owner`) duplicated the same `countPrivileged <= 1` demote/remove check
- * inline. Both delegate here so the rule — demoting or removing the final
- * privileged member is rejected — is unit-testable without D1 and stays
- * identical across teams and orgs.
- */
+Pure last-privileged-member guards (Policy pattern).
+
+`TeamService` (last team `admin`) and `OrganizationService` (last org
+`owner`) duplicated the same `countPrivileged <= 1` demote/remove check
+inline. Both delegate here so the rule — demoting or removing the final
+privileged member is rejected — is unit-testable without D1 and stays
+identical across teams and orgs.
+*/
 function assertNotLastPrivilegedMember(input: {
   currentRole: string;
   privilegedRole: string;
@@ -16,8 +16,7 @@ function assertNotLastPrivilegedMember(input: {
   action: 'demote' | 'remove';
   subjectNoun: string;
 }): void {
-  if (input.currentRole !== input.privilegedRole) return;
-  if (input.privilegedCount > 1) return;
+  if (input.currentRole !== input.privilegedRole || input.privilegedCount > 1) return;
   const verb = input.action === 'demote' ? 'demote' : 'remove';
   throw new BadRequestError(`Cannot ${verb} the last ${input.subjectNoun}`);
 }

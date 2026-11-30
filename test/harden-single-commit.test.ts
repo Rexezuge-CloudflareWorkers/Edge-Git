@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BaseRoute } from '@/endpoints/IBaseRoute';
+import { getScope as routeGetScope } from '@/endpoints/RouteSupport';
 import { Container, createServiceContext, setServiceContext, getRequestScope, asScopedContext } from '@edge-git/backend-runtime/di';
 import { setRequestScope } from '@rexezuge/runtime';
 import { createRequestScope, Tokens } from '@edge-git/backend-services/composition';
@@ -38,7 +38,7 @@ describe('harden single-commit: IdentityPresenter nested redaction', () => {
     expect(emails).toContain('a@x.co');
     expect(emails).toContain('b@x.co');
     const scope = fakeScopeWithResolver({
-      resolveUsernames: async (keys: string[]) => new Map(keys.map((k) => [k, k.split('@')[0] ?? 'ghost'])),
+      resolveUsernames: async (keys: string[]) => new Map(keys.map((k) => [k, k.split('@', 1)[0] ?? 'ghost'])),
     });
     const presented = await presentMany(scope, rows as never);
     expect(JSON.stringify(presented)).not.toContain('@x.co');
@@ -67,7 +67,7 @@ describe('harden single-commit: IdentityPresenter nested redaction', () => {
 });
 
 describe('harden single-commit: single scope per request', () => {
-  it('BaseRoute.getScope returns the middleware-installed scope (memoized)', () => {
+  it('RouteSupport.getScope returns the middleware-installed scope (memoized)', () => {
     const store = new Map<string, unknown>();
     const c = {
       get: (k: string) => store.get(k),
@@ -80,7 +80,7 @@ describe('harden single-commit: single scope per request', () => {
     const ctx = createServiceContext({ DB: {} } as never);
     setRequestScope(asScopedContext(c), scope);
     setServiceContext(asScopedContext(c), ctx);
-    expect(BaseRoute.getScope(c)).toBe(scope);
+    expect(routeGetScope(c)).toBe(scope);
     expect(getRequestScope(asScopedContext(c))).toBe(scope);
   });
 

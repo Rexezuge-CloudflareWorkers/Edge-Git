@@ -3,14 +3,14 @@ import type { DomainEvent, DomainEventType } from './DomainEvents';
 type DomainEventHandler<T extends DomainEvent = DomainEvent> = (event: T) => Promise<void> | void;
 
 /**
- * In-process domain event mediator (Mediator + Observer patterns).
- *
- * Mirrors `AuditObserverRegistry` / `NotificationObserverRegistry`: `emit`
- * fans out via `Promise.allSettled` and never throws, so publishers
- * (routes, middleware) stay free of fan-out error handling. `withHandlers`
- * is the test seam; production wiring lives in
- * `registerDomainEventDefaults` (bound as `Tokens.DomainEventBus`).
- */
+In-process domain event mediator (Mediator + Observer patterns).
+
+Mirrors `AuditObserverRegistry` / `NotificationObserverRegistry`: `emit`
+fans out via `Promise.allSettled` and never throws, so publishers
+(routes, middleware) stay free of fan-out error handling. `withHandlers`
+is the test seam; production wiring lives in
+`registerDomainEventDefaults` (bound as `Tokens.DomainEventBus`).
+*/
 class DomainEventBus {
   private readonly handlers = new Map<DomainEventType, Array<(event: DomainEvent) => Promise<void>>>();
 

@@ -36,7 +36,7 @@ interface CheckRow extends Record<string, unknown> {
 function createChecksFakeDb(seed: CheckRow[] = []): D1Queryable & { rows: CheckRow[] } {
   const state = { rows: seed.map((r) => ({ ...r })) };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.startsWith('SELECT * FROM check_runs WHERE id = ? AND repository_id = ?')) {
@@ -57,13 +57,13 @@ function createChecksFakeDb(seed: CheckRow[] = []): D1Queryable & { rows: CheckR
         if (q.startsWith('SELECT * FROM check_runs WHERE repository_id = ? AND head_sha = ?')) {
           const rows = state.rows
             .filter((r) => r.repository_id === params[0] && r.head_sha === params[1])
-            .sort((a, b) => String(a.context).localeCompare(String(b.context)));
+            .sort((a, b) => a.context.localeCompare(b.context));
           return Promise.resolve({ results: rows as T[] });
         }
         if (q.includes('FROM check_runs WHERE status IN (')) {
           const statuses = params.slice(0, -2) as string[];
-          const olderThan = params[params.length - 2] as number;
-          const limit = params[params.length - 1] as number;
+          const olderThan = params.at(-2) as number;
+          const limit = params.at(-1) as number;
           const rows = state.rows
             .filter((r) => statuses.includes(r.status) && (r.updated_at as number) < olderThan)
             .sort((a, b) => (a.updated_at as number) - (b.updated_at as number))
@@ -133,7 +133,7 @@ function createChecksFakeDb(seed: CheckRow[] = []): D1Queryable & { rows: CheckR
             .map((r) => r.id);
           for (const id of victims) {
             const index = state.rows.findIndex((r) => r.id === id);
-            if (index >= 0) state.rows.splice(index, 1);
+            if (index !== -1) state.rows.splice(index, 1);
           }
           return Promise.resolve({ success: true, meta: { changes: victims.length } });
         }

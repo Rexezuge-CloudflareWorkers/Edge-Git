@@ -10,11 +10,11 @@ export interface UseTeamsOptions {
 }
 
 /**
- * Team list slice: loading, first-team auto-select, create/delete.
- * Detail state (members/grants) lives in `useTeamDetail`, which clears
- * itself whenever `selected` becomes null — so this hook never reaches
- * across the split.
- */
+Team list slice: loading, first-team auto-select, create/delete.
+Detail state (members/grants) lives in `useTeamDetail`, which clears
+itself whenever `selected` becomes null — so this hook never reaches
+across the split.
+*/
 export function useTeams({ org, showNotice }: UseTeamsOptions) {
   const { t } = useTranslation();
   const [teams, setTeams] = useState<Team[]>([]);

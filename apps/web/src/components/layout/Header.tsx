@@ -41,7 +41,7 @@ export function Header({ userEmail, username }: { userEmail: string | null; user
     onEvent: () => {
       void getUnreadCount()
         .then((count) => setUnread(count))
-        .catch(() => undefined);
+        .catch(() => {});
     },
   });
   return (

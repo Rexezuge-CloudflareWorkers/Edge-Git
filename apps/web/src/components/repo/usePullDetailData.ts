@@ -86,7 +86,7 @@ export function usePullDetailData(args: UsePullDetailDataArgs) {
       .then((meta) => {
         if (!cancelled) setMetaLabels(meta.labels ?? []);
       })
-      .catch(() => undefined);
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

@@ -7,15 +7,31 @@ allowBuilds:
   workerd: true
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20260915.1'
-  - '@rexezuge/d1@1.9.2'
-  - '@rexezuge/errors@1.9.2'
-  - '@rexezuge/http@1.9.2'
-  - '@rexezuge/i18n@1.9.2'
-  - '@rexezuge/identity@1.9.2'
-  - '@rexezuge/runtime@1.9.2'
-  - '@rexezuge/shared@1.9.2'
-  - '@rexezuge/tooling@1.9.2'
-  - '@rexezuge/web@1.9.2'
+  - '@rexezuge/cli@1.22.1'
+  - '@rexezuge/contracts@1.22.1'
+  - '@rexezuge/d1@1.22.1'
+  - '@rexezuge/errors@1.22.1'
+  - '@rexezuge/http@1.22.1'
+  - '@rexezuge/i18n@1.22.1'
+  - '@rexezuge/identity@1.22.1'
+  - '@rexezuge/runtime@1.22.1'
+  - '@rexezuge/shared@1.22.1'
+  - '@rexezuge/testing@1.22.1'
+  - '@rexezuge/tooling@1.22.1'
+  - '@rexezuge/web@1.22.1'
+
+catalog:
+  '@rexezuge/cli': 1.22.1
+  '@rexezuge/contracts': 1.22.1
+  '@rexezuge/d1': 1.22.1
+  '@rexezuge/errors': 1.22.1
+  '@rexezuge/http': 1.22.1
+  '@rexezuge/identity': 1.22.1
+  '@rexezuge/runtime': 1.22.1
+  '@rexezuge/shared': 1.22.1
+  '@rexezuge/testing': 1.22.1
+  '@rexezuge/tooling': 1.22.1
+  '@rexezuge/web': 1.22.1
 
 patchedDependencies:
   dofs@0.1.0: patches/dofs@0.1.0.patch

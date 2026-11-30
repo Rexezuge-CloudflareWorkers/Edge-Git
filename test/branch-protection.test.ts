@@ -6,10 +6,10 @@ import { PktLine, branchNameFromRef, checkStaticPushProtection } from '@edge-git
 import type { ProtectedRefRule } from '@edge-git/git-protocol';
 import { PushHandler } from '@edge-git/background/PushHandler';
 
-function createProtectionFakeDb(seedRules: Array<Record<string, unknown>> = []): D1Queryable & { rules: Array<Record<string, unknown>> } {
-  const state = { rules: seedRules.map((r) => ({ ...r })), contexts: [] as Array<{ rule_id: string; context: string }> };
+function createProtectionFakeDb(): D1Queryable & { rules: Array<Record<string, unknown>> } {
+  const state = { rules: [] as Array<Record<string, unknown>>, contexts: [] as Array<{ rule_id: string; context: string }> };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.startsWith('SELECT * FROM branch_protection_rules WHERE repository_id = ? AND pattern = ?')) {
@@ -64,7 +64,7 @@ function createProtectionFakeDb(seedRules: Array<Record<string, unknown>> = []):
         }
         if (q.startsWith('INSERT OR IGNORE INTO branch_protection_required_checks')) {
           const [rule_id, context] = params as [string, string];
-          if (!state.contexts.some((c) => c.rule_id === rule_id && c.context === context)) state.contexts.push({ rule_id, context });
+          if (state.contexts.every((c) => !(c.rule_id === rule_id && c.context === context))) state.contexts.push({ rule_id, context });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('DELETE FROM branch_protection_rules WHERE id = ?')) {
@@ -337,7 +337,7 @@ describe('PushHandler whole-push protection rejection', () => {
         writeFile: async () => {
           calls.writeFile += 1;
         },
-        unlink: async () => undefined,
+        unlink: async () => {},
       },
     };
     const git = {
@@ -350,7 +350,7 @@ describe('PushHandler whole-push protection rejection', () => {
         calls.appliedRefs = cmds.map((c) => c.ref);
         return cmds.map((c) => ({ ref: c.ref, ok: true as const }));
       },
-      clearCache: () => undefined,
+      clearCache: () => {},
     };
     const handler = new PushHandler({ isoGitFs: isoGitFs as never, git: git as never, getFullName: () => 'a/b' });
     return { handler, calls };

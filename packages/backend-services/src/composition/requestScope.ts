@@ -55,9 +55,24 @@ function createRequestScope(env: RequestScopeEnv): Container {
       if (rawVar) return rawVar;
       throw new Error(`${bindingName} is not configured for this scope (set ${varName} for tests).`);
     });
-  const webhookKey = resolveKey(env.WEBHOOK_ENCRYPTION_KEY_SECRET, env.WEBHOOK_ENCRYPTION_KEY, 'WEBHOOK_ENCRYPTION_KEY_SECRET', 'WEBHOOK_ENCRYPTION_KEY');
-  const mirrorKey = resolveKey(env.MIRROR_ENCRYPTION_KEY_SECRET, env.MIRROR_ENCRYPTION_KEY, 'MIRROR_ENCRYPTION_KEY_SECRET', 'MIRROR_ENCRYPTION_KEY');
-  const importKey = resolveKey(env.IMPORT_ENCRYPTION_KEY_SECRET, env.IMPORT_ENCRYPTION_KEY, 'IMPORT_ENCRYPTION_KEY_SECRET', 'IMPORT_ENCRYPTION_KEY');
+  const webhookKey = resolveKey(
+    env.WEBHOOK_ENCRYPTION_KEY_SECRET,
+    env.WEBHOOK_ENCRYPTION_KEY,
+    'WEBHOOK_ENCRYPTION_KEY_SECRET',
+    'WEBHOOK_ENCRYPTION_KEY',
+  );
+  const mirrorKey = resolveKey(
+    env.MIRROR_ENCRYPTION_KEY_SECRET,
+    env.MIRROR_ENCRYPTION_KEY,
+    'MIRROR_ENCRYPTION_KEY_SECRET',
+    'MIRROR_ENCRYPTION_KEY',
+  );
+  const importKey = resolveKey(
+    env.IMPORT_ENCRYPTION_KEY_SECRET,
+    env.IMPORT_ENCRYPTION_KEY,
+    'IMPORT_ENCRYPTION_KEY_SECRET',
+    'IMPORT_ENCRYPTION_KEY',
+  );
   // Per-feature thunks: resolving one key never fetches the other two.
   scope.bindValue(Tokens.WebhookKey, webhookKey);
   scope.bindValue(Tokens.MirrorKey, mirrorKey);

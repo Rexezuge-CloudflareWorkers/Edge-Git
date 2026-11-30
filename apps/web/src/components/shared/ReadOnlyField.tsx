@@ -1,7 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useCopyToClipboard } from '@rexezuge/web';
-import { Label } from '../ui/Input';
+import { Label, useCopyToClipboard } from '@rexezuge/web';
 import { cn } from '../../lib/utils';
 
 export function ReadOnlyField({ label, value, showCopy = false }: { label: string; value: string; showCopy?: boolean }) {

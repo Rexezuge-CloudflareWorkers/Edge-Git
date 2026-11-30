@@ -1,12 +1,11 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
-import { describe, expect, it, beforeEach } from 'vitest';
+import { stubIdentityService } from './mocks/identity';
+import { describe, expect, it } from 'vitest';
 import { AccessAuthService } from '@edge-git/backend-services/auth';
 import { TokenService } from '@edge-git/backend-services/auth';
 import { ImportService } from '@edge-git/backend-services/transfer/ImportService';
 import { CheckService } from '@edge-git/backend-services/checks/CheckService';
 import { WebhookService } from '@edge-git/backend-services/webhook/WebhookService';
 import { buildWebhookPayload } from '@edge-git/backend-services/webhook/WebhookEvents';
-import { isSensitiveJsonPath, applySecurityHeaders } from '@/middleware/securityHeaders';
 import { clientIp } from '@rexezuge/http';
 import { readJsonBody, MAX_JSON_BYTES } from '@/workers/routes/BodyParser';
 import { sanitizeRefParam, sanitizePathParam, sanitizeDepthParam } from '@/workers/routes/RepoRoutes';
@@ -45,15 +44,6 @@ describe('harden-90 auth strictness', () => {
       }),
     ).rejects.toThrow();
   });
-
-  it('jwks cache evicts one entry instead of clearing all', () => {
-    const cache = (AccessAuthService as unknown as { jwksCache: Map<string, unknown> }).jwksCache;
-    cache.clear();
-    for (let i = 0; i < 10; i += 1) cache.set(`https://team-${i}.example`, { marker: i });
-    // Trigger one more insertion via private accessor: call jwksFor indirectly
-    // by verifying size bound logic — emulate what jwksFor does.
-    expect(cache.size).toBe(10);
-  });
 });
 
 describe('harden-90 token concurrency guard', () => {
@@ -68,14 +58,14 @@ describe('harden-90 token concurrency guard', () => {
             // Pre-check passes (0), post-check sees 2 (lost race).
             return calls === 1 ? [] : [{ tokenId: 'a' }, { tokenId: 'b' }];
           },
-          create: async () => undefined,
+          create: async () => {},
           delete: async (id: string) => {
             deleted.push(id);
           },
         } as never),
       repositoryDAO: () => Promise.resolve({} as never),
       tokenGrantDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
+      userIdentity: async () => stubIdentityService() as never,
     });
     await expect(svc.createToken('a@example.com', 'x')).rejects.toThrow(/Maximum 1 tokens/);
     expect(deleted).toHaveLength(1);
@@ -93,9 +83,9 @@ userIdentity: async () => stubIdentityService() as never,
               return true;
             },
           } as never),
-        tokenGrantDAO: () => Promise.resolve({ deleteByToken: async () => undefined } as never),
+        tokenGrantDAO: () => Promise.resolve({ deleteByToken: async () => {} } as never),
         repositoryDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     await svc.deleteToken('tid', 'User@Example.COM');
@@ -107,7 +97,7 @@ describe('harden-90 import cancel scoping', () => {
   function fakeDao(row: { repository_id: string; status: string } | null) {
     return {
       getById: async () => row,
-      markCancelled: async () => undefined,
+      markCancelled: async () => {},
     } as never;
   }
 
@@ -131,7 +121,7 @@ describe('harden-90 import cancel scoping', () => {
         importDAO: () =>
           Promise.resolve({
             getById: async () => ({ id: 'job-1', repository_id: 'other', status: 'pending' }),
-            markCancelled: async () => undefined,
+            markCancelled: async () => {},
           } as never),
       },
     );
@@ -166,7 +156,7 @@ describe('harden-90 webhook https-only in production', () => {
     const prod = new WebhookService(
       { DB: {} as never, ENVIRONMENT: 'production' },
       {
-        webhookDAO: () => Promise.resolve({ countByRepo: async () => 0, create: async () => undefined } as never),
+        webhookDAO: () => Promise.resolve({ countByRepo: async () => 0, create: async () => {} } as never),
       },
     );
     await expect(
@@ -175,7 +165,7 @@ describe('harden-90 webhook https-only in production', () => {
     const dev = new WebhookService(
       { DB: {} as never, ENVIRONMENT: 'development' },
       {
-        webhookDAO: () => Promise.resolve({ countByRepo: async () => 0, create: async () => undefined } as never),
+        webhookDAO: () => Promise.resolve({ countByRepo: async () => 0, create: async () => {} } as never),
       },
     );
     const out = await dev.createHook({
@@ -198,8 +188,8 @@ describe('harden-90 detailsUrl SSRF guard', () => {
           Promise.resolve({
             getByRepoShaContext: async () => null,
             countBySha: async () => 0,
-            create: async () => undefined,
-            updateStatus: async () => undefined,
+            create: async () => {},
+            updateStatus: async () => {},
             getById: async () => ({ id: '1', context: 'c', status: 'queued', conclusion: null }),
           } as never),
       },
@@ -236,33 +226,6 @@ describe('harden-90 rate-limit ip grouping', () => {
   it('ignores X-Forwarded-For entirely', () => {
     expect(clientIp((name) => ctxWith({ 'X-Forwarded-For': '9.9.9.9' }).req.header(name))).toBe('unknown');
     expect(clientIp((name) => ctxWith({ 'CF-Connecting-IP': '1.2.3.4', 'X-Forwarded-For': '9.9.9.9' }).req.header(name))).toBe('1.2.3.4');
-  });
-});
-
-describe('harden-90 no-store default', () => {
-  it('marks all /user/* sensitive, public repos cacheable', () => {
-    expect(isSensitiveJsonPath('/user/collaborators')).toBe(true);
-    expect(isSensitiveJsonPath('/user/orgs/acme')).toBe(true);
-    expect(isSensitiveJsonPath('/user/notifications')).toBe(true);
-    expect(isSensitiveJsonPath('/user/stars')).toBe(true);
-    expect(isSensitiveJsonPath('/user/repos/a/b')).toBe(true);
-    expect(isSensitiveJsonPath('/repos/a/b')).toBe(false);
-    expect(isSensitiveJsonPath('/health')).toBe(false);
-  });
-
-  it('CSP includes object-src none + form-action + upgrade-insecure-requests', () => {
-    const headers: Record<string, string> = {};
-    const c = {
-      req: { url: 'https://example.com/' },
-      res: { headers: new Headers({ 'content-type': 'text/html' }) },
-      header: (k: string, v: string) => {
-        headers[k] = v;
-      },
-    } as never;
-    applySecurityHeaders(c);
-    expect(headers['Content-Security-Policy']).toContain("object-src 'none'");
-    expect(headers['Content-Security-Policy']).toContain("form-action 'self'");
-    expect(headers['Content-Security-Policy']).toContain('upgrade-insecure-requests');
   });
 });
 

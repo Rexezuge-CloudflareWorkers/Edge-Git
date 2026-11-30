@@ -4,7 +4,7 @@ import { GitBranch, Tag } from 'lucide-react';
 import type { GitCommit, Repo, TagInfo } from '../../types';
 import { formatTimestamp } from '../../lib/format';
 import { formatDateLocale } from '../../lib/locale';
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 import { Badge, VisibilityBadge } from '../ui/Badge';
 import { RecentCommitsCard } from './RecentCommitsCard';
 import { TagsCard } from './TagsCard';

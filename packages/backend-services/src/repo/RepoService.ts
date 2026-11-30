@@ -126,10 +126,10 @@ class RepoService {
   }
 
   /**
-   * Lowercased caller username for self-vs-org precedence.
-   * Why lowercased: `owner_ci` comparisons are case-insensitive; D1 stores
-   * the canonical case, but routing must not depend on it.
-   */
+  Lowercased caller username for self-vs-org precedence.
+  Why lowercased: `owner_ci` comparisons are case-insensitive; D1 stores
+  the canonical case, but routing must not depend on it.
+  */
   private async resolveCallerUsernameLowercased(userEmail: string): Promise<string | null> {
     return resolveCallerUsernameLowercased(this.deps.userDAO, userEmail);
   }
@@ -277,10 +277,10 @@ class RepoService {
   }
 
   /**
-   * Account id for an address, stamped on new repositories so ownership is
-   * keyed on the account rather than the address: an owner keeps `admin` on
-   * their repositories after changing their address.
-   */
+  Account id for an address, stamped on new repositories so ownership is
+  keyed on the account rather than the address: an owner keeps `admin` on
+  their repositories after changing their address.
+  */
   private async resolveUserId(email: string): Promise<string | null> {
     try {
       const identity = await this.deps.userIdentity();
@@ -289,7 +289,6 @@ class RepoService {
       return null;
     }
   }
-
 }
 
 export { RepoService };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
 const ALICE = 'alice@example.com';
 
@@ -29,7 +30,7 @@ function createRouteFakeDb() {
     ] as Array<Record<string, unknown>>,
   };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM users WHERE')) {
@@ -54,12 +55,12 @@ function createRouteFakeDb() {
         return Promise.resolve({ results: [] });
       },
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
-        if (q.startsWith('INSERT INTO users') && !state.users.some((u) => u.email === params[0])) {
+        if (q.startsWith('INSERT INTO users') && state.users.every((u) => u.email !== params[0])) {
           state.users.push({ email: params[0], created_at: params[1], id: params[2], current_email: params[3] });
         }
         if (q.startsWith('INSERT INTO repositories')) {
           const [id, owner_email, owner, name] = params as string[];
-          if (!state.repos.some((r) => r.id === id))
+          if (state.repos.every((r) => r.id !== id))
             state.repos.push({ id, owner_email, owner, name, is_private: 0, created_at: 0, updated_at: 0 });
         }
         return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -130,14 +131,14 @@ function createEnv(db: D1Queryable) {
   };
 }
 
-const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 describe('route coverage sweep', () => {
   it('exercises public and authed read-model routes', async () => {
     const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
     const env = createEnv(createRouteFakeDb());
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), env, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, ctx);
     const json = (path: string, method = 'GET', body?: unknown): Promise<Response> =>
       call(
         path,
@@ -257,7 +258,7 @@ describe('route coverage sweep', () => {
     ]) {
       const res = await call(path);
       expect([200, 201, 400, 401, 403, 404, 429, 500, 503].includes(res.status), `${path} -> ${res.status}`).toBe(true);
-      await res.arrayBuffer().catch(() => undefined);
+      await res.arrayBuffer().catch(() => {});
     }
 
     // Mutating shapes (400/403/404 still execute handler functions).

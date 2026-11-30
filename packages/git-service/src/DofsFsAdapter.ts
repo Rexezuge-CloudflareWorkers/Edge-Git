@@ -1,34 +1,34 @@
 import { Fs } from 'dofs';
 
 /**
- * Encapsulated Durable Object filesystem factory.
- *
- * Previously `packages/git-service/src/index.ts` re-exported `Fs as DofsFs`
- * directly, leaking the third-party `dofs` constructor API to
- * `apps/background`. This adapter keeps `dofs` an implementation detail of
- * `git-service`: callers create filesystems and isomorphic-git clients
- * through factories instead of `new DofsFs(ctx, env, opts)`.
- *
- * OO roles: **Adapter** (dofs device behind the `DofsFs` alias) +
- * **Factory** (`DofsFsFactory`/`createDofsFs`) + **Specification**
- * (`validateChunkSize`). Device sizing is best-effort by design: use
- * `trySetDofsDeviceSize` when the caller needs to know whether the sizing
- * applied, or `setDofsDeviceSize` (never throws) in lifecycle paths where
- * the write path surfaces real errors.
- */
+Encapsulated Durable Object filesystem factory.
+
+Previously `packages/git-service/src/index.ts` re-exported `Fs as DofsFs`
+directly, leaking the third-party `dofs` constructor API to
+`apps/background`. This adapter keeps `dofs` an implementation detail of
+`git-service`: callers create filesystems and isomorphic-git clients
+through factories instead of `new DofsFs(ctx, env, opts)`.
+
+OO roles: **Adapter** (dofs device behind the `DofsFs` alias) +
+**Factory** (`DofsFsFactory`/`createDofsFs`) + **Specification**
+(`validateChunkSize`). Device sizing is best-effort by design: use
+`trySetDofsDeviceSize` when the caller needs to know whether the sizing
+applied, or `setDofsDeviceSize` (never throws) in lifecycle paths where
+the write path surfaces real errors.
+*/
 type DofsFs = Fs;
 
 /**
- * Minimal structural view of a Durable Object context (branded, no `any`).
- */
+Minimal structural view of a Durable Object context (branded, no `any`).
+*/
 type DofsFsContext = {
   readonly storage?: unknown;
   readonly [key: string]: unknown;
 };
 
 /**
- * Minimal structural view of a Worker environment (branded, no `any`).
- */
+Minimal structural view of a Worker environment (branded, no `any`).
+*/
 type DofsFsEnvironment = {
   readonly [key: string]: unknown;
 };
@@ -38,8 +38,8 @@ interface DofsFsOptions {
 }
 
 /**
- * Factory surface for callers that need injectable filesystem creation.
- */
+Factory surface for callers that need injectable filesystem creation.
+*/
 interface DofsFsFactory {
   create(ctx: DofsFsContext, env: DofsFsEnvironment, options?: DofsFsOptions): DofsFs;
 }
@@ -48,9 +48,9 @@ const DEFAULT_CHUNK_SIZE = 512 * 1024;
 const MAX_CHUNK_SIZE = 8 * 1024 * 1024;
 
 /**
- * Pure chunk-size specification: returns the validated size or throws.
- * Extracted so route/DO layers can validate without constructing storage.
- */
+Pure chunk-size specification: returns the validated size or throws.
+Extracted so route/DO layers can validate without constructing storage.
+*/
 function validateChunkSize(chunkSize: unknown): number {
   if (typeof chunkSize !== 'number' || !Number.isSafeInteger(chunkSize) || chunkSize <= 0 || chunkSize > MAX_CHUNK_SIZE) {
     const seen = typeof chunkSize === 'number' ? String(chunkSize) : typeof chunkSize;
@@ -68,10 +68,10 @@ function createDofsFs(ctx: unknown, env: unknown, options: DofsFsOptions = {}): 
 }
 
 /**
- * Best-effort device sizing that reports success. Returns `false` (never
- * throws) when the device rejects the size or lacks the method — e.g.
- * ENOSPC, already-set, or unit-test fakes.
- */
+Best-effort device sizing that reports success. Returns `false` (never
+throws) when the device rejects the size or lacks the method — e.g.
+ENOSPC, already-set, or unit-test fakes.
+*/
 function trySetDofsDeviceSize(dofs: DofsFs, bytes: number): boolean {
   try {
     (dofs as unknown as { setDeviceSize: (n: number) => void }).setDeviceSize(bytes);

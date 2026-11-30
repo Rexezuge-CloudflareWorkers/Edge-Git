@@ -25,10 +25,10 @@ export interface UseProjectBoardOptions {
 }
 
 /**
- * Project board slice: board loading plus every column/card mutation.
- * Owns the column/card draft fields so `ProjectsTab` keeps only the
- * project-create form and the JSX layout.
- */
+Project board slice: board loading plus every column/card mutation.
+Owns the column/card draft fields so `ProjectsTab` keeps only the
+project-create form and the JSX layout.
+*/
 export function useProjectBoard({ owner, repo, selected, authorized, showNotice, onProjectStatusChanged }: UseProjectBoardOptions) {
   const { t } = useTranslation();
   const [board, setBoard] = useState<ProjectBoard | null>(null);
@@ -99,7 +99,7 @@ export function useProjectBoard({ owner, repo, selected, authorized, showNotice,
   };
 
   const renameColumnPrompt = (columnId: string, current: string) => {
-    const next = globalThis.prompt(t('projects.renameColumn', 'Rename Column'), current);
+    const next = prompt(t('projects.renameColumn', 'Rename Column'), current);
     if (selected !== null && next?.trim()) void renameColumn(owner, repo, selected, columnId, next.trim()).then(() => refreshBoard());
   };
 

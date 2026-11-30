@@ -4,9 +4,7 @@ import type { PullComment } from '../../types';
 import { addPullComment, listPullComments } from '../../services/pullService';
 import { formatTimestamp } from '../../lib/format';
 import { Markdown } from '../shared/Markdown';
-import { Button } from '../ui/Button';
-import { CardHeader, CardTitle } from '../ui/Card';
-import { Textarea } from '../ui/Input';
+import { Button, CardHeader, CardTitle, Textarea } from '@rexezuge/web';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
 export function PullComments({

@@ -1,10 +1,10 @@
 /**
- * Bounded parallel mapper (Layer 0).
- *
- * Why shared: `RefService` and `ReadModelService` carried verbatim copies;
- * tag/branch bombs otherwise fan out into unbounded git I/O in the DO.
- * Single canonical implementation keeps the fan-out discipline in one place.
- */
+Bounded parallel mapper (Layer 0).
+
+Why shared: `RefService` and `ReadModelService` carried verbatim copies;
+tag/branch bombs otherwise fan out into unbounded git I/O in the DO.
+Single canonical implementation keeps the fan-out discipline in one place.
+*/
 async function mapWithConcurrency<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out = Array.from({ length: items.length }, () => undefined as R);
   let next = 0;

@@ -5,9 +5,7 @@ import { addPullReview, dismissPullReview, listPullReviews } from '../../service
 import { getCodeowners, requestReviewers } from '../../services/collabService';
 import { formatTimestamp } from '../../lib/format';
 import { Markdown } from '../shared/Markdown';
-import { Button } from '../ui/Button';
-import { CardHeader, CardTitle } from '../ui/Card';
-import { Select, Textarea } from '../ui/Input';
+import { Button, CardHeader, CardTitle, Select, Textarea } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
@@ -50,7 +48,7 @@ export function PullReviews({
       .then((res) => {
         if (!cancelled) setCodeowners(res.owners ?? []);
       })
-      .catch(() => undefined);
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -96,10 +94,7 @@ export function PullReviews({
                 void requestReviewers(owner, repo, number, codeowners)
                   .then(() => showNotice('success', t('pulls.reviewRequested', 'Review Requested.')))
                   .catch((error) =>
-                    showNotice(
-                      'error',
-                      toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.'),
-                    ),
+                    showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.')),
                   );
               }}
               className="text-xs text-[var(--color-accent)] hover:underline"
@@ -120,10 +115,7 @@ export function PullReviews({
                 showNotice('success', t('pulls.reviewRequested', 'Review Requested.'));
               })
               .catch((error) =>
-                showNotice(
-                  'error',
-                  toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.'),
-                ),
+                showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToRequestReview', 'Failed To Request Review.')),
               );
           }}
           className="mb-3 flex gap-2"

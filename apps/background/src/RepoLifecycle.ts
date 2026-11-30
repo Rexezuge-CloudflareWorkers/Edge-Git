@@ -6,12 +6,12 @@ import type { FetchLimits } from './FetchHandler';
 type IsoGitFsClient = ReturnType<IsoGitFs['getPromiseFsClient']>;
 
 /**
- * Repository lifecycle (init/delete/ensure/device/limits).
- * Extracted from `RepoWorker` (491 LOC god-file) so the Durable Object keeps
- * only routing + composition while lifecycle + cache policy live here (Otter
- * Facade pattern). Uses injected `AppConfiguration` instead of
- * `ConfigurationManager` statics scattered across call sites.
- */
+Repository lifecycle (init/delete/ensure/device/limits).
+Extracted from `RepoWorker` (491 LOC god-file) so the Durable Object keeps
+only routing + composition while lifecycle + cache policy live here (Otter
+Facade pattern). Uses injected `AppConfiguration` instead of
+`ConfigurationManager` statics scattered across call sites.
+*/
 class RepoLifecycle {
   private initPromise: Promise<void> | null = null;
   private initialized = false;

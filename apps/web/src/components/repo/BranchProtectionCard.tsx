@@ -3,9 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import type { BranchProtectionRule } from '../../types';
 import { createRule, deleteRule, listRules } from '../../services/ruleService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { ConfirmDeleteModal } from '../modals/ConfirmDeleteModal';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
@@ -39,8 +37,7 @@ export function BranchProtectionCard({
         const list = await listRules(owner, repo);
         if (!cancelled) setRules(list);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'rules.failedToLoad', 'Failed To Load Protection Rules.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'rules.failedToLoad', 'Failed To Load Protection Rules.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

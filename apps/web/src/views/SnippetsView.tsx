@@ -4,9 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StickyNote } from 'lucide-react';
 import type { Snippet, SnippetFile } from '../types';
 import { createSnippet, deleteSnippet, listMySnippets, listPublicSnippets, loadSnippet, updateSnippet } from '../services/snippetService';
-import { Button } from '../components/ui/Button';
-import { Card, CardHeader, CardTitle } from '../components/ui/Card';
-import { Input, Textarea } from '../components/ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input, Textarea } from '@rexezuge/web';
 import { RefreshButton } from '../components/shared/RefreshButton';
 import { ContextBar } from '../components/layout/ContextBar';
 import { SegmentedTabs } from '../components/layout/SegmentedTabs';
@@ -57,8 +55,7 @@ export function SnippetsView({
         const list = signedIn && tab === 'mine' ? await listMySnippets() : await listPublicSnippets();
         if (!cancelled) setSnippets(list);
       } catch (error) {
-        if (!cancelled)
-          showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadSnippets', 'Failed To Load Snippets.'));
+        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadSnippets', 'Failed To Load Snippets.'));
       } finally {
         if (!cancelled) setLoading(false);
       }

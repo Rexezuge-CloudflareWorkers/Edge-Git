@@ -59,8 +59,8 @@ describe('useSocialState auth upgrade', () => {
     expect(result.current.watching).toBe(true);
     expect(result.current.watchersCount).toBe(3);
     expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterAnon);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/user/repos/alice/demo/star'))).toBe(true);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/user/repos/alice/demo/watch'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/user/repos/alice/demo/star'))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/user/repos/alice/demo/watch'))).toBe(true);
   });
 
   it('does not refetch on null->false (both anonymous)', async () => {

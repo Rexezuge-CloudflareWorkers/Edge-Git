@@ -1,24 +1,29 @@
+import { createContractClient } from '@rexezuge/web';
+import { tokensContract } from '@edge-git/contracts';
 import type { CreatedToken, RepoGrantInput, RotatedToken, TokenMetadata, TokenScope } from '../types';
-import { apiDelete, apiGet, apiPost } from '../lib/api';
+
+// The calls are typed from the shared contract (`@edge-git/contracts`), the same object the worker registers and
+// validates against, so a field renamed on one side fails to compile on the other.
+const tokensApi = createContractClient(tokensContract, { fetchFn: (input, init) => fetch(input, init) });
 
 export async function listTokens(): Promise<TokenMetadata[]> {
-  const data = await apiGet<{ tokens?: TokenMetadata[] }>('/user/tokens');
-  return data.tokens ?? [];
+  const data = await tokensApi.listTokens({});
+  return data.tokens;
 }
 
-export async function createToken(
+export function createToken(
   name: string,
   scopes?: TokenScope[],
   expiresInDays?: number,
   repoGrants?: RepoGrantInput[],
 ): Promise<CreatedToken> {
-  return apiPost<CreatedToken>('/user/tokens', { name, scopes, expiresInDays, repoGrants });
+  return tokensApi.createToken({ body: { name, scopes, expiresInDays, repoGrants } });
 }
 
-export async function rotateToken(tokenId: string): Promise<RotatedToken> {
-  return apiPost<RotatedToken>(`/user/tokens/${encodeURIComponent(tokenId)}/rotate`);
+export function rotateToken(tokenId: string): Promise<RotatedToken> {
+  return tokensApi.rotateToken({ params: { tokenId } });
 }
 
 export async function revokeToken(tokenId: string): Promise<void> {
-  await apiDelete<{ ok: boolean }>(`/user/tokens/${encodeURIComponent(tokenId)}`);
+  await tokensApi.revokeToken({ params: { tokenId } });
 }

@@ -6,10 +6,10 @@ export interface NotificationRow {
   id: string;
   user_email: string;
   /**
-   * Recipient account (0028). The inbox is keyed on this, so notifications
-   * follow an account across an address change. NULL only for rows written
-   * before the migration, which are matched on `user_email` instead.
-   */
+  Recipient account (0028). The inbox is keyed on this, so notifications
+  follow an account across an address change. NULL only for rows written
+  before the migration, which are matched on `user_email` instead.
+  */
   user_id?: string | null;
   repository_id: string | null;
   // Computed `full_name` alias (`repositories` join) — the stored copy was
@@ -48,7 +48,22 @@ class NotificationDAO extends BaseDAO {
     subjectNumber?: number | null;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT OR IGNORE INTO notifications (id, user_email, repository_id, actor_email, type, title, subject_type, subject_number, is_read, created_at, user_id, actor_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)', [input.id, input.userEmail, input.repositoryId, input.actorEmail, input.type, input.title, input.subjectType ?? null, input.subjectNumber ?? null, input.now, input.userId ?? null, input.actorUserId ?? null]);
+    await this.run(
+      'INSERT OR IGNORE INTO notifications (id, user_email, repository_id, actor_email, type, title, subject_type, subject_number, is_read, created_at, user_id, actor_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)',
+      [
+        input.id,
+        input.userEmail,
+        input.repositoryId,
+        input.actorEmail,
+        input.type,
+        input.title,
+        input.subjectType ?? null,
+        input.subjectNumber ?? null,
+        input.now,
+        input.userId ?? null,
+        input.actorUserId ?? null,
+      ],
+    );
   }
 
   // `full_name` is computed from `repositories` (0024 dropped the stored
@@ -57,12 +72,12 @@ class NotificationDAO extends BaseDAO {
     "(SELECT owner || '/' || name FROM repositories WHERE id = notifications.repository_id) AS full_name";
 
   /**
-   * Recipient predicate.
-   *
-   * An id matches every row for that account regardless of which address was
-   * current when the row was written; the address is the fallback for rows
-   * predating 0028, whose `user_id` is NULL.
-   */
+  Recipient predicate.
+  
+  An id matches every row for that account regardless of which address was
+  current when the row was written; the address is the fallback for rows
+  predating 0028, whose `user_id` is NULL.
+  */
   private static owner(userId: string | null): string {
     return userId ? '(user_id = ? OR (user_id IS NULL AND user_email = ?))' : 'user_email = ?';
   }
@@ -112,12 +127,17 @@ class NotificationDAO extends BaseDAO {
   }
 
   public async markRead(id: string, owner: { userId: string | null; userEmail: string }): Promise<boolean> {
-    const result = await this.run(`UPDATE notifications SET is_read = 1 WHERE id = ? AND ${NotificationDAO.owner(owner.userId)}`, [id, ...NotificationDAO.ownerParams(owner.userId, owner.userEmail)]);
+    const result = await this.run(`UPDATE notifications SET is_read = 1 WHERE id = ? AND ${NotificationDAO.owner(owner.userId)}`, [
+      id,
+      ...NotificationDAO.ownerParams(owner.userId, owner.userEmail),
+    ]);
     return ((result.meta as { changes?: number })?.changes ?? 0) > 0;
   }
 
   public async markAllRead(owner: { userId: string | null; userEmail: string }): Promise<number> {
-    const result = await this.run(`UPDATE notifications SET is_read = 1 WHERE ${NotificationDAO.owner(owner.userId)} AND is_read = 0`, [...NotificationDAO.ownerParams(owner.userId, owner.userEmail)]);
+    const result = await this.run(`UPDATE notifications SET is_read = 1 WHERE ${NotificationDAO.owner(owner.userId)} AND is_read = 0`, [
+      ...NotificationDAO.ownerParams(owner.userId, owner.userEmail),
+    ]);
     return (result.meta as { changes?: number })?.changes ?? 0;
   }
 

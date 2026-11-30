@@ -82,7 +82,10 @@ class DiscussionDAO extends BaseDAO {
     kind: string;
     now: number;
   }): Promise<void> {
-    await this.run('INSERT INTO discussion_categories (id, repository_id, slug, title, description, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [input.id, input.repositoryId, input.slug, input.title, input.description, input.kind, input.now]);
+    await this.run(
+      'INSERT INTO discussion_categories (id, repository_id, slug, title, description, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [input.id, input.repositoryId, input.slug, input.title, input.description, input.kind, input.now],
+    );
   }
 
   public async ensureDefaultCategories(repositoryId: string, now: number): Promise<DiscussionCategoryRow[]> {
@@ -102,7 +105,7 @@ class DiscussionDAO extends BaseDAO {
         )
         .bind(id, repositoryId, def.slug, def.title, def.description, def.kind, now)
         .run()
-        .catch(() => undefined);
+        .catch(() => {});
     }
     return this.listCategories(repositoryId);
   }
@@ -117,7 +120,10 @@ class DiscussionDAO extends BaseDAO {
     authorEmail: string;
     now: number;
   }): Promise<void> {
-    await this.run("INSERT INTO discussions (id, repository_id, category_id, number, title, body, author_email, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)", [input.id, input.repositoryId, input.categoryId, input.number, input.title, input.body, input.authorEmail, input.now, input.now]);
+    await this.run(
+      "INSERT INTO discussions (id, repository_id, category_id, number, title, body, author_email, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)",
+      [input.id, input.repositoryId, input.categoryId, input.number, input.title, input.body, input.authorEmail, input.now, input.now],
+    );
   }
 
   public async listByRepo(repositoryId: string, categoryId?: string): Promise<DiscussionRow[]> {
@@ -193,12 +199,15 @@ class DiscussionDAO extends BaseDAO {
       .prepare('DELETE FROM discussion_comments WHERE discussion_id = ?')
       .bind(id)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
     await this.run('DELETE FROM discussions WHERE id = ?', [id]);
   }
 
   public async createComment(input: { id: string; discussionId: string; authorEmail: string; body: string; now: number }): Promise<void> {
-    await this.run('INSERT INTO discussion_comments (id, discussion_id, author_email, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [input.id, input.discussionId, input.authorEmail, input.body, input.now, input.now]);
+    await this.run(
+      'INSERT INTO discussion_comments (id, discussion_id, author_email, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [input.id, input.discussionId, input.authorEmail, input.body, input.now, input.now],
+    );
   }
 
   public async listComments(discussionId: string): Promise<DiscussionCommentRow[]> {
@@ -219,7 +228,12 @@ class DiscussionDAO extends BaseDAO {
   }
 
   public async updateComment(id: string, discussionId: string, body: string, now: number): Promise<void> {
-    await this.run('UPDATE discussion_comments SET body = ?, updated_at = ? WHERE id = ? AND discussion_id = ?', [body, now, id, discussionId]);
+    await this.run('UPDATE discussion_comments SET body = ?, updated_at = ? WHERE id = ? AND discussion_id = ?', [
+      body,
+      now,
+      id,
+      discussionId,
+    ]);
   }
 
   public async deleteComment(id: string, discussionId: string): Promise<void> {
@@ -229,13 +243,13 @@ class DiscussionDAO extends BaseDAO {
   public async deleteByRepo(repositoryId: string): Promise<void> {
     const rows = await this.listByRepo(repositoryId).catch(() => []);
     for (const row of rows) {
-      await this.deleteDiscussion(row.id).catch(() => undefined);
+      await this.deleteDiscussion(row.id).catch(() => {});
     }
     await this.database
       .prepare('DELETE FROM discussion_categories WHERE repository_id = ?')
       .bind(repositoryId)
       .run()
-      .catch(() => undefined);
+      .catch(() => {});
   }
 }
 

@@ -54,13 +54,13 @@ async function maybeCompactPacks(input: CompactPacksInput): Promise<{ compacted:
     try {
       await git.indexPack(`objects/pack/${fileName}`);
     } catch (error) {
-      await isoGitFs.promises.unlink(packFilePath).catch(() => undefined);
+      await isoGitFs.promises.unlink(packFilePath).catch(() => {});
       throw error;
     }
     for (const want of wants) {
       if (!(await git.hasObject(want).catch(() => false))) {
-        await isoGitFs.promises.unlink(packFilePath).catch(() => undefined);
-        await isoGitFs.promises.unlink(packFilePath.replace(/\.pack$/, '.idx')).catch(() => undefined);
+        await isoGitFs.promises.unlink(packFilePath).catch(() => {});
+        await isoGitFs.promises.unlink(packFilePath.replace(/\.pack$/, '.idx')).catch(() => {});
         git.clearCache();
         return idle;
       }
@@ -75,7 +75,7 @@ async function maybeCompactPacks(input: CompactPacksInput): Promise<{ compacted:
       } catch {
         continue;
       }
-      await isoGitFs.promises.unlink(oldIdx).catch(() => undefined);
+      await isoGitFs.promises.unlink(oldIdx).catch(() => {});
     }
     git.clearCache();
     logger.info(`(pack-compact) Compacted ${deleted} packs for ${fullName} into ${fileName} (${oids.length} objects)`);

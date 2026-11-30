@@ -7,7 +7,7 @@ import { CodeTabSidebar } from '../apps/web/src/components/repo/CodeTabSidebar';
 import { PullMergePanel } from '../apps/web/src/components/repo/PullMergePanel';
 
 vi.mock('react-i18next', () => ({
-  initReactI18next: { type: '3rdParty', init: () => undefined },
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (_key: string, fallback?: string, opts?: Record<string, unknown>) => {
       let s = fallback ?? _key;
@@ -49,15 +49,15 @@ describe('CodeTabToolbar', () => {
           forkOwner="alice"
           authorized={false}
           social={socialStub}
-          showNotice={() => undefined}
-          navigateBrowser={() => undefined}
-          setLoading={() => undefined}
-          setBlobText={() => undefined}
-          setBlobBinary={() => undefined}
-          setReadme={() => undefined}
-          setReloadKey={() => undefined}
-          setCreateDir={() => undefined}
-          onRefresh={() => undefined}
+          showNotice={() => {}}
+          navigateBrowser={() => {}}
+          setLoading={() => {}}
+          setBlobText={() => {}}
+          setBlobBinary={() => {}}
+          setReadme={() => {}}
+          setReloadKey={() => {}}
+          setCreateDir={() => {}}
+          onRefresh={() => {}}
         />
       </MemoryRouter>,
     );
@@ -80,8 +80,8 @@ describe('CodeTabSidebar', () => {
           tags={[]}
           commits={[]}
           defaultBranch="main"
-          showNotice={() => undefined}
-          onSelectTag={() => undefined}
+          showNotice={() => {}}
+          onSelectTag={() => {}}
         />
       </MemoryRouter>,
     );
@@ -112,15 +112,15 @@ describe('PullMergePanel', () => {
           conflicts={[]}
           conflictReason={null}
           mergeMessage=""
-          setMergeMessage={() => undefined}
+          setMergeMessage={() => {}}
           strategy="merge"
-          setStrategy={() => undefined}
+          setStrategy={() => {}}
           deleteHead={false}
-          setDeleteHead={() => undefined}
+          setDeleteHead={() => {}}
           merging={false}
           canManage
           authorized
-          onMerge={() => undefined}
+          onMerge={() => {}}
         />
       </MemoryRouter>,
     );

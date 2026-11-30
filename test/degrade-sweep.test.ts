@@ -121,7 +121,11 @@ describe('slice5: RepoVisibilityService degrade', () => {
     const svc = service();
     await expect(svc.listVisibleForUser('a@x.com', async () => null)).resolves.toEqual([]);
     await expect(svc.listVisibleForUser('a@x.com', async () => 'alice')).resolves.toEqual([]);
-    await expect(svc.listVisibleForUser('a@x.com', async () => Promise.reject(new Error('lookup failed')))).resolves.toEqual([]);
+    await expect(
+      svc.listVisibleForUser('a@x.com', async () => {
+        throw new Error('lookup failed');
+      }),
+    ).resolves.toEqual([]);
   });
 
   it('rejects role checks when persistence is gone', async () => {

@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import type { RepositoryRow } from '@edge-git/backend-data/dao';
 import { getRepoStub } from '../doStubs';
 import { jsonError, requireVisibleRepo, toErrorBody, toSafeErrorMessage, toServiceStatus, getScope } from './PublicViewerResolver';
@@ -10,7 +10,7 @@ import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import { readJsonBody } from './BodyParser';
 import { invalidateRepoCaches } from './RepoReadCache';
 
-type RepoApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type RepoApp = EdgeGitApp;
 
 type FileResult = { ok: boolean; error?: string; status?: number } & Record<string, unknown>;
 
@@ -113,15 +113,17 @@ function decodeBase64(input: string): Uint8Array | null {
 }
 
 function isSafeFilePath(path: string): boolean {
-  if (!path || path.length > 512) return false;
-  if (path.startsWith('/') || path.includes(String.fromCodePoint(0))) return false;
-  if (path.split('/').some((seg) => ['', '.', '..'].includes(seg))) return false;
-  return true;
+  return !(
+    !path ||
+    path.length > 512 ||
+    path.startsWith('/') ||
+    path.includes(String.fromCodePoint(0)) ||
+    path.split('/').some((seg) => ['', '.', '..'].includes(seg))
+  );
 }
 
 function parseExpectedOid(value: unknown): { ok: true; value: string | null | undefined } | { ok: false } {
-  if (typeof value !== 'string') return { ok: true, value: undefined };
-  if (value === '') return { ok: true, value: undefined };
+  if (typeof value !== 'string' || value === '') return { ok: true, value: undefined };
   if (!/^[0-9a-f]{40}$/i.test(value)) return { ok: false };
   return { ok: true, value };
 }
@@ -215,12 +217,12 @@ function registerFileWriteRoutes(app: RepoApp): void {
       if (result.ok) {
         waitUntilOf(c)?.(
           indexWrittenFile(c.env, gate.repo.id, filePath, body.contentBase64, (result as { commitOid?: unknown }).commitOid).catch(
-            () => undefined,
+            () => {},
           ),
         );
         try {
           const cache = getScope(c).get(Tokens.KvCache);
-          waitUntilOf(c)?.(invalidateRepoCaches(cache, `${owner}/${repoName}`).catch(() => undefined));
+          waitUntilOf(c)?.(invalidateRepoCaches(cache, `${owner}/${repoName}`).catch(() => {}));
         } catch {
           // Cache invalidation is best-effort.
         }
@@ -273,7 +275,7 @@ function registerFileWriteRoutes(app: RepoApp): void {
         }
         try {
           const cache = getScope(c).get(Tokens.KvCache);
-          waitUntilOf(c)?.(invalidateRepoCaches(cache, `${owner}/${repoName}`).catch(() => undefined));
+          waitUntilOf(c)?.(invalidateRepoCaches(cache, `${owner}/${repoName}`).catch(() => {}));
         } catch {
           // Cache invalidation is best-effort.
         }

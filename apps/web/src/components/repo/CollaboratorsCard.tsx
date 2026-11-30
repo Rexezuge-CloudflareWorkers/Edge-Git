@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Collaborator } from '../../types';
 import { listCollaborators, removeCollaborator, upsertCollaborator } from '../../services/collaboratorService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Button, Card, CardHeader, CardTitle, Input, Select } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
-import { Input, Select } from '../ui/Input';
 import { RefreshButton } from '../shared/RefreshButton';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 
@@ -122,10 +120,7 @@ export function CollaboratorsCard({
                       showNotice('success', t('collaborators.updated', 'Collaborator Saved.'));
                       refresh();
                     } catch (error) {
-                      showNotice(
-                        'error',
-                        toLocalizedErrorMessage(t, error, 'collaborators.failedToSave', 'Failed To Save Collaborator.'),
-                      );
+                      showNotice('error', toLocalizedErrorMessage(t, error, 'collaborators.failedToSave', 'Failed To Save Collaborator.'));
                     }
                   })();
                 }}

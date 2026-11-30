@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import { decodeRouteParam, parseContentLength, parseLimitParam } from '@/workers/routes/RouteInput';
 import {
@@ -11,10 +11,7 @@ import {
   stripHostTrailingDot,
 } from '@edge-git/shared/utils';
 import { ZERO_OID } from '@edge-git/shared/constants';
-import {
-  isBlockedIpv6Host as gitIsBlockedIpv6,
-  isEncodedNumericHost as gitIsEncodedNumeric,
-} from '@edge-git/git-protocol/GitUrlPolicy';
+import { isBlockedIpv6Host as gitIsBlockedIpv6, isEncodedNumericHost as gitIsEncodedNumeric } from '@edge-git/git-protocol/GitUrlPolicy';
 import { isZeroOid as protocolIsZeroOid } from '@edge-git/git-protocol/ProtectionPolicy';
 import { isZeroOid as serviceIsZeroOid } from '@edge-git/git-service/RefValidation';
 import { TokenService } from '@edge-git/backend-services/auth';
@@ -77,29 +74,35 @@ describe('harden full round: canonical zero-OID stays in parity', () => {
 
 describe('harden full round: TokenService grant resolution fails closed', () => {
   it('D1 outage during grant lookup propagates instead of masking as 404', async () => {
-    const svc = new TokenService({ DB: {} as never }, {
-      tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [] } as never),
-      repositoryDAO: () =>
-        Promise.resolve({
-          getByOwnerAndName: async () => {
-            throw new DatabaseError('D1 down');
-          },
-        } as never),
-      tokenGrantDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
-    });
+    const svc = new TokenService(
+      { DB: {} as never },
+      {
+        tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [] } as never),
+        repositoryDAO: () =>
+          Promise.resolve({
+            getByOwnerAndName: async () => {
+              throw new DatabaseError('D1 down');
+            },
+          } as never),
+        tokenGrantDAO: () => Promise.resolve({} as never),
+        userIdentity: async () => stubIdentityService() as never,
+      },
+    );
     await expect(
       svc.createToken('a@example.com', 'scoped', 30, ['repo:read'], [{ owner: 'a', name: 'r', scope: 'repo:read' }]),
     ).rejects.toThrow(DatabaseError);
   });
 
   it('genuinely-missing repos still map to NotFound', async () => {
-    const svc = new TokenService({ DB: {} as never }, {
-      tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [] } as never),
-      repositoryDAO: () => Promise.resolve({ getByOwnerAndName: async () => null } as never),
-      tokenGrantDAO: () => Promise.resolve({} as never),
-userIdentity: async () => stubIdentityService() as never,
-    });
+    const svc = new TokenService(
+      { DB: {} as never },
+      {
+        tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [] } as never),
+        repositoryDAO: () => Promise.resolve({ getByOwnerAndName: async () => null } as never),
+        tokenGrantDAO: () => Promise.resolve({} as never),
+        userIdentity: async () => stubIdentityService() as never,
+      },
+    );
     await expect(
       svc.createToken('a@example.com', 'scoped', 30, ['repo:read'], [{ owner: 'ghost', name: 'missing', scope: 'repo:read' }]),
     ).rejects.toThrow(/not found/i);

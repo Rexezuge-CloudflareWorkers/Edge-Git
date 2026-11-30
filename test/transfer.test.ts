@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import {
   PktLine,
@@ -184,13 +184,13 @@ describe('DeployKeyService', () => {
       getByIdAndRepo: async (id: string) => rows.find((r) => r.id === id) ?? null,
       deleteByIdAndRepo: async (id: string) => {
         const i = rows.findIndex((r) => r.id === id);
-        if (i >= 0) rows.splice(i, 1);
+        if (i !== -1) rows.splice(i, 1);
       },
       getByTokenHash: async (hash: string) => {
         const found = rows.find((r) => r.tokenHash === hash);
         return found ? { repository_id: found.repositoryId, token_hash: hash, permission: found.permission } : null;
       },
-      updateLastUsedByHash: async () => undefined,
+      updateLastUsedByHash: async () => {},
     };
   }
 
@@ -308,7 +308,7 @@ describe('TokenService repo grants and rotation', () => {
     const tokenDAO = {
       getByTokenHash: async (hash: string, now: number) => {
         const t = tokens.find((row) => row.token_hash === hash && (row.expires_at as number) > now);
-        if (!t) return undefined;
+        if (!t) return;
         return {
           tokenId: t.token_id,
           userEmail: t.user_email,
@@ -335,7 +335,7 @@ describe('TokenService repo grants and rotation', () => {
             scopes: JSON.parse(String(t.scopes ?? '["repo:read","repo:write","admin"]')),
             tokenPrefix: t.token_prefix ?? null,
           })),
-      updateLastUsedByHash: async () => undefined,
+      updateLastUsedByHash: async () => {},
       create: async (
         tokenId: string,
         userEmail: string,
@@ -359,7 +359,7 @@ describe('TokenService repo grants and rotation', () => {
       },
       delete: async (tokenId: string) => {
         const i = tokens.findIndex((t) => t.token_id === tokenId);
-        if (i >= 0) tokens.splice(i, 1);
+        if (i !== -1) tokens.splice(i, 1);
       },
       rotate: async (tokenId: string, _email: string, newHash: string, newPrefix: string, newExpires: number) => {
         const row = tokens.find((t) => t.token_id === tokenId);
@@ -405,7 +405,7 @@ describe('TokenService repo grants and rotation', () => {
         tokenDAO: async () => tokenDAO as never,
         repositoryDAO: async () => repositoryDAO as never,
         tokenGrantDAO: async () => tokenGrantDAO as never,
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     const created = await svc.createToken(

@@ -212,7 +212,8 @@ export function CodeTab({
           }
         }
       } catch (error) {
-        if (!cancelled) showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadFiles', 'Failed To Load Repository Files.'));
+        if (!cancelled)
+          showNotice('error', toLocalizedErrorMessage(t, error, 'errors.failedToLoadFiles', 'Failed To Load Repository Files.'));
         if (!cancelled) setLoading(false);
       }
     };

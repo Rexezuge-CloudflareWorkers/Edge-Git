@@ -1,3 +1,5 @@
+import { ServiceError } from '@rexezuge/errors';
+
 class BackendError extends Error {
   readonly errorType: string | null;
   readonly status: number;
@@ -10,12 +12,19 @@ class BackendError extends Error {
   }
 }
 
+// Two failure shapes reach the views: this module's `BackendError` (the hand-written `apiGet` / `apiPost` helpers) and
+// the kit's `ServiceError` (the contract client and the `useCurrentUser` client), which carries the server's
+// `Exception.Type` verbatim in `type`. Both answer the same two questions.
 function getBackendErrorType(error: unknown): string | null {
-  return error instanceof BackendError ? error.errorType : null;
+  if (error instanceof BackendError) return error.errorType;
+  if (error instanceof ServiceError) return error.type || null;
+  return null;
 }
 
 function getBackendErrorStatus(error: unknown): number | null {
-  return error instanceof BackendError ? error.status : null;
+  if (error instanceof BackendError) return error.status;
+  if (error instanceof ServiceError) return error.status;
+  return null;
 }
 
 function extractErrorMessage(payloadText: string, status: number): { message: string; type: string | null } {
@@ -31,8 +40,7 @@ function extractErrorMessage(payloadText: string, status: number): { message: st
     const type = typeof data?.Exception?.Type === 'string' && data.Exception.Type.length > 0 ? data.Exception.Type : null;
     // AWS envelope first, then legacy `{error,message}`, then raw text.
     const exceptionMessage = data?.Exception?.Message;
-    if (typeof exceptionMessage === 'string' && exceptionMessage.length > 0)
-      return { message: truncate(exceptionMessage), type };
+    if (typeof exceptionMessage === 'string' && exceptionMessage.length > 0) return { message: truncate(exceptionMessage), type };
     const legacy = data?.message ?? data?.error;
     if (typeof legacy === 'string' && legacy.length > 0) return { message: truncate(legacy), type };
     if (type) return { message: `${type} (HTTP ${status})`, type };

@@ -10,6 +10,9 @@ import { backoffSecondsForAttempt, isRetryableHttpStatus } from './WebhookRetryP
 import { resolveSenderUsername, toPublicDelivery } from './WebhookDeliveryMapping';
 import { defaultPostJson, STORED_ERROR_CHAR_LIMIT } from './WebhookHttpClient';
 import type { WebhookPostJson } from './WebhookHttpClient';
+import { createLogger } from '@edge-git/backend-runtime/logger';
+
+const logger = createLogger('WebhookDeliveryService');
 
 interface WebhookDeliveryServiceEnv {
   DB: D1Queryable;
@@ -63,18 +66,18 @@ class WebhookDeliveryService {
   }
 
   /**
-   * Back-compat proxies: prefer importing `backoffSecondsForAttempt` /
-   * `isRetryableHttpStatus` from `./WebhookRetryPolicy` directly. Kept so
-   * existing route/test imports keep working; will be removed next major.
-   * @deprecated Use `WebhookRetryPolicy` directly.
-   */
+  Back-compat proxies: prefer importing `backoffSecondsForAttempt` /
+  `isRetryableHttpStatus` from `./WebhookRetryPolicy` directly. Kept so
+  existing route/test imports keep working; will be removed next major.
+  @deprecated Use `WebhookRetryPolicy` directly.
+  */
   public static backoffSecondsForAttempt(attempt: number): number {
     return backoffSecondsForAttempt(attempt);
   }
 
   /**
-   * @deprecated Use `isRetryableHttpStatus` from `./WebhookRetryPolicy` directly.
-   */
+  @deprecated Use `isRetryableHttpStatus` from `./WebhookRetryPolicy` directly.
+  */
   public static isRetryableHttpStatus(status: number | null): boolean {
     return isRetryableHttpStatus(status);
   }
@@ -88,7 +91,7 @@ class WebhookDeliveryService {
     try {
       const webhookDAO = await this.deps.webhookDAO();
       const hooks = await webhookDAO.listByRepo(input.repositoryId).catch((error: unknown) => {
-        console.warn(`[WARN] [WebhookDeliveryService] listByRepo failed: ${String(error)}`);
+        logger.warn(`listByRepo failed: ${String(error)}`);
         return [] as RepoWebhookRow[];
       });
       const matching: RepoWebhookRow[] = [];
@@ -142,12 +145,12 @@ class WebhookDeliveryService {
           enqueued += 1;
         } catch (error) {
           // Per-hook best-effort; one bad row must not block the rest.
-          console.warn(`[WARN] [WebhookDeliveryService] enqueue failed for hook ${hook.id}: ${String(error)}`);
+          logger.warn(`enqueue failed for hook ${hook.id}: ${String(error)}`);
         }
       }
       return { enqueued };
     } catch (error) {
-      console.warn(`[WARN] [WebhookDeliveryService] enqueueForEvent failed: ${String(error)}`);
+      logger.warn(`enqueueForEvent failed: ${String(error)}`);
       return { enqueued: 0 };
     }
   }
@@ -213,7 +216,7 @@ class WebhookDeliveryService {
     const limit = Math.min(Math.max(input?.limit ?? 50, 1), 200);
     const deliveryDAO = await this.deps.deliveryDAO();
     const due = await deliveryDAO.listDue(now, limit).catch((error: unknown) => {
-      console.warn(`[WARN] [WebhookDeliveryService] listDue failed: ${String(error)}`);
+      logger.warn(`listDue failed: ${String(error)}`);
       return [] as WebhookDeliveryRow[];
     });
     let processed = 0;
@@ -221,13 +224,13 @@ class WebhookDeliveryService {
     let failed = 0;
     for (const row of due) {
       const claimed = await deliveryDAO.claim(row.id, now).catch((error: unknown) => {
-        console.warn(`[WARN] [WebhookDeliveryService] claim failed for ${row.id}: ${String(error)}`);
+        logger.warn(`claim failed for ${row.id}: ${String(error)}`);
         return false;
       });
       if (!claimed) continue;
       processed += 1;
       const ok = await this.attemptRow(row.id, now).catch((error: unknown) => {
-        console.warn(`[WARN] [WebhookDeliveryService] attemptRow failed for ${row.id}: ${String(error)}`);
+        logger.warn(`attemptRow failed for ${row.id}: ${String(error)}`);
         return false;
       });
       if (ok) succeeded += 1;
@@ -259,7 +262,7 @@ class WebhookDeliveryService {
     if (!hook || hook.is_active !== 1) {
       await deliveryDAO
         .markSettled(deliveryId, { status: 'failed', nextRetryAt: now, httpStatus: null, error: 'Webhook is missing or disabled.', now })
-        .catch(() => undefined);
+        .catch(() => {});
       return false;
     }
     try {
@@ -267,7 +270,7 @@ class WebhookDeliveryService {
     } catch {
       await deliveryDAO
         .markSettled(deliveryId, { status: 'failed', nextRetryAt: now, httpStatus: null, error: 'Webhook URL is blocked.', now })
-        .catch(() => undefined);
+        .catch(() => {});
       return false;
     }
     const issuedAt = String(now);
@@ -289,8 +292,8 @@ class WebhookDeliveryService {
     if (outcome.error === null) {
       await deliveryDAO
         .markSettled(deliveryId, { status: 'success', nextRetryAt: now, httpStatus: outcome.httpStatus, error: null, now })
-        .catch(() => undefined);
-      await webhookDAO.recordDeliveryOutcome(hook.id, true, now, disableAfter).catch(() => undefined);
+        .catch(() => {});
+      await webhookDAO.recordDeliveryOutcome(hook.id, true, now, disableAfter).catch(() => {});
       return true;
     }
     await deliveryDAO
@@ -301,9 +304,9 @@ class WebhookDeliveryService {
         error: outcome.error?.slice(0, STORED_ERROR_CHAR_LIMIT) ?? null,
         now,
       })
-      .catch(() => undefined);
+      .catch(() => {});
     if (terminal) {
-      await webhookDAO.recordDeliveryOutcome(hook.id, false, now, disableAfter).catch(() => undefined);
+      await webhookDAO.recordDeliveryOutcome(hook.id, false, now, disableAfter).catch(() => {});
     }
     return false;
   }

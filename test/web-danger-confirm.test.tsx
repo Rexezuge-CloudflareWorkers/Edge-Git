@@ -69,7 +69,7 @@ describe('danger zone type-to-confirm modal', () => {
   it('closes on Escape and on the corner close button', () => {
     const { onCancel } = renderModal();
 
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(globalThis, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

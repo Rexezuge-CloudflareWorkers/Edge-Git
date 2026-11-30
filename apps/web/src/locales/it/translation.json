@@ -600,7 +600,10 @@
       "methodNotAllowed": "Metodo non consentito.",
       "databaseError": "Servizio temporaneamente non disponibile.",
       "internalError": "Errore interno del server."
-    }
+    },
+    "sessionLoadFailedTitle": "Impossibile caricare il tuo account",
+    "sessionLoadFailed": "Non è stato possibile verificare la sessione. Riprova.",
+    "sessionRetry": "Riprova"
   },
   "search": {
     "title": "Cerca",

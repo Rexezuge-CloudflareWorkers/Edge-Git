@@ -4,7 +4,7 @@ import { History } from 'lucide-react';
 import type { GitCommit } from '../../types';
 import { firstLine, formatTimestamp } from '../../lib/format';
 import { Badge } from '../ui/Badge';
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 
 export function RecentCommitsCard({ commits, owner, repo }: { commits: GitCommit[]; owner: string; repo: string }) {
   const { t } = useTranslation();

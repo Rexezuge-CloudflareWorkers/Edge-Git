@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { UserEmailDAO, type UserEmailRow } from '@edge-git/backend-data/dao';
+import { type UserEmailRow } from '@edge-git/backend-data/dao';
 import type { UserRow } from '@edge-git/backend-data/dao';
 import { UserIdentityService } from '@edge-git/backend-services/identity';
 import { UserService } from '@edge-git/backend-services/user';
 
 /**
- * Account identity across an address change.
- *
- * The invariant under test: an account's id — not its address — is what owns
- * repositories, grants, and tokens, so moving the address moves neither.
- */
+Account identity across an address change.
+
+The invariant under test: an account's id — not its address — is what owns
+repositories, grants, and tokens, so moving the address moves neither.
+*/
 
 interface FakeUserRow extends UserRow {
   id: string;
@@ -159,7 +159,7 @@ describe('UserService account registration', () => {
       userDAO: async () =>
         ({
           getByCurrentEmail: async () => null,
-...d.userDAO,
+          ...d.userDAO,
           // The kit's `registerAccount` reads `null` as "the anchor was already
           // held, retry with an opaque one", so the fake reports that rather
           // than silently succeeding on a taken anchor.
@@ -184,7 +184,7 @@ describe('UserService account registration', () => {
           getByUsernameCi: async () => null,
         }) as never,
       userEmailDAO: async () => d.userEmailDAO as never,
-      namespaceDAO: async () => ({ isTaken: async () => false, claimIgnore: async () => undefined }) as never,
+      namespaceDAO: async () => ({ isTaken: async () => false, claimIgnore: async () => {} }) as never,
       organizationDAO: async () => ({ getByUsernameCi: async () => null }) as never,
     });
 

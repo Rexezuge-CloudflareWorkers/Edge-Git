@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { getRepoStub } from '../doStubs';
 import { getScope, jsonError, withVisibleRepo } from './PublicViewerResolver';
 import { Tokens } from '@edge-git/backend-services/composition';
@@ -7,7 +7,7 @@ import type { RequestContext } from '@/middleware';
 import { parseOverviewArgs, parseWithLastCommit, sanitizeDepthParam, sanitizePathParam, sanitizeRefParam } from './RepoParamParsers';
 import { isFresh, serveReadModel } from './RepoReadCache';
 
-type RepoApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type RepoApp = EdgeGitApp;
 
 async function withVisibleRepoLocal(
   c: RequestContext,

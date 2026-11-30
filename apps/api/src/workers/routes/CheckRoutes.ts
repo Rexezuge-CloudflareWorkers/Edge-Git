@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { RepoFullName } from '@edge-git/shared/utils';
 import { getCheckRunnerStub } from '../doStubs';
@@ -7,7 +7,7 @@ import { jsonError, requireVisibleRepo, toSafeErrorMessage, toServiceStatus, wit
 import { readJsonBody } from './BodyParser';
 import { presentMany, presentSingle } from './IdentityPresenter';
 
-type CheckApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type CheckApp = EdgeGitApp;
 
 function toCheckJson(run: {
   id: string;
@@ -49,7 +49,7 @@ function enqueueChecksBestEffort(
 ): void {
   try {
     const stub = getCheckRunnerStub(env, fullName);
-    void stub.enqueueChecks(input).catch(() => undefined);
+    void stub.enqueueChecks(input).catch(() => {});
   } catch {
     // DO unavailable (tests/legacy env) — cron stale task still times out rows.
   }

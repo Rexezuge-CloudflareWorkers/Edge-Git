@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
+import { appRequest } from './helpers/app-request';
 
-interface Row extends Record<string, unknown> {}
+type Row = Record<string, unknown>;
 
 function createProfileFakeDb() {
   const state = {
@@ -17,7 +18,7 @@ function createProfileFakeDb() {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM users WHERE email = ?') || q.includes('FROM users WHERE lower(email)')) {
@@ -101,10 +102,7 @@ function createProfileFakeDb() {
             .slice(0, params[1] as number);
           return Promise.resolve({ results: rows as T[] });
         }
-        if (q.includes('FROM issues WHERE repository_id = ?')) {
-          return Promise.resolve({ results: [] as T[] });
-        }
-        if (q.includes('FROM comments WHERE issue_id = ?')) {
+        if (q.includes('FROM issues WHERE repository_id = ?') || q.includes('FROM comments WHERE issue_id = ?')) {
           return Promise.resolve({ results: [] as T[] });
         }
         if (q.includes('FROM user_access_tokens WHERE') && q.includes('user_email')) {
@@ -115,7 +113,8 @@ function createProfileFakeDb() {
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email, username: null, updated_at: null });
+          if (state.users.every((u) => u.email !== email))
+            state.users.push({ email, created_at, id, current_email, username: null, updated_at: null });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE users SET username = COALESCE(username, ?)')) {
@@ -129,7 +128,7 @@ function createProfileFakeDb() {
         }
         if (q.startsWith('INSERT OR IGNORE INTO namespaces') || q.startsWith('INSERT INTO namespaces')) {
           const [username_ci, kind, user_email, org_id, created_at] = params as [string, string, string | null, string | null, number];
-          if (!state.namespaces.some((n) => n.username_ci === username_ci)) {
+          if (state.namespaces.every((n) => n.username_ci !== username_ci)) {
             state.namespaces.push({ username_ci, kind, user_email, org_id, created_at });
           } else if (q.startsWith('INSERT INTO namespaces') && !q.includes('OR IGNORE')) {
             throw new Error('UNIQUE constraint failed: namespaces.username_ci');
@@ -149,11 +148,8 @@ function createProfileFakeDb() {
           if (params.length >= 3) {
             state.members = state.members.filter(
               (m) =>
-                !(
-                  m.org_id === params[0] &&
-                  String(m.user_email).toLowerCase() === String(params[1]).toLowerCase() &&
-                  m.user_email !== params[2]
-                ),
+                !(m.org_id === params[0] && String(m.user_email).toLowerCase() === String(params[1]).toLowerCase()) ||
+                m.user_email === params[2],
             );
           } else {
             state.members = state.members.filter(
@@ -164,9 +160,9 @@ function createProfileFakeDb() {
         }
         if (q.startsWith('INSERT INTO organization_members')) {
           const [org_id, user_email, role, created_at] = params as [string, string, string, number];
-          const normalized = String(user_email).toLowerCase();
+          const normalized = user_email.toLowerCase();
           state.members = state.members.filter(
-            (m) => !(m.org_id === org_id && String(m.user_email).toLowerCase() === normalized && m.user_email !== normalized),
+            (m) => !(m.org_id === org_id && String(m.user_email).toLowerCase() === normalized) || m.user_email === normalized,
           );
           const existing = state.members.find((m) => m.org_id === org_id && m.user_email === normalized);
           if (existing) existing.role = role;
@@ -265,11 +261,11 @@ function createEnv(db: D1Queryable, devEmail?: string) {
     REPO: { getByName: () => stub, get: () => stub, idFromName: (n: string) => n },
     CRON_TASKS: { get: () => stub, idFromName: (n: string) => n },
     ENVIRONMENT: 'development',
-    ...(devEmail ? { DEV_AUTH_EMAIL: devEmail } : {}),
+    ...(devEmail && { DEV_AUTH_EMAIL: devEmail }),
   };
 }
 
-const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 describe('profile + permission management surface', () => {
   it('serves user profiles, repos, and orgs with viewer filtering', async () => {
@@ -278,9 +274,9 @@ describe('profile + permission management surface', () => {
     const aliceEnv = createEnv(db, 'alice@example.com');
     const anonEnv = createEnv(db);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), aliceEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), aliceEnv, ctx);
     const callAnon = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), anonEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), anonEnv, ctx);
 
     // Bootstrap alice via authed identity, then create a public repo.
     expect((await call('/user/me').then((r) => r.json())).email).toBe('alice@example.com');
@@ -303,7 +299,7 @@ describe('profile + permission management surface', () => {
     const ownRepos = (await (await call('/users/alice/repos?limit=1')).json()) as { repos: Array<{ name: string }> };
     expect(ownRepos.repos).toHaveLength(1);
 
-    expect((await callAnon('/users/alice/orgs')).json()).resolves.toMatchObject({ username: 'alice', orgs: [] });
+    await expect((await callAnon('/users/alice/orgs')).json()).resolves.toMatchObject({ username: 'alice', orgs: [] });
     expect((await callAnon('/users/missing')).status).toBe(404);
     expect((await callAnon('/users/missing/repos')).status).toBe(404);
     expect((await callAnon('/users/missing/orgs')).status).toBe(404);
@@ -315,9 +311,9 @@ describe('profile + permission management surface', () => {
     const aliceEnv = createEnv(db, 'alice@example.com');
     const anonEnv = createEnv(db);
     const call = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), aliceEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), aliceEnv, ctx);
     const callAnon = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), anonEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), anonEnv, ctx);
     const json = { 'Content-Type': 'application/json' };
 
     await call('/user/me');
@@ -356,9 +352,9 @@ describe('profile + permission management surface', () => {
     const upperEnv = createEnv(db, 'Alice@Example.COM');
     const lowerEnv = createEnv(db, 'alice@example.com');
     const callUpper = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), upperEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), upperEnv, ctx);
     const callLower = (path: string, init?: RequestInit): Promise<Response> =>
-      worker.onRequest(new Request(`https://git.example.com${path}`, init), lowerEnv, ctx);
+      worker.onRequest(appRequest(`https://git.example.com${path}`, init), lowerEnv, ctx);
     const json = { 'Content-Type': 'application/json' };
 
     await callUpper('/user/me');

@@ -94,7 +94,7 @@ function createCheckDb() {
   const checkRuns: Array<Record<string, unknown>> = [];
   const repos = [{ id: 'repo-1', owner: 'alice', name: 'demo', owner_email: 'a@x.com', updated_at: 1 }];
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE id = ?')) {
@@ -253,7 +253,7 @@ function makeRealtimeCtx(name: string) {
       delete: async (key: string) => {
         store.delete(key);
       },
-      setAlarm: async () => undefined,
+      setAlarm: async () => {},
     },
     acceptWebSocket: (ws: FakeSocket, tags: string[] = []) => {
       entries.push({ ws, tags });
@@ -264,8 +264,8 @@ function makeRealtimeCtx(name: string) {
   return { ctx, store, entries };
 }
 
-function makeRealtimeWorker(name: string, env: Record<string, string> = {}) {
-  const { ctx, store, entries } = makeRealtimeCtx(name);
+function makeRealtimeWorker(env: Record<string, string> = {}) {
+  const { ctx, store, entries } = makeRealtimeCtx('repo:alice/demo');
   const worker = new RealtimeWorker(ctx as unknown as DurableObjectState, env as unknown as Env);
   return { worker, ctx, store, entries };
 }
@@ -302,7 +302,7 @@ describe('background-low-fill CheckRunnerWorker queue/claim paths', () => {
       new Request('https://x/enqueue', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }),
     );
     expect(bad.status).toBe(400);
-    const getOnEnqueue = await worker.fetch(new Request('https://x/enqueue', { method: 'GET' }));
+    const getOnEnqueue = await worker.fetch(new Request('https://x/enqueue'));
     expect(getOnEnqueue.status).toBe(404);
     const unknown = await worker.fetch(new Request('https://x/nope'));
     expect(unknown.status).toBe(404);
@@ -325,7 +325,9 @@ describe('background-low-fill CheckRunnerWorker queue/claim paths', () => {
     expect(pending[0].headSha).toBe(OID_A);
     expect(pending[0].contexts).toHaveLength(50);
     expect(pending[0].contexts[0]).toBe('secret-scan');
-    expect(await worker.enqueueChecks({ repositoryId: 'repo-1', headSha: OID_A, contexts: ['   '], actorEmail: 'a@x.com' })).toEqual({
+    expect(
+      await worker.enqueueChecks({ repositoryId: 'repo-1', headSha: OID_A, contexts: [' '.repeat(3)], actorEmail: 'a@x.com' }),
+    ).toEqual({
       queued: 0,
     });
   });
@@ -876,7 +878,7 @@ describe('background-low-fill FetchHandler', () => {
 // ---------------------------------------------------------------------------
 describe('background-low-fill RealtimeWorker', () => {
   it('mints tickets with TTL metadata and defaults viewer to anonymous', async () => {
-    const { worker, store } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, store } = makeRealtimeWorker();
     const issued = await worker.issueTicket({ shard: 'repo:alice/demo', channels: ['activity', 'presence'] });
     expect(issued).toMatchObject({ ticket: expect.any(String) });
     if (!('ticket' in issued)) throw new Error('expected ticket');
@@ -887,7 +889,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('rejects invalid shards, shard mismatches and empty channels', async () => {
-    const { worker } = makeRealtimeWorker('repo:alice/demo');
+    const { worker } = makeRealtimeWorker();
     await expect(worker.issueTicket({ shard: 'bogus', channels: ['activity'] })).resolves.toMatchObject({ error: expect.any(String) });
     await expect(worker.issueTicket({ shard: 'repo:alice/demo', channels: [] })).resolves.toMatchObject({ error: expect.any(String) });
     await expect(worker.issueTicket({ shard: 'repo:alice/demo', channels: ['bogus!!'] })).resolves.toMatchObject({
@@ -899,7 +901,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('garbage-collects expired tickets on alarm and tolerates empty stores', async () => {
-    const { worker, store } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, store } = makeRealtimeWorker();
     const now = Math.floor(Date.now() / 1000);
     store.set('ticketIds', ['old', 'live']);
     store.set('ticket:old', { shard: 'repo:alice/demo', channels: ['activity'], viewer: 'a', expiresAt: now - 10 });
@@ -908,18 +910,16 @@ describe('background-low-fill RealtimeWorker', () => {
     expect(store.has('ticket:old')).toBe(false);
     expect(store.get('ticketIds')).toEqual(['live']);
 
-    const fresh = makeRealtimeWorker('repo:alice/demo');
+    const fresh = makeRealtimeWorker();
     await expect(fresh.worker.alarm()).resolves.toBeUndefined();
   });
 
   it('getStats counts live connections and degrades to zero on throw', async () => {
-    const { worker, ctx } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, ctx } = makeRealtimeWorker();
     ctx.acceptWebSocket(makeSocket(), ['activity']);
     ctx.acceptWebSocket(makeSocket(), ['activity']);
     await expect(worker.getStats()).resolves.toEqual({ connections: 2 });
 
-    const broken = makeRealtimeWorker('repo:alice/demo');
-    (broken as unknown as { worker: RealtimeWorker }).worker;
     const throwingCtx = {
       getWebSockets: () => {
         throw new Error('gone');
@@ -930,7 +930,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('broadcasts to channel sockets and drops invalid channels', async () => {
-    const { worker, ctx } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, ctx } = makeRealtimeWorker();
     const first = makeSocket();
     const other = makeSocket();
     ctx.acceptWebSocket(first, ['issue:1']);
@@ -943,7 +943,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('relays typing indicators and presence heartbeats to subscribers', async () => {
-    const { worker, ctx } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, ctx } = makeRealtimeWorker();
     const author = makeSocket({ viewer: 'a@x.com', channels: ['issue:2'], connectedAt: 0, frameTimes: [] });
     const watcher = makeSocket();
     ctx.acceptWebSocket(author, ['issue:2']);
@@ -965,7 +965,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('rate-limits chatty presence sockets', async () => {
-    const { worker, ctx } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, ctx } = makeRealtimeWorker();
     const socket = makeSocket({ viewer: 'a@x.com', channels: ['presence'], connectedAt: 0, frameTimes: [] });
     ctx.acceptWebSocket(socket, ['presence']);
     for (let i = 0; i < 31; i++) {
@@ -975,7 +975,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('ignores oversized, empty, non-string and unsubscribed frames', async () => {
-    const { worker, ctx } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, ctx } = makeRealtimeWorker();
     const socket = makeSocket({ viewer: 'a@x.com', channels: ['issue:2'], connectedAt: 0, frameTimes: [] });
     const watcher = makeSocket();
     ctx.acceptWebSocket(socket, ['issue:2']);
@@ -993,7 +993,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('broadcasts presence on close and closes errored sockets', async () => {
-    const { worker, ctx } = makeRealtimeWorker('repo:alice/demo');
+    const { worker, ctx } = makeRealtimeWorker();
     const leaving = makeSocket({ viewer: 'gone@x.com', channels: ['presence'], connectedAt: 0, frameTimes: [] });
     const staying = makeSocket({ viewer: 'here@x.com', channels: ['presence'], connectedAt: 0, frameTimes: [] });
     ctx.acceptWebSocket(leaving, ['presence']);
@@ -1009,13 +1009,14 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('fetch rejects unknown shards, missing upgrades, disabled realtime and bad tickets', async () => {
-    const { worker } = makeRealtimeWorker('repo:alice/demo', { REALTIME_ENABLED: 'true' });
+    const { worker } = makeRealtimeWorker({ REALTIME_ENABLED: 'true' });
     const notFound = await worker.fetch(new Request('https://x/ws?shard=bogus&ticket=t'));
     expect(notFound.status).toBe(404);
     const noUpgrade = await worker.fetch(new Request('https://x/ws?shard=repo:alice/demo&ticket=t'));
     expect(noUpgrade.status).toBe(426);
+    expect(await noUpgrade.json()).toEqual({ Exception: { Type: 'UpgradeRequired', Message: 'WebSocket upgrade required.' } });
 
-    const disabled = makeRealtimeWorker('repo:alice/demo', {}).worker;
+    const disabled = makeRealtimeWorker({}).worker;
     const disabledRes = await disabled.fetch(
       new Request('https://x/ws?shard=repo:alice/demo&ticket=t', { headers: { Upgrade: 'websocket' } }),
     );
@@ -1028,7 +1029,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('fetch returns 503 when the shard is full', async () => {
-    const { worker, ctx, store } = makeRealtimeWorker('repo:alice/demo', {
+    const { worker, ctx, store } = makeRealtimeWorker({
       REALTIME_ENABLED: 'true',
       REALTIME_MAX_CONN_PER_REPO_SHARD: '1',
     });
@@ -1041,7 +1042,7 @@ describe('background-low-fill RealtimeWorker', () => {
   });
 
   it('fetch returns 404 for non-ws paths', async () => {
-    const { worker } = makeRealtimeWorker('repo:alice/demo');
+    const { worker } = makeRealtimeWorker();
     const res = await worker.fetch(new Request('https://x/unknown'));
     expect(res.status).toBe(404);
   });
@@ -1055,7 +1056,7 @@ describe('background-low-fill RepoWorker fetch routing', () => {
     const storage = repoStorage();
     const lifecycle = {
       ensureDeviceSize: vi.fn(),
-      ensureRepoInitialized: vi.fn(async () => undefined),
+      ensureRepoInitialized: vi.fn(async () => {}),
       getLimits: () => ({ maxObjects: 1, maxPackBytes: 2 }),
     };
     const receivePack = vi.fn(async () => new Response('pushed'));
@@ -1081,7 +1082,7 @@ describe('background-low-fill RepoWorker fetch routing', () => {
     const storage = repoStorage();
     const lifecycle = {
       ensureDeviceSize: vi.fn(),
-      ensureRepoInitialized: vi.fn(async () => undefined),
+      ensureRepoInitialized: vi.fn(async () => {}),
       getLimits: () => ({ maxObjects: 1, maxPackBytes: 2 }),
     };
     const uploadPack = vi.fn(async () => new Response('fetched'));
@@ -1101,7 +1102,7 @@ describe('background-low-fill RepoWorker fetch routing', () => {
 
   it('returns 400 for POST /ensure with an invalid fullName', async () => {
     const storage = repoStorage();
-    const lifecycle = { ensureDeviceSize: vi.fn(), ensureRepoInitialized: vi.fn(async () => undefined) };
+    const lifecycle = { ensureDeviceSize: vi.fn(), ensureRepoInitialized: vi.fn(async () => {}) };
     const worker = makeRepoWorker({ ctx: { storage }, lifecycle });
     const res = await worker.fetch(
       new Request('https://x/ensure', {
@@ -1116,7 +1117,7 @@ describe('background-low-fill RepoWorker fetch routing', () => {
 
   it('accepts POST /ensure with a valid fullName and persists it once', async () => {
     const storage = repoStorage();
-    const lifecycle = { ensureDeviceSize: vi.fn(), ensureRepoInitialized: vi.fn(async () => undefined) };
+    const lifecycle = { ensureDeviceSize: vi.fn(), ensureRepoInitialized: vi.fn(async () => {}) };
     const worker = makeRepoWorker({ ctx: { storage }, lifecycle });
     const res = await worker.fetch(
       new Request('https://x/ensure', {
@@ -1135,8 +1136,8 @@ describe('background-low-fill RepoWorker fetch routing', () => {
   it('returns 404 for unknown paths and wrong methods', async () => {
     const worker = makeRepoWorker({});
     expect((await worker.fetch(new Request('https://x/unknown-path'))).status).toBe(404);
-    expect((await worker.fetch(new Request('https://x/git-receive-pack', { method: 'GET' }))).status).toBe(404);
-    expect((await worker.fetch(new Request('https://x/git-upload-pack', { method: 'GET' }))).status).toBe(404);
+    expect((await worker.fetch(new Request('https://x/git-receive-pack'))).status).toBe(404);
+    expect((await worker.fetch(new Request('https://x/git-upload-pack'))).status).toBe(404);
   });
 
   it('receivePack and uploadPack dispatch with lifecycle limits', async () => {
@@ -1157,7 +1158,7 @@ describe('background-low-fill RepoWorker fetch routing', () => {
 
   it('setFullName validates, persists once, and deleteRepo clears the cache', async () => {
     const storage = repoStorage();
-    const deleteRepo = vi.fn(async () => undefined);
+    const deleteRepo = vi.fn(async () => {});
     const worker = makeRepoWorker({ ctx: { storage }, lifecycle: { deleteRepo }, git: { clearCache: vi.fn() } });
     expect(() => worker.fullName).toThrow('Repository full name is not set');
     await expect(worker.setFullName('no-slash')).rejects.toThrow('Invalid repository full name');
@@ -1175,7 +1176,7 @@ describe('background-low-fill RepoWorker fetch routing', () => {
 
   it('loads fullName from storage when the in-memory value is missing', async () => {
     const storage = repoStorage({ fullName: 'alice/cached' });
-    const lifecycle = { ensureDeviceSize: vi.fn(), ensureRepoInitialized: vi.fn(async () => undefined), getLimits: () => ({}) };
+    const lifecycle = { ensureDeviceSize: vi.fn(), ensureRepoInitialized: vi.fn(async () => {}), getLimits: () => ({}) };
     const uploadPack = vi.fn(async () => new Response('ok'));
     const worker = makeRepoWorker({ ctx: { storage }, lifecycle, fetchHandler: { uploadPack }, pushHandler: { receivePack: vi.fn() } });
     const res = await worker.fetch(new Request('https://x/git-upload-pack', { method: 'POST', body: new Uint8Array([1]) }));

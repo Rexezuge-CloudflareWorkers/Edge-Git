@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { usernameFor, usernameMap } from './IdentityPresenter';
 import { RepoFullName } from '@edge-git/shared/utils';
@@ -6,7 +6,7 @@ import { jsonError, toSafeErrorMessage, toServiceStatus, getScope } from './Publ
 import { readJsonBody } from './BodyParser';
 import { decodeRouteParam } from './RouteInput';
 
-type OrgApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type OrgApp = EdgeGitApp;
 
 function registerOrgRoutes(app: OrgApp): void {
   app.post('/user/orgs', async (c) => {
@@ -112,7 +112,7 @@ function registerOrgRoutes(app: OrgApp): void {
               await scope
                 .get(Tokens.OrganizationService)
                 .rename(org.username, email, before)
-                .catch(() => undefined);
+                .catch(() => {});
               if (isPackLimitError(moveError)) {
                 return jsonError(c, moveError instanceof Error ? moveError.message : 'Repository too large to move', 413);
               }
@@ -176,9 +176,7 @@ function registerOrgRoutes(app: OrgApp): void {
     const member = decodeRouteParam(c.req.param('member'));
     if (member === null) return jsonError(c, 'Invalid member', 400);
     try {
-      await getScope(c)
-        .get(Tokens.OrganizationService)
-        .setMemberRole(c.req.param('org'), email, member, body.role);
+      await getScope(c).get(Tokens.OrganizationService).setMemberRole(c.req.param('org'), email, member, body.role);
       return c.json({ ok: true });
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed'), toServiceStatus(error));
@@ -190,9 +188,7 @@ function registerOrgRoutes(app: OrgApp): void {
     const member = decodeRouteParam(c.req.param('member'));
     if (member === null) return jsonError(c, 'Invalid member', 400);
     try {
-      await getScope(c)
-        .get(Tokens.OrganizationService)
-        .removeMember(c.req.param('org'), email, member);
+      await getScope(c).get(Tokens.OrganizationService).removeMember(c.req.param('org'), email, member);
       return c.json({ ok: true });
     } catch (error) {
       return jsonError(c, toSafeErrorMessage(error, 'Failed'), toServiceStatus(error));

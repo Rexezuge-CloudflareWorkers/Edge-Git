@@ -79,8 +79,7 @@ class UserService {
       pullRequestDAO: () => Promise.resolve(new PullRequestDAO(env.DB)),
       eventDAO: () => Promise.resolve(new EventDAO(env.DB)),
       notificationDAO: () => Promise.resolve(new NotificationDAO(env.DB)),
-      webhookDAO: () =>
-        Promise.reject<WebhookDAO>(new Error('UserService requires an injected webhookDAO outside request scope.')),
+      webhookDAO: () => Promise.reject<WebhookDAO>(new Error('UserService requires an injected webhookDAO outside request scope.')),
       ...deps,
     };
   }
@@ -95,15 +94,15 @@ class UserService {
   }
 
   /**
-   * Resolve the authenticated address to an account, registering one if the
-   * address is unknown.
-   *
-   * Resolution goes through the address registry rather than `users.email`, so
-   * a person who changes their address keeps the same account (and therefore
-   * their repositories, grants, and tokens) instead of acquiring a second,
-   * empty one. An address that is already verified for an account always
-   * resolves to that account, so registration can never fork an identity.
-   */
+  Resolve the authenticated address to an account, registering one if the
+  address is unknown.
+  
+  Resolution goes through the address registry rather than `users.email`, so
+  a person who changes their address keeps the same account (and therefore
+  their repositories, grants, and tokens) instead of acquiring a second,
+  empty one. An address that is already verified for an account always
+  resolves to that account, so registration can never fork an identity.
+  */
   public async upsertUser(email: string): Promise<AccountSummary> {
     const normalized = email.toLowerCase();
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
@@ -137,10 +136,10 @@ class UserService {
   }
 
   /**
-   * Account id for an address, or null when unknown. Write paths use this to
-   * stamp `user_id` alongside the legacy address column, which is what lets a
-   * grant, repository, or token survive an address change.
-   */
+  Account id for an address, or null when unknown. Write paths use this to
+  stamp `user_id` alongside the legacy address column, which is what lets a
+  grant, repository, or token survive an address change.
+  */
   public async resolveUserId(email: string): Promise<string | null> {
     return resolveAccount(this.lookupDeps(), email).then((account) => account?.id ?? null);
   }
@@ -179,15 +178,14 @@ class UserService {
   }
 
   /**
-   * Profile for an address. Accepts either the current sign-in address or the
-   * frozen anchor, and always reports the *current* address so a caller never
-   * sees the internal anchor.
-   */
+  Profile for an address. Accepts either the current sign-in address or the
+  frozen anchor, and always reports the *current* address so a caller never
+  sees the internal anchor.
+  */
   public async getProfileByEmail(email: string): Promise<{ email: string; username: string | null }> {
     const normalized = email.toLowerCase();
     const dao = await this.deps.userDAO();
-    const byCurrent =
-      typeof dao.getByCurrentEmail === 'function' ? await dao.getByCurrentEmail(normalized).catch(() => null) : null;
+    const byCurrent = typeof dao.getByCurrentEmail === 'function' ? await dao.getByCurrentEmail(normalized).catch(() => null) : null;
     const row = byCurrent ?? (await dao.getByEmail(normalized).catch(() => null));
     if (!row) throw new NotFoundError('User not found');
     return { email: (row.current_email ?? row.email).toLowerCase(), username: row.username ?? null };
@@ -330,10 +328,7 @@ class UserService {
     // computed from `repositories`, so no sidecar updates are needed.
     if (oldCi) {
       try {
-        await cascadeOwnerRepos(
-          { repositoryDAO: this.deps.repositoryDAO },
-          { oldOwnerCi: oldCi, newOwner: handle, now },
-        );
+        await cascadeOwnerRepos({ repositoryDAO: this.deps.repositoryDAO }, { oldOwnerCi: oldCi, newOwner: handle, now });
       } catch {
         // ignore
       }

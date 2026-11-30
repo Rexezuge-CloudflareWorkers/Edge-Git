@@ -4,9 +4,7 @@ import { KeyRound } from 'lucide-react';
 import type { RepoGrantInput, TokenMetadata, TokenScope } from '../../types';
 import { createToken, listTokens, revokeToken, rotateToken } from '../../services/tokenService';
 import { formatExpiryTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input, Label, Select } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input, Label, Select } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { ReadOnlyField } from '../shared/ReadOnlyField';
 import { ConfirmDeleteModal } from '../modals/ConfirmDeleteModal';
@@ -58,8 +56,8 @@ export function TokensTab({ showNotice }: { showNotice: (type: 'success' | 'erro
   const addGrant = () => {
     const owner = grantOwner.trim();
     const repo = grantRepo.trim();
-    if (!owner || !repo) return;
-    if (grants.some((g) => g.owner.toLowerCase() === owner.toLowerCase() && g.name.toLowerCase() === repo.toLowerCase())) return;
+    if (!owner || !repo || grants.some((g) => g.owner.toLowerCase() === owner.toLowerCase() && g.name.toLowerCase() === repo.toLowerCase()))
+      return;
     setGrants((prev) => [...prev, { owner, name: repo, scope: grantScope }]);
     setGrantOwner('');
     setGrantRepo('');

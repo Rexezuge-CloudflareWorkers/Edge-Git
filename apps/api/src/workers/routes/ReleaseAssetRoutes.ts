@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { EdgeGitApp } from '../AppTypes';
 import { Tokens } from '@edge-git/backend-services/composition';
 import { presentMany, presentSingle } from './IdentityPresenter';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
@@ -17,7 +17,7 @@ import {
 import { viewerCanSeeDrafts } from './ReleaseRoutes';
 import { readJsonBody } from './BodyParser';
 
-type ReleaseAssetApp = Hono<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+type ReleaseAssetApp = EdgeGitApp;
 
 function decodeBase64ToBytes(raw: string): Uint8Array | null {
   return decodeBase64Strict(raw);
@@ -162,7 +162,7 @@ function registerReleaseAssetUserRoutes(app: ReleaseAssetApp): void {
         await scope
           .get(Tokens.ReleaseService)
           .deleteAsset(row.id, c.req.param('tag'), asset.id)
-          .catch(() => undefined);
+          .catch(() => {});
         // Never surface raw DO error strings (may contain paths/stacks).
         return jsonError(c, 'Failed to store asset bytes', 500);
       }

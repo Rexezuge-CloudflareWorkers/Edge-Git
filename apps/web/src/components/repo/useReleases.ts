@@ -15,19 +15,19 @@ export interface UseReleasesOptions {
 }
 
 /**
- * Pure untagged-tag selector: tags with no matching release. Extracted so
- * the release create form stays presentational and the rule is unit-tested
- * (`test/web-pass4.test.ts`) without React.
- */
+Pure untagged-tag selector: tags with no matching release. Extracted so
+the release create form stays presentational and the rule is unit-tested
+(`test/web-pass4.test.ts`) without React.
+*/
 export function selectUntaggedTags(tags: TagInfo[], releases: Release[]): TagInfo[] {
   return tags.filter((tag) => releases.every((r) => r.tagName !== tag.name));
 }
 
 /**
- * Releases data slice (Container/Presenter split): aggregate releases +
- * tags loading with a `reloadKey` refresh, mirroring `useCodeTabOverview`.
- * The create form and row rendering stay in `ReleasesTab` / `ReleaseRow`.
- */
+Releases data slice (Container/Presenter split): aggregate releases +
+tags loading with a `reloadKey` refresh, mirroring `useCodeTabOverview`.
+The create form and row rendering stay in `ReleasesTab` / `ReleaseRow`.
+*/
 export function useReleases({ owner, repo, authorized, showNotice, onCountChange }: UseReleasesOptions) {
   const { t } = useTranslation();
   const [releases, setReleases] = useState<Release[]>([]);

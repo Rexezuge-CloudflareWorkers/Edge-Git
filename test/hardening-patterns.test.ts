@@ -44,7 +44,7 @@ describe('hardening patterns', () => {
         throw new Error('no such table: fts');
       },
       async () => [2],
-      (e) => /no such table/i.test(String((e as Error).message)),
+      (e) => /no such table/i.test((e as Error).message),
     );
     expect(fb).toEqual([2]);
   });

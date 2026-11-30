@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { File, Folder } from 'lucide-react';
 import type { GitCommit, TreeEntry } from '../../types';
 import { firstLine, formatCommitDate, formatTimestamp } from '../../lib/format';
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 import { NewFileForm } from './FileEditor';
 
 export function FileBrowser({

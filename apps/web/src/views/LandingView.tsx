@@ -1,12 +1,11 @@
 import { GitBranch, Lock, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
+import { Button, Card } from '@rexezuge/web';
 import { AppPage } from '../components/layout/AppPage';
 import { ZERO_TRUST_AUTHENTICATION_PATH } from '../lib/constants';
 
 function signIn() {
-  globalThis.location.assign(ZERO_TRUST_AUTHENTICATION_PATH);
+  location.assign(ZERO_TRUST_AUTHENTICATION_PATH);
 }
 
 export function LandingView() {
@@ -14,7 +13,9 @@ export function LandingView() {
   return (
     <AppPage variant="hero">
       <div className="text-center max-w-2xl mx-auto animate-fade-in-up">
-        <h1 className="text-4xl font-semibold tracking-tight text-[var(--color-text-primary)]">{t('landing.title', 'Self-Hosted Git On Cloudflare Workers')}</h1>
+        <h1 className="text-4xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+          {t('landing.title', 'Self-Hosted Git On Cloudflare Workers')}
+        </h1>
         <p className="mt-4 text-[var(--color-text-secondary)]">
           {t(
             'landing.subtitle',

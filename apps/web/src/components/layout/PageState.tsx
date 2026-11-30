@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 /**
- * Shared loading / empty states so every view renders the same spinner and
- * the same centered empty message at the same geometry.
- */
+Shared loading / empty states so every view renders the same spinner and
+the same centered empty message at the same geometry.
+*/
 export function LoadingSpinner({ label }: { label?: string }) {
   const { t } = useTranslation();
   const resolved = label ?? t('common.loading', 'Loading…');

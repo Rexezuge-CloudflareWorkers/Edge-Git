@@ -9,11 +9,9 @@ function rowsOrEmpty<T>(result: { results?: T[] } | null | undefined): T[] {
 
 function throwUnlessMissingSchema(error: unknown, resource: string): void {
   if (!isMissingSchemaError(error)) {
-    throw new DatabaseError(
-      `Failed to search ${resource}: ${error instanceof Error ? error.message : String(error)}`,
-      false,
-      { cause: error },
-    );
+    throw new DatabaseError(`Failed to search ${resource}: ${error instanceof Error ? error.message : String(error)}`, false, {
+      cause: error,
+    });
   }
 }
 
@@ -55,10 +53,10 @@ interface ScopedSearchArgs {
 }
 
 /**
- * Template Method for scoped FTS-first search (why: six DAO methods duplicated
- * FTS-try → LIKE-fallback → missing-schema-degrade). Extracted from
- * `SearchDAO` so the god-file stays under the 400 LOC hard guard.
- */
+Template Method for scoped FTS-first search (why: six DAO methods duplicated
+FTS-try → LIKE-fallback → missing-schema-degrade). Extracted from
+`SearchDAO` so the god-file stays under the 400 LOC hard guard.
+*/
 async function searchScopedWithTokens<T>(database: D1Queryable, args: ScopedSearchArgs): Promise<T[]> {
   try {
     return await runScopedFts<T>(database, args.ftsSql, args.ftsParams);

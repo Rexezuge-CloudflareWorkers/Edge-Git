@@ -2,10 +2,10 @@ import type { RepoPermission } from './PermissionService';
 import { PermissionService } from './PermissionService';
 
 /**
- * `admin|write|read` rank value object. Single home for the `3/2/1`
- * mapping previously triplicated in `MiddlewareHandlers`,
- * `PublicViewerResolver`, and merge guards.
- */
+`admin|write|read` rank value object. Single home for the `3/2/1`
+mapping previously triplicated in `MiddlewareHandlers`,
+`PublicViewerResolver`, and merge guards.
+*/
 const RoleRank: {
   rank(role: RepoPermission): number;
   meets(actual: RepoPermission | null, minimum: RepoPermission): boolean;

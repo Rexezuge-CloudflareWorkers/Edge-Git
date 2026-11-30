@@ -13,6 +13,9 @@ const BACKEND_TYPE_TO_I18N_KEY: Record<string, string> = {
   MethodNotAllowed: 'errors.backend.methodNotAllowed',
   DatabaseError: 'errors.backend.databaseError',
   InternalServerError: 'errors.backend.internalError',
+  // The kit's spellings for an untyped server failure and for a database failure that will clear on its own.
+  InternalError: 'errors.backend.internalError',
+  ServiceUnavailable: 'errors.backend.databaseError',
 };
 
 const BACKEND_TYPE_TO_FALLBACK: Record<string, string> = {
@@ -26,15 +29,17 @@ const BACKEND_TYPE_TO_FALLBACK: Record<string, string> = {
   MethodNotAllowed: 'Method Not Allowed.',
   DatabaseError: 'Service Temporarily Unavailable.',
   InternalServerError: 'Internal Server Error.',
+  InternalError: 'Internal Server Error.',
+  ServiceUnavailable: 'Service Temporarily Unavailable.',
 };
 
 /**
- * Maps a fetch failure to a localized user-facing message. Backend `Message`
- * values stay English on the wire by design, so typed `BackendError`s resolve
- * to `errors.backend.*` and every other failure falls back to the
- * operation-specific localized message — raw backend English never reaches
- * the notice bar.
- */
+Maps a fetch failure to a localized user-facing message. Backend `Message`
+values stay English on the wire by design, so typed `BackendError`s resolve
+to `errors.backend.*` and every other failure falls back to the
+operation-specific localized message — raw backend English never reaches
+the notice bar.
+*/
 function toLocalizedErrorMessage(t: TranslateFn, error: unknown, fallbackKey: string, fallbackDefault: string): string {
   const type = getBackendErrorType(error);
   if (type) {

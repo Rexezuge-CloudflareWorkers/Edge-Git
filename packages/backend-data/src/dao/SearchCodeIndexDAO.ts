@@ -31,14 +31,14 @@ type CodeOidPair = CodeOidEntry;
 type CodeIndexUpsert = CodeFileInput;
 
 /**
- * Code-index maintenance DAO (Facade split from `SearchDAO`).
- *
- * Why: `SearchDAO` mixed FTS reads (repos/issues/pulls/code/discussions/
- * snippets) with code-index writes (upsert/batch/dirty-check/prune) and hit
- * the god-file guard. Reads stay in `SearchDAO`; all `code_index` writes
- * live here. `SearchDAO` composes this class and delegates so existing
- * callers (`SearchService`, backfill cron, tests) keep working unchanged.
- */
+Code-index maintenance DAO (Facade split from `SearchDAO`).
+
+Why: `SearchDAO` mixed FTS reads (repos/issues/pulls/code/discussions/
+snippets) with code-index writes (upsert/batch/dirty-check/prune) and hit
+the god-file guard. Reads stay in `SearchDAO`; all `code_index` writes
+live here. `SearchDAO` composes this class and delegates so existing
+callers (`SearchService`, backfill cron, tests) keep working unchanged.
+*/
 class SearchCodeIndexDAO extends BaseDAO {
   constructor(database: D1Queryable, meter?: SubrequestMeter) {
     super(database, meter);
@@ -106,8 +106,8 @@ class SearchCodeIndexDAO extends BaseDAO {
   }
 
   /**
-   * @deprecated Use `pruneStaleCodePaths`.
-   */
+  @deprecated Use `pruneStaleCodePaths`.
+  */
   public async deleteCodePathsNotIn(repoId: string, keepPaths: string[]): Promise<number> {
     return this.pruneStaleCodePaths(repoId, keepPaths);
   }

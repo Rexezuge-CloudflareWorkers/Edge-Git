@@ -41,13 +41,7 @@ describe('DI container', () => {
     // The kit's container is deliberately minimal: factory + singleton scopes
     // and branded tokens, nothing else. A container that grows features grows
     // coupling with it, so `resolve`/`createChild`/`dispose` are gone.
-    expect(Object.getOwnPropertyNames(Object.getPrototypeOf(c)).sort()).toEqual([
-      'bind',
-      'bindValue',
-      'constructor',
-      'get',
-      'has',
-    ]);
+    expect(Object.getOwnPropertyNames(Object.getPrototypeOf(c)).sort()).toEqual(['bind', 'bindValue', 'constructor', 'get', 'has']);
   });
 
   it('creates service contexts with defaults and overrides', () => {

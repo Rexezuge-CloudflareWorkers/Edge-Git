@@ -3,13 +3,13 @@ import { BadRequestError, ForbiddenError } from '@rexezuge/errors';
 const MAX_REPO_DESCRIPTION_LENGTH = 500;
 
 /**
- * Pure repository create/update policy (Policy pattern).
- *
- * `RepoService.createRepo` mixed name validation, quota checks, and
- * self-vs-org-vs-legacy path branching with DAO orchestration. The pure
- * decisions live here — unit-testable without D1 — while the service keeps
- * only the DAO lookups that feed `classifyCreatePath`.
- */
+Pure repository create/update policy (Policy pattern).
+
+`RepoService.createRepo` mixed name validation, quota checks, and
+self-vs-org-vs-legacy path branching with DAO orchestration. The pure
+decisions live here — unit-testable without D1 — while the service keeps
+only the DAO lookups that feed `classifyCreatePath`.
+*/
 function validateRepoPatch(patch: { description?: string | null; isPrivate?: boolean }): void {
   if (typeof patch.description === 'string' && patch.description.length > MAX_REPO_DESCRIPTION_LENGTH) {
     throw new BadRequestError('Description must be 500 characters or fewer');
@@ -29,12 +29,12 @@ type RepoCreatePath =
   { kind: 'self' } | { kind: 'org'; orgId: string; owner: string } | { kind: 'legacy' } | { kind: 'forbidden'; reason: string };
 
 /**
- * Decide the create path from already-resolved lookups.
- *
- * Precedence is load-bearing: self-owned fast path first (covers legacy
- * fakes with no users/orgs tables), then org membership, then the legacy
- * free-form fallback guarded against namespace hijack.
- */
+Decide the create path from already-resolved lookups.
+
+Precedence is load-bearing: self-owned fast path first (covers legacy
+fakes with no users/orgs tables), then org membership, then the legacy
+free-form fallback guarded against namespace hijack.
+*/
 function classifyCreatePath(input: {
   ownerCi: string;
   callerCi: string | null;

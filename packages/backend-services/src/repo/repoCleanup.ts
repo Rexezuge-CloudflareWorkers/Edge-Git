@@ -26,6 +26,9 @@ import type {
   WebhookDeliveryDAO,
   WikiDAO,
 } from '@edge-git/backend-data/dao';
+import { createLogger } from '@edge-git/backend-runtime/logger';
+
+const logger = createLogger('repoCleanup');
 
 // Best-effort sidecar cleanup for `RepoService.deleteRepo`, split out of
 // `RepoService.ts` to stay under the god-file guard. Each step tolerates
@@ -103,7 +106,7 @@ async function cleanupRepoSidecars(deps: RepoCleanupDeps, repoId: string): Promi
     } catch (error) {
       // Legacy DBs without the table are expected; anything else is a real
       // partial-delete risk — log it while still continuing best-effort.
-      if (!isMissingTableError(error)) console.warn(`[WARN] [repoCleanup] sidecar[${index}] deleteByRepo failed: ${String(error)}`);
+      if (!isMissingTableError(error)) logger.warn(`sidecar[${index}] deleteByRepo failed: ${String(error)}`);
     }
   }
 }

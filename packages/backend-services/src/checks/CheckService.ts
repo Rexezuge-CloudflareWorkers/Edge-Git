@@ -50,8 +50,7 @@ function normalizeOptionalText(raw: unknown, max: number, label: string): string
 }
 
 function normalizeDetailsUrl(raw: unknown): string | null {
-  if (raw === undefined || raw === null) return null;
-  if (typeof raw !== 'string' || !raw.trim()) return null;
+  if (raw === undefined || raw === null || typeof raw !== 'string' || !raw.trim()) return null;
   const url = raw.trim();
   if (url.length > MAX_URL) throw new BadRequestError('detailsUrl must be at most 2048 characters');
   let parsed: URL;
@@ -201,7 +200,7 @@ class CheckService {
           now,
           completedAt: null,
         })
-        .catch(() => undefined);
+        .catch(() => {});
     }
     const created = await dao.getById(id, input.repositoryId);
     if (!created) throw new NotFoundError('check run not found');
@@ -273,7 +272,7 @@ class CheckService {
           now,
           completedAt: now,
         })
-        .catch(() => undefined);
+        .catch(() => {});
     }
     return stale.length;
   }

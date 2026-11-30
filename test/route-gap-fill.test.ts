@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
 import { EdgeGitWorker } from '@/workers/EdgeGitWorker';
+import { appRequest } from './helpers/app-request';
 
 // Gap-fill sweep (Slice 5): working-fake HTTP tests for the thinnest route
 // files (OrgRoutes collaborators, RuleRoutes, SocialRoutes, Org CRUD).
@@ -33,8 +34,8 @@ interface GapState {
 function seedState(): GapState {
   return {
     users: [
-      { email: ALICE, username: 'alice', created_at: 1 },
-      { email: BOB, username: 'bob', created_at: 1 },
+      { id: 'usr_alice', email: ALICE, current_email: ALICE, username: 'alice', created_at: 1 },
+      { id: 'usr_bob', email: BOB, current_email: BOB, username: 'bob', created_at: 1 },
     ],
     namespaces: [
       { username_ci: 'alice', kind: 'user', user_email: ALICE, org_id: null },
@@ -77,7 +78,7 @@ function seedState(): GapState {
 function gapDb(state: GapState): D1Queryable {
   const lower = (v: unknown): string => String(v ?? '').toLowerCase();
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     const P = (i: number): string => String(params[i] ?? '');
     return {
       first<T>(): Promise<T | null> {
@@ -242,7 +243,7 @@ function gapDb(state: GapState): D1Queryable {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT OR IGNORE INTO repo_stars')) {
-          if (!state.stars.some((s) => s.repo_id === params[0] && lower(s.user_email) === lower(params[1]))) {
+          if (state.stars.every((s) => !(s.repo_id === params[0] && lower(s.user_email) === lower(params[1])))) {
             state.stars.push({ repo_id: params[0], user_email: lower(params[1]), created_at: params[2] });
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -252,7 +253,7 @@ function gapDb(state: GapState): D1Queryable {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT OR IGNORE INTO repo_watches')) {
-          if (!state.watches.some((s) => s.repo_id === params[0] && lower(s.user_email) === lower(params[1]))) {
+          if (state.watches.every((s) => !(s.repo_id === params[0] && lower(s.user_email) === lower(params[1])))) {
             state.watches.push({ repo_id: params[0], user_email: lower(params[1]), created_at: params[2] });
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
@@ -359,10 +360,11 @@ function gapDb(state: GapState): D1Queryable {
           if (row) row.role = params[0];
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
-        if (q.startsWith('INSERT INTO organizations') || q.startsWith('INSERT OR IGNORE INTO organizations')) {
-          return Promise.resolve({ success: true, meta: { changes: 1 } });
-        }
-        if (q.startsWith('UPDATE organizations SET')) {
+        if (
+          q.startsWith('INSERT INTO organizations') ||
+          q.startsWith('INSERT OR IGNORE INTO organizations') ||
+          q.startsWith('UPDATE organizations SET')
+        ) {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('DELETE FROM organizations WHERE')) {
@@ -371,7 +373,7 @@ function gapDb(state: GapState): D1Queryable {
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('INSERT INTO namespaces') || q.startsWith('INSERT OR IGNORE INTO namespaces')) {
-          if (!state.namespaces.some((n) => n.username_ci === params[0])) {
+          if (state.namespaces.every((n) => n.username_ci !== params[0])) {
             state.namespaces.push({
               username_ci: params[0],
               kind: params[1] ?? 'user',
@@ -383,10 +385,12 @@ function gapDb(state: GapState): D1Queryable {
         }
         if (q.startsWith('UPDATE repositories SET owner = ?')) {
           for (const r of state.repos) {
-            if (lower(r.owner) === lower(params[2]) || r.owner_ci === lower(params[2])) {
-              r.owner = params[0];
-              r.owner_ci = lower(params[0]);
+            if (!(lower(r.owner) === lower(params[2]) || r.owner_ci === lower(params[2]))) {
+              continue;
             }
+
+            r.owner = params[0];
+            r.owner_ci = lower(params[0]);
           }
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
@@ -397,12 +401,12 @@ function gapDb(state: GapState): D1Queryable {
   return { prepare: (query: string) => ({ bind: (...params: unknown[]) => statement(query, params) }) } as unknown as D1Queryable;
 }
 
-const CTX = { waitUntil: () => undefined, passThroughOnException: () => undefined };
+const CTX = { waitUntil: () => {}, passThroughOnException: () => {} };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
 async function callGap(env: unknown, path: string, init?: RequestInit): Promise<Response> {
   const worker = new EdgeGitWorker() as unknown as { onRequest(r: Request, e: unknown, c: unknown): Promise<Response> };
-  return worker.onRequest(new Request(`https://git.example.com${path}`, init), env, CTX);
+  return worker.onRequest(appRequest(`https://git.example.com${path}`, init), env, CTX);
 }
 
 function gapEnv(db: D1Queryable, email: string = ALICE): Record<string, unknown> {
@@ -429,14 +433,13 @@ function patchJson(body: unknown): RequestInit {
   return { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify(body) };
 }
 
-
 describe('gap fill: collaborators (OrgRoutes 185-253)', () => {
   it('lists collaborators for admins', async () => {
     const state = seedState();
     const res = await callGap(gapEnv(gapDb(state)), '/user/repos/alice/demo/collaborators');
     expect(res.status).toBe(200);
     expect(((await res.json()) as { collaborators: unknown[] }).collaborators).toEqual([]);
-});
+  });
 
   it('denies collaborators for non-admins', async () => {
     const state = seedState();

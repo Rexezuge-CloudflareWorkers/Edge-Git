@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it, vi } from 'vitest';
 import { isMissingSchemaError } from '@edge-git/backend-data/utils';
 import { RepositoryDAO } from '@edge-git/backend-data/dao';
@@ -102,7 +102,7 @@ describe('hardening batch: fail-closed data layer', () => {
         teamDAO: boom,
         teamMemberDAO: boom,
         teamGrantDAO: boom,
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     const repo = { id: 'r1', owner: 'alice', owner_email: 'alice@x.y', name: 'r', is_private: 1 } as never;
@@ -110,7 +110,7 @@ userIdentity: async () => stubIdentityService() as never,
   });
 
   it('composition root wires typed tokens with a single PermissionService', async () => {
-    const scope = createRequestScope({ DB: trackingDb(() => undefined) });
+    const scope = createRequestScope({ DB: trackingDb(() => {}) });
     expect(scope.has(Tokens.RepositoryDAO)).toBe(true);
     expect(scope.has(Tokens.PermissionService)).toBe(true);
     const a = scope.get(Tokens.PermissionService);

@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it } from 'vitest';
 import { TokenService, coversScope, normalizeTokenScopes } from '@edge-git/backend-services/auth';
 import type { D1Queryable } from '@edge-git/backend-data/utils';
@@ -9,7 +9,7 @@ function createTokenFakeDb(): D1Queryable & { tokens: Array<Record<string, unkno
     scopes: [] as Array<{ token_id: string; scope: string }>,
   };
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.startsWith('SELECT * FROM user_access_tokens WHERE token_hash = ?')) {
@@ -50,7 +50,7 @@ function createTokenFakeDb(): D1Queryable & { tokens: Array<Record<string, unkno
         }
         if (q.startsWith('INSERT OR IGNORE INTO token_scopes')) {
           const [token_id, scope] = params as [string, string];
-          if (!state.scopes.some((s) => s.token_id === token_id && s.scope === scope)) state.scopes.push({ token_id, scope });
+          if (state.scopes.every((s) => !(s.token_id === token_id && s.scope === scope))) state.scopes.push({ token_id, scope });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE user_access_tokens SET last_used_at')) {
@@ -151,7 +151,7 @@ describe('TokenService scoped lifecycle', () => {
           Promise.resolve({
             listByToken: () => Promise.reject(new Error('D1 unavailable')),
           } as never),
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     await expect(failing.authenticateWithPAT(created.token)).rejects.toThrow('temporarily unavailable');

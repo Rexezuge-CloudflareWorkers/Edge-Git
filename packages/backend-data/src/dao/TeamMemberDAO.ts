@@ -25,10 +25,11 @@ class TeamMemberDAO extends BaseDAO {
     // Collapse legacy mixed-case duplicates so `lower(user_email)` reads stay
     // unique. Best effort: a missing or failing DELETE leaves the duplicate in
     // place, and the UPSERT below is still correct for the surviving row.
-    await this.run(
-      'DELETE FROM team_members WHERE team_id = ? AND lower(user_email) = ? AND user_email != ?',
-      [teamId, normalized, normalized],
-    ).catch(() => undefined);
+    await this.run('DELETE FROM team_members WHERE team_id = ? AND lower(user_email) = ? AND user_email != ?', [
+      teamId,
+      normalized,
+      normalized,
+    ]).catch(() => {});
     await this.run(
       'INSERT INTO team_members (team_id, user_email, role, joined_at, user_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT(team_id, user_email) DO UPDATE SET role = excluded.role, user_id = COALESCE(excluded.user_id, team_members.user_id)',
       [teamId, normalized, role, now, userId],

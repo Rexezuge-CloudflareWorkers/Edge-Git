@@ -12,10 +12,10 @@ export interface UseProjectsOptions {
 }
 
 /**
- * Project list slice: loading, first-item auto-select, refresh, and the
- * create-project mutation. Board-level state lives in `useProjectBoard`;
- * the parent coordinates both (`selectProject` also clears the board).
- */
+Project list slice: loading, first-item auto-select, refresh, and the
+create-project mutation. Board-level state lives in `useProjectBoard`;
+the parent coordinates both (`selectProject` also clears the board).
+*/
 export function useProjects({ owner, repo, authorized, showNotice }: UseProjectsOptions) {
   const { t } = useTranslation();
   const [projects, setProjects] = useState<Project[]>([]);

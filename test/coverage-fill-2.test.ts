@@ -1,5 +1,5 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubIdentityService } from './mocks/identity';
+import { describe, expect, it, vi } from 'vitest';
 import { buildKvKey, createKvCache } from '@edge-git/backend-runtime/kv';
 import { createLogger } from '@edge-git/backend-runtime/logger';
 import { BaseScheduledTask } from '@edge-git/background/scheduled/IScheduledTask';
@@ -82,7 +82,7 @@ describe('social thin services', () => {
       watch: async (repo: string, email: string) => {
         calls.push(`watch:${repo}:${email}`);
       },
-      unwatch: async () => undefined,
+      unwatch: async () => {},
       isWatching: async () => false,
       countByRepo: async () => 0,
       listWatchers: async () => ['a@x.com'],
@@ -106,8 +106,10 @@ describe('social thin services', () => {
       listByUser: async () => ({ notifications: [{ id: 'n1' }], nextCursor: null }),
       pruneReadOlderThan: async () => 0,
     };
-    const svc = new NotificationService({ DB: null as never }, { notificationDAO: async () => fakeDao as never ,
-userIdentity: async () => stubIdentityService() as never,});
+    const svc = new NotificationService(
+      { DB: null as never },
+      { notificationDAO: async () => fakeDao as never, userIdentity: async () => stubIdentityService() as never },
+    );
     const owner = { userId: null, userEmail: 'a@x.com' };
     await expect(svc.markRead('n1', owner)).resolves.toBe(true);
     await expect(svc.markAllRead(owner)).resolves.toBe(2);
@@ -119,10 +121,10 @@ userIdentity: async () => stubIdentityService() as never,});
 
 describe('logger levels', () => {
   it('emits at or above the configured level', () => {
-    const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
-    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const log = createLogger('TestScope');
       log.debug('d');

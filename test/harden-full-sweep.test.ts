@@ -1,4 +1,4 @@
-import { stubIdentityService, emptyUserEmailRegistry } from './mocks/identity';
+import { stubIdentityService } from './mocks/identity';
 import { describe, expect, it, vi } from 'vitest';
 import { mapWithConcurrency } from '../packages/shared/src/utils/ConcurrencyUtil';
 import { SLUG_RE } from '../packages/shared/src/utils/SlugValidation';
@@ -78,7 +78,7 @@ describe('harden full sweep: token listTokens batched', () => {
               return { id, owner: 'o', name: id };
             },
           } as never),
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     const out = await svc.listTokens('A@x.com');
@@ -96,7 +96,7 @@ userIdentity: async () => stubIdentityService() as never,
         tokenDAO: () => Promise.resolve({ getByUserEmail: async () => [] } as never),
         tokenGrantDAO: () => Promise.resolve({ listByToken: grantList } as never),
         repositoryDAO: () => Promise.resolve({ getById: vi.fn() } as never),
-userIdentity: async () => stubIdentityService() as never,
+        userIdentity: async () => stubIdentityService() as never,
       },
     );
     await expect(svc.listTokens('a@x.com')).resolves.toEqual([]);
@@ -249,10 +249,10 @@ describe('harden full sweep: review-gate wrappers delegate', () => {
 describe('harden full sweep: issue route validation', () => {
   it('sanitizeFilter trims, caps, rejects controls', () => {
     expect(sanitizeFilter(undefined)).toBeNull();
-    expect(sanitizeFilter('   ')).toBeNull();
+    expect(sanitizeFilter(' '.repeat(3))).toBeNull();
     expect(sanitizeFilter(' bug ')).toBe('bug');
     expect(sanitizeFilter('a'.repeat(200))).toHaveLength(100);
-    expect(sanitizeFilter('a\u0000b')).toBeNull();
+    expect(sanitizeFilter('a\0b')).toBeNull();
   });
 
   it('title/body caps and status allowlist are defined', () => {
@@ -275,7 +275,7 @@ describe('harden full sweep: issue route validation', () => {
   });
 
   it('readJsonBody rejects non-object JSON', async () => {
-    const ctx = { req: { header: () => undefined, json: async () => [] } };
+    const ctx = { req: { header: () => {}, json: async () => [] } };
     const res = await readJsonBody(ctx as never);
     expect(res.malformed).toBe(true);
   });

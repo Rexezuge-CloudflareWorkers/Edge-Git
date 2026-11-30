@@ -8,11 +8,12 @@ import { classifyCreatePath } from '@edge-git/backend-services/repo';
 import { createDefaultRepoServiceDeps } from '@edge-git/backend-services/repo';
 import { resolveCallerUsernameLowercased, resolveCreationContext, enqueueVacuumTombstone } from '@edge-git/backend-services/repo';
 import { defaultPostJson, STORED_ERROR_CHAR_LIMIT } from '@edge-git/backend-services/webhook';
-import { toServiceStatus, mapServiceError } from '@edge-git/backend-services/errors';
+import { mapError } from '@rexezuge/http';
+import { toServiceStatus } from '@edge-git/backend-services/errors';
 import { DomainEventBus } from '@edge-git/backend-services/events';
 import { BadRequestError, ForbiddenError, NotFoundError } from '@rexezuge/errors';
 import { SearchDAO } from '@edge-git/backend-data/dao';
-import { BaseRoute } from '@/endpoints/IBaseRoute';
+import * as RouteSupport from '@/endpoints/RouteSupport';
 
 function fakeDb(handlers: Record<string, (sql: string, params: unknown[]) => unknown>) {
   return {
@@ -157,7 +158,7 @@ describe('harden consolidated: extracted modules', () => {
   it('enqueueVacuumTombstone never throws', async () => {
     const deps = { deletedRepoDoDAO: () => Promise.reject(new Error('D1 down')) } as never;
     await expect(enqueueVacuumTombstone(deps, { owner: 'a', name: 'r', id: 'id1' } as never)).resolves.toBeUndefined();
-    const ok = { deletedRepoDoDAO: () => Promise.resolve({ enqueue: async () => undefined }) } as never;
+    const ok = { deletedRepoDoDAO: () => Promise.resolve({ enqueue: async () => {} }) } as never;
     await expect(enqueueVacuumTombstone(ok, { owner: 'a', name: 'r', id: 'id1' } as never)).resolves.toBeUndefined();
   });
 
@@ -172,19 +173,19 @@ describe('harden consolidated: extracted modules', () => {
     expect(toServiceStatus(new ForbiddenError('no'))).toBe(403);
     expect(toServiceStatus(new NotFoundError('missing'))).toBe(404);
     expect(toServiceStatus(new Error('boom'))).toBe(500);
-    expect(mapServiceError(new Error('boom')).status).toBe(500);
+    expect(mapError(new Error('boom')).status).toBe(500);
   });
 
-  it('BaseRoute error-type registry covers all wire statuses', () => {
-    expect(BaseRoute.toErrorType(400)).toBe('BadRequest');
-    expect(BaseRoute.toErrorType(401)).toBe('Unauthorized');
-    expect(BaseRoute.toErrorType(403)).toBe('Forbidden');
-    expect(BaseRoute.toErrorType(404)).toBe('NotFound');
-    expect(BaseRoute.toErrorType(409)).toBe('Conflict');
-    expect(BaseRoute.toErrorType(413)).toBe('PayloadTooLarge');
-    expect(BaseRoute.toErrorType(429)).toBe('RateLimited');
-    expect(BaseRoute.toErrorType(500)).toBe('InternalServerError');
-    expect(BaseRoute.toErrorType(999)).toBe('InternalServerError');
+  it('RouteSupport error-type registry covers all wire statuses', () => {
+    expect(RouteSupport.toErrorType(400)).toBe('BadRequest');
+    expect(RouteSupport.toErrorType(401)).toBe('Unauthorized');
+    expect(RouteSupport.toErrorType(403)).toBe('Forbidden');
+    expect(RouteSupport.toErrorType(404)).toBe('NotFound');
+    expect(RouteSupport.toErrorType(409)).toBe('Conflict');
+    expect(RouteSupport.toErrorType(413)).toBe('PayloadTooLarge');
+    expect(RouteSupport.toErrorType(429)).toBe('RateLimited');
+    expect(RouteSupport.toErrorType(500)).toBe('InternalServerError');
+    expect(RouteSupport.toErrorType(999)).toBe('InternalServerError');
   });
 
   it('DomainEventBus never throws on failing subscriber', async () => {

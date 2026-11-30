@@ -14,7 +14,7 @@ function createPullSearchFakeDb(opts: {
   const ftsAvailable = opts.ftsAvailable ?? false;
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE id = ?')) {
@@ -27,8 +27,7 @@ function createPullSearchFakeDb(opts: {
           if (!ftsAvailable) throw new Error('no such table: pull_fts');
           const fts = String(params[0]).toLowerCase();
           const tokens = fts
-            .replaceAll('"', '')
-            .replaceAll('*', '')
+            .replaceAll(/["*]/g, '')
             .split(/\s*(?:and|or)\s*/)
             .map((t) => t.trim())
             .filter(Boolean);
@@ -37,13 +36,13 @@ function createPullSearchFakeDb(opts: {
             return tokens.every((t) => hay.includes(t));
           });
           const scoped = params.length === 3 ? hits.filter((p) => p.repository_id === params[1]) : hits;
-          return Promise.resolve({ results: scoped.slice(0, params[params.length - 1] as number) as T[] });
+          return Promise.resolve({ results: scoped.slice(0, params.at(-1) as number) as T[] });
         }
         if (q.includes('FROM pull_requests WHERE')) {
-          const limit = params[params.length - 1] as number;
+          const limit = params.at(-1) as number;
           const hasRepoScope = q.includes('repository_id = ?');
           const likeParams = (hasRepoScope ? params.slice(1, -1) : params.slice(0, -1)) as string[];
-          const patterns = likeParams.map((p) => String(p).replaceAll('%', '').replaceAll('!', '').toLowerCase());
+          const patterns = likeParams.map((p) => p.replaceAll(/[%!]/g, '').toLowerCase());
           let hay = pulls;
           if (hasRepoScope) hay = hay.filter((p) => p.repository_id === params[0]);
           const hits = hay.filter((p) => {
@@ -74,7 +73,7 @@ describe('SearchDAO.searchPulls', () => {
     const dao = new SearchDAO(createPullSearchFakeDb({ pulls: PULLS }));
     expect((await dao.searchPulls('threaded', {})).map((p) => p.number)).toEqual([1]);
     expect(await dao.searchPulls('threaded', { repoId: 'other' })).toEqual([]);
-    expect(await dao.searchPulls('   ', {})).toEqual([]);
+    expect(await dao.searchPulls(' '.repeat(3), {})).toEqual([]);
   });
 
   it('uses FTS5 when available', async () => {

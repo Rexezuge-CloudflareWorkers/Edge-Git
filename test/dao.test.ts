@@ -18,7 +18,7 @@ function createDaoFakeDb(): D1Queryable & {
   };
 
   function statement(query: string, params: unknown[]) {
-    const q = query.replace(/\s+/g, ' ').trim();
+    const q = query.replaceAll(/\s+/g, ' ').trim();
     return {
       first<T>(): Promise<T | null> {
         if (q.includes('FROM repositories WHERE owner_ci = ? AND name_ci = ?')) {
@@ -83,14 +83,25 @@ function createDaoFakeDb(): D1Queryable & {
       },
       run(): Promise<{ success: boolean; meta?: { changes?: number } }> {
         if (q.startsWith('INSERT INTO repositories')) {
-          const [id, owner_email, owner, name, description, is_private, created_at, updated_at, owner_type, owner_ci, name_ci] = params as Array<
-            string | number | null
-          >;
-          state.repos.push({ id, owner_email, owner, name, description, is_private, created_at, updated_at, owner_type, owner_ci, name_ci });
+          const [id, owner_email, owner, name, description, is_private, created_at, updated_at, owner_type, owner_ci, name_ci] =
+            params as Array<string | number | null>;
+          state.repos.push({
+            id,
+            owner_email,
+            owner,
+            name,
+            description,
+            is_private,
+            created_at,
+            updated_at,
+            owner_type,
+            owner_ci,
+            name_ci,
+          });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         if (q.startsWith('UPDATE repositories SET')) {
-          const row = state.repos.find((r) => r.id === params[params.length - 1]);
+          const row = state.repos.find((r) => r.id === params.at(-1));
           if (row) {
             row.updated_at = params[0];
             if (q.includes('description = ?')) row.description = params[1];
@@ -154,7 +165,7 @@ function createDaoFakeDb(): D1Queryable & {
         }
         if (q.startsWith('INSERT INTO users')) {
           const [email, created_at, id, current_email] = params as Array<string | number>;
-          if (!state.users.some((u) => u.email === email)) state.users.push({ email, created_at, id, current_email });
+          if (state.users.every((u) => u.email !== email)) state.users.push({ email, created_at, id, current_email });
           return Promise.resolve({ success: true, meta: { changes: 1 } });
         }
         return Promise.resolve({ success: true, meta: { changes: 0 } });
