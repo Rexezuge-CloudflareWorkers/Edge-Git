@@ -70,7 +70,7 @@ describe('EdgeGitWorker cron dispatch', () => {
     await worker.scheduled({ cron: SEARCH_TICK_CRON, scheduledTime: 2, noRetry: () => {} } as ScheduledController, env, ctx);
     await Promise.all(pending);
     // Two schedules, two instances: a long search backfill cannot answer `already_running` to the fast tick.
-    expect(new Set(seen).size).toBe(2);
+    expect(seen).toEqual([`cron:*/10 * * * *`, `cron:${SEARCH_TICK_CRON}`]);
     expect(seen).not.toContain('global');
   });
 });

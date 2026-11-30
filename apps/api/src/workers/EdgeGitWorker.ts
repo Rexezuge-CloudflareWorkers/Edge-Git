@@ -1,9 +1,10 @@
-import { AbstractEntrypointWorker, dispatchCronToDurableObject } from '@edge-git/backend-runtime/base';
+import { AbstractEntrypointWorker } from '@edge-git/backend-runtime/base';
 import { ConfigurationManager } from '@edge-git/backend-runtime/config';
 import { createLogger } from '@edge-git/backend-runtime/logger';
 import { ErrorSanitizationUtil } from '@edge-git/shared/utils';
 import { RESERVED_NAMESPACE_NAMES } from '@edge-git/shared/constants';
 import { isD1DailyLimitError } from '@rexezuge/d1';
+import type { CronRunRequestBody } from '@rexezuge/runtime';
 import { errorDocument } from '@rexezuge/http';
 import { createApiApp } from '@rexezuge/http/hono';
 import type { ApiApp } from '@rexezuge/http/hono';
@@ -59,6 +60,14 @@ is scoped to that plane matches exactly these three suffixes and nothing else.
 const GIT_PLANE = /^\/[^/]+\/[^/]+\/(?:info\/refs|git-upload-pack|git-receive-pack)$/;
 const GIT_RECEIVE_PACK = /^\/[^/]+\/[^/]+\/git-receive-pack$/;
 const GIT_UPLOAD_PACK = /^\/[^/]+\/[^/]+\/git-upload-pack$/;
+/**
+The only media type each git POST accepts: what `git` itself sends (`remote-curl` sets these headers verbatim).
+Any other type, JSON included, is a 415 in the plain-text shape the git plane answers in.
+*/
+const GIT_CONTENT_TYPES = [
+  { match: GIT_UPLOAD_PACK, allow: ['application/x-git-upload-pack-request'] },
+  { match: GIT_RECEIVE_PACK, allow: ['application/x-git-receive-pack-request'] },
+] as const;
 // The two `/user/*` routes whose JSON body carries base64 content (a file write, a release asset upload).
 const FILE_WRITE = /^\/user\/repos\/[^/]+\/[^/]+\/contents$/;
 const RELEASE_ASSET_UPLOAD = /^\/user\/repos\/[^/]+\/[^/]+\/releases\/[^/]+\/assets$/;
@@ -74,17 +83,6 @@ Public `/repos/*` stays cacheable otherwise. The kit applies `no-store` to every
 envelopes and 404s included.
 */
 const isReflectedPrivatePath = (path: string): boolean => path.includes('/issues') || path.includes('/pulls') || path.includes('/audit');
-
-/**
-One cron Durable Object instance per schedule.
-
-The kit's default forwards every tick to `idFromName('global')`, whose in-flight guard is one flag for the whole
-object. This worker has two schedules (the 10-minute tick and the 4-hour code-search tick), and a long search
-backfill used to answer `already_running` to the fast tick and drop token pruning. Naming the instance after the
-schedule keeps the per-schedule single-flight the old Durable Object had.
-*/
-// TODO(sdk): offer a per-schedule instance name on the default `onScheduled` (e.g. a `cronInstanceName(event)` hook) so this override can go.
-const cronInstanceName = (cron: string): string => (cron === '' ? 'global' : `cron:${cron}`);
 
 type AppRouter = ApiApp<Env>;
 
@@ -110,11 +108,12 @@ class EdgeGitWorker extends AbstractEntrypointWorker {
             { match: RELEASE_ASSET_UPLOAD, maxBytes: ceiling(base64Ceiling(ConfigurationManager.releases.getMaxAssetBytes(env))) },
           ],
         }),
-        // The content-type (JSON only) and origin guards keep their defaults: every `/user/*` mutation. The git plane
-        // sits outside both by construction: its POSTs are `application/x-git-*` from a non-browser client with no
-        // Origin header, authenticated by a PAT or deploy key rather than an ambient cookie, so there is nothing for a
-        // cross-site form to ride on.
-        // TODO(sdk): a per-path content-type allow-list would let the git POSTs be pinned to `application/x-git-*-request` instead of being unguarded.
+        // The origin guard keeps its default (every `/user/*` mutation). The content-type guard keeps its JSON-only
+        // default there too, and the git POSTs are guarded by exact type rather than left outside it: a git client
+        // sends `application/x-git-*-request` with no Origin header, authenticated by a PAT or deploy key rather than
+        // an ambient cookie, so the origin guard has nothing to protect on that plane, but a wrong type is still a 415.
+        // `Content-Encoding: gzip` (git compresses a fetch request over 1 KiB) is not part of the media type.
+        contentType: { allowByPath: GIT_CONTENT_TYPES },
       },
 
       errors: {
@@ -271,9 +270,20 @@ class EdgeGitWorker extends AbstractEntrypointWorker {
     logger.error(message, ErrorSanitizationUtil.sanitizeErrorForLogging(error));
   }
 
-  protected override onScheduled(event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(dispatchCronToDurableObject(env.CRON_TASKS, event, { instanceName: cronInstanceName(event.cron), logger }));
-    return Promise.resolve();
+  protected override cronTasksNamespace(env: Env): Env['CRON_TASKS'] {
+    return env.CRON_TASKS;
+  }
+
+  /**
+  One cron Durable Object instance per schedule.
+
+  The kit's default forwards every tick to `idFromName('global')`, whose in-flight guard is one flag for the whole
+  object. This worker has two schedules (the 10-minute tick and the 4-hour code-search tick), and a long search
+  backfill used to answer `already_running` to the fast tick and drop token pruning. Naming the instance after the
+  schedule keeps the per-schedule single-flight the old Durable Object had.
+  */
+  protected override cronInstanceName(tick: CronRunRequestBody): string {
+    return `cron:${tick.cron}`;
   }
 }
 

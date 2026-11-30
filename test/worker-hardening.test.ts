@@ -177,7 +177,11 @@ describe('the git smart-HTTP plane', () => {
 
     const wrongMethod = await call(
       pack(),
-      new Request(`${ORIGIN}/alice/demo/git-upload-pack`, { method: 'PUT', body: new Uint8Array([0]) }),
+      new Request(`${ORIGIN}/alice/demo/git-upload-pack`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/x-git-upload-pack-request' },
+        body: new Uint8Array([0]),
+      }),
     );
     expect(wrongMethod.status).toBe(404);
   });
@@ -196,7 +200,7 @@ describe('the git smart-HTTP plane', () => {
     expect(res.status).not.toBe(413);
   });
 
-  it('needs neither an Origin nor a JSON content type: it is not a cookie-authenticated surface', async () => {
+  it('needs no Origin: it is not a cookie-authenticated surface, and the type is what git sends', async () => {
     const res = await call(
       pack(),
       new Request(`${ORIGIN}/alice/demo/git-upload-pack`, {
@@ -206,6 +210,64 @@ describe('the git smart-HTTP plane', () => {
       }),
     );
     expect([403, 415]).not.toContain(res.status);
+  });
+
+  describe('content-type guard (allowByPath, exact types)', () => {
+    const post = (path: string, headers: Record<string, string>) =>
+      call(pack(), new Request(`${ORIGIN}${path}`, { method: 'POST', headers, body: new Uint8Array([0]) }));
+    const UPLOAD = '/alice/demo/git-upload-pack';
+    const RECEIVE = '/alice/demo/git-receive-pack';
+    const UPLOAD_TYPE = 'application/x-git-upload-pack-request';
+    const RECEIVE_TYPE = 'application/x-git-receive-pack-request';
+
+    it.each([
+      [UPLOAD, UPLOAD_TYPE],
+      [RECEIVE, RECEIVE_TYPE],
+    ])('admits the type git sends on %s, with or without Content-Encoding: gzip', async (path, type) => {
+      expect([403, 415]).not.toContain((await post(path, { 'Content-Type': type })).status);
+      // git compresses a fetch request over 1 KiB; the encoding is not part of the media type the guard reads.
+      expect([403, 415]).not.toContain((await post(path, { 'Content-Type': type, 'Content-Encoding': 'gzip' })).status);
+    });
+
+    it.each([
+      [UPLOAD, 'application/json'],
+      [UPLOAD, 'text/plain'],
+      [UPLOAD, 'application/x-www-form-urlencoded'],
+      [UPLOAD, RECEIVE_TYPE],
+      [RECEIVE, 'application/json'],
+      [RECEIVE, 'multipart/form-data; boundary=x'],
+      [RECEIVE, UPLOAD_TYPE],
+    ])('answers 415 in plain text on %s for %s', async (path, type) => {
+      const res = await post(path, { 'Content-Type': type });
+      expect(res.status).toBe(415);
+      expect(res.headers.get('Content-Type')).toContain('text/plain');
+    });
+
+    it('answers 415 on both paths when the body declares no type', async () => {
+      expect((await post(UPLOAD, {})).status).toBe(415);
+      expect((await post(RECEIVE, {})).status).toBe(415);
+    });
+
+    it('leaves the advertisement GET alone: it carries no body', async () => {
+      const res = await call(pack(), new Request(`${ORIGIN}/alice/demo/info/refs?service=git-upload-pack`));
+      expect(res.status).not.toBe(415);
+    });
+
+    it('leaves the JSON routes as they were: JSON in, anything else out, and the git types are not admitted there', async () => {
+      const body = JSON.stringify({ name: 'demo' });
+      const json = await call(
+        development,
+        new Request(`${ORIGIN}/user/repos`, { method: 'POST', body, headers: { 'Content-Type': 'application/json', Origin: ORIGIN } }),
+      );
+      expect(json.status).not.toBe(415);
+      for (const type of ['text/plain', UPLOAD_TYPE, RECEIVE_TYPE]) {
+        const res = await call(
+          development,
+          new Request(`${ORIGIN}/user/repos`, { method: 'POST', body, headers: { 'Content-Type': type, Origin: ORIGIN } }),
+        );
+        expect(res.status, type).toBe(415);
+      }
+    });
   });
 
   it('throttles by client address before authentication, in plain text with Retry-After', async () => {
