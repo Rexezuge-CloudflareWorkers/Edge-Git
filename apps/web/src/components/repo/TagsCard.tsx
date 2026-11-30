@@ -2,8 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Tag } from 'lucide-react';
 import type { TagInfo } from '../../types';
 import { Badge } from '../ui/Badge';
-import { Card } from '../ui/Card';
-import { Select } from '../ui/Input';
+import { Card, Select } from '@rexezuge/web';
 
 export function TagPicker({ tags, value, onChange }: { tags: TagInfo[]; value: string; onChange: (ref: string) => void }) {
   const { t } = useTranslation();

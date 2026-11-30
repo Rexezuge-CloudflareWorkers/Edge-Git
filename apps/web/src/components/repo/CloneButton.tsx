@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Code, Copy, Lock, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useCopyToClipboard } from '@rexezuge/web';
-import { Button } from '../ui/Button';
-import { Label } from '../ui/Input';
+import { Button, Label, useCopyToClipboard } from '@rexezuge/web';
 import { cn } from '../../lib/utils';
 
 export function buildHttpsCloneUrl(origin: string, owner: string, repo: string): string {

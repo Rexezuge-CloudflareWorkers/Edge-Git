@@ -10,7 +10,7 @@ import {
   uploadReleaseAsset,
 } from '../../services/releaseService';
 import { formatBytes, formatTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 import { Markdown } from '../shared/Markdown';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

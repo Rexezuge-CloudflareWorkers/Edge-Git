@@ -6,7 +6,7 @@ import type { RepoEvent } from '../../types';
 import { listActivity } from '../../services/socialService';
 import { formatTimestamp } from '../../lib/format';
 import { useRealtimeSubscription } from '../../realtime/useRealtime';
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 import { LoadMoreButton } from '../shared/LoadMoreButton';
 import { RefreshButton } from '../shared/RefreshButton';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';

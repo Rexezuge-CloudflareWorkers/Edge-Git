@@ -10,9 +10,8 @@ vi.mock('react-i18next', async (importOriginal) => {
   };
 });
 
-import { Card, CardHeader, CardTitle } from '../apps/web/src/components/ui/Card';
+import { Button, Card, CardHeader, CardTitle } from '@rexezuge/web';
 import { Badge } from '../apps/web/src/components/ui/Badge';
-import { Button } from '../apps/web/src/components/ui/Button';
 import { LoadingSpinner, EmptyState } from '../apps/web/src/components/layout/PageState';
 import { LandingView } from '../apps/web/src/views/LandingView';
 import { formatTimestamp, formatExpiryTimestamp, formatBytes, firstLine } from '../apps/web/src/lib/format';

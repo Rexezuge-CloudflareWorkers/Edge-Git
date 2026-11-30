@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KanbanSquare } from 'lucide-react';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { ProjectCardItem } from './ProjectCardItem';
 import { useProjects } from './useProjects';

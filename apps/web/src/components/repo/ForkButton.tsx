@@ -4,8 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GitFork } from 'lucide-react';
 import { forkRepo } from '../../services/forkService';
 import { listMyOrgs } from '../../services/profileService';
-import { Button } from '../ui/Button';
-import { Input, Label, Select } from '../ui/Input';
+import { Button, Input, Label, Select } from '@rexezuge/web';
 import { ModalBody, ModalHeader, ModalShell } from '../modals/ModalShell';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

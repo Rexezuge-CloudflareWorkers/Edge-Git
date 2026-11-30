@@ -1,7 +1,6 @@
 import type { TagInfo } from '../../types';
 import { useTranslation } from 'react-i18next';
-import { Select } from '../ui/Input';
-import { Button } from '../ui/Button';
+import { Button, Select } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { CloneButton } from './CloneButton';
 import { ForkButton } from './ForkButton';

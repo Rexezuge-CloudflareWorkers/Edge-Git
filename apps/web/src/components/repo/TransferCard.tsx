@@ -13,9 +13,7 @@ import {
   startImport,
   syncMirror,
 } from '../../services/transferService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input, Label, Select } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input, Label, Select } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { ReadOnlyField } from '../shared/ReadOnlyField';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';

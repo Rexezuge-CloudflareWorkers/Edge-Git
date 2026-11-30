@@ -1,6 +1,6 @@
 import type { ProjectCard } from '../../types';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 
 export interface ProjectCardItemProps {
   card: ProjectCard;

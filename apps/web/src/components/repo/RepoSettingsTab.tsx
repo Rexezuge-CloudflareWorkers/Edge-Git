@@ -9,9 +9,7 @@ import { WebhooksCard } from './WebhooksCard';
 import { TransferCard } from './TransferCard';
 import { DeployKeysCard } from './DeployKeysCard';
 import { SecretScanCard } from './SecretScanCard';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Label, Select, Textarea } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Label, Select, Textarea } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { TypeToConfirmModal } from '../modals/TypeToConfirmModal';
 

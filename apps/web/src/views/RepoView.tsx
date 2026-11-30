@@ -14,7 +14,7 @@ import { PullsTab } from '../components/repo/PullsTab';
 import { ReleasesTab } from '../components/repo/ReleasesTab';
 import { WikiTab } from '../components/repo/WikiTab';
 import { RepoSettingsTab } from '../components/repo/RepoSettingsTab';
-import { Card } from '../components/ui/Card';
+import { Card } from '@rexezuge/web';
 import { AppPage } from '../components/layout/AppPage';
 import { LoadingSpinner } from '../components/layout/PageState';
 import { parseEnumParam, writeParams } from '../lib/urlParams';

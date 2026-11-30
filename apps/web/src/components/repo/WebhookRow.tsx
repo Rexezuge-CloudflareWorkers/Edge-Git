@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { RepoWebhook, WebhookDelivery } from '../../types';
 import { listWebhookDeliveries, redeliverWebhook, rotateWebhookSecret, testWebhook, updateWebhook } from '../../services/webhookService';
 import { formatTimestamp } from '../../lib/format';
-import { Button } from '../ui/Button';
+import { Button } from '@rexezuge/web';
 import { toLocalizedErrorMessage, type TranslateFn } from '../../lib/backendErrors';
 
 export type Notice = (type: 'success' | 'error', text: string) => void;

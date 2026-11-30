@@ -5,9 +5,7 @@ import { addPullReview, dismissPullReview, listPullReviews } from '../../service
 import { getCodeowners, requestReviewers } from '../../services/collabService';
 import { formatTimestamp } from '../../lib/format';
 import { Markdown } from '../shared/Markdown';
-import { Button } from '../ui/Button';
-import { CardHeader, CardTitle } from '../ui/Card';
-import { Select, Textarea } from '../ui/Input';
+import { Button, CardHeader, CardTitle, Select, Textarea } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { AlertTriangle, Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
-import { Input, Label } from '../ui/Input';
 import { ModalShell } from './ModalShell';
-import { useCopyToClipboard } from '@rexezuge/web';
+import { Button, Input, Label, useCopyToClipboard } from '@rexezuge/web';
 
 export function TypeToConfirmModal({
   title,

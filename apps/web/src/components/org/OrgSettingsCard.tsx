@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { disbandOrg, updateOrg } from '../../services/profileService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input, Label } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input, Label } from '@rexezuge/web';
 import { TypeToConfirmModal } from '../modals/TypeToConfirmModal';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

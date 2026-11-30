@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../components/ui/Card';
+import { Card } from '@rexezuge/web';
 import { ContextBar } from '../components/layout/ContextBar';
 import { SegmentedTabs } from '../components/layout/SegmentedTabs';
 import { AppPage } from '../components/layout/AppPage';

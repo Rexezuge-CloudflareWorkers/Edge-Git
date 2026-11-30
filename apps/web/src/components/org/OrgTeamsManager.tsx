@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
+import { Button, Card, CardHeader, CardTitle, Input, Select } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
-import { Input, Select } from '../ui/Input';
 import { RefreshButton } from '../shared/RefreshButton';
 import { useTeams } from './useTeams';
 import { useTeamDetail } from './useTeamDetail';

@@ -1,4 +1,4 @@
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 
 /**
 Standard page-title header used by Dashboard / Settings / Profile /

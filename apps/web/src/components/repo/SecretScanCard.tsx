@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SecretScanMode } from '../../types';
 import { getSecuritySettings, setSecretScanMode } from '../../services/securityService';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Label, Select } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Label, Select } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

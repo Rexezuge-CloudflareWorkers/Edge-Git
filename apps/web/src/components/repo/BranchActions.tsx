@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createBranch, deleteBranch } from '../../services/repoService';
-import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
+import { Button, Input } from '@rexezuge/web';
 import { ConfirmDeleteModal } from '../modals/ConfirmDeleteModal';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

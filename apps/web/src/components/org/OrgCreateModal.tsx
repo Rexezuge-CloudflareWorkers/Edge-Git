@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createOrg } from '../../services/profileService';
-import { Button } from '../ui/Button';
-import { Input, Label } from '../ui/Input';
+import { Button, Input, Label } from '@rexezuge/web';
 import { ModalShell } from '../modals/ModalShell';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

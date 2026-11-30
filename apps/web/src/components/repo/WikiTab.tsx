@@ -7,9 +7,7 @@ import { createWikiPage, deleteWikiPage, listWikiPages, loadWikiPage, loadWikiRe
 import { isValidWikiSlug, normalizeWikiSlug, titleToSlug } from '../../lib/wikiSlug';
 import { readParam, writeParams } from '../../lib/urlParams';
 import { getBackendErrorStatus } from '../../lib/api';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input, Textarea } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Input, Textarea } from '@rexezuge/web';
 import { RefreshButton } from '../shared/RefreshButton';
 import { Markdown } from '../shared/Markdown';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';

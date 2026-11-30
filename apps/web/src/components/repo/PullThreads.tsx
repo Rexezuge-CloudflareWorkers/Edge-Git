@@ -5,9 +5,7 @@ import { listPullThreads, openPullThread, replyPullThread, resolvePullThread } f
 import { countOpenThreads, groupThreadsByPath, threadLabel } from '../../lib/threads';
 import { formatTimestamp } from '../../lib/format';
 import { Markdown } from '../shared/Markdown';
-import { Button } from '../ui/Button';
-import { CardHeader, CardTitle } from '../ui/Card';
-import { Input, Select, Textarea } from '../ui/Input';
+import { Button, CardHeader, CardTitle, Input, Select, Textarea } from '@rexezuge/web';
 import { Badge } from '../ui/Badge';
 import { toLocalizedErrorMessage } from '../../lib/backendErrors';
 

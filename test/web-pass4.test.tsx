@@ -2,6 +2,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { renderHook } from '@testing-library/react';
+// Production registers tailwind-merge at startup (`main.tsx`); snapshots must show the classes the browser gets.
+import '../apps/web/src/lib/classMerge';
 import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('react-i18next', () => ({

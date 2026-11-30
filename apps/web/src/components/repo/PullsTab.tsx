@@ -8,12 +8,10 @@ import { loadBranches } from '../../services/repoService';
 import { listForks } from '../../services/forkService';
 import { formatTimestamp } from '../../lib/format';
 import { readParam, writeParams } from '../../lib/urlParams';
-import { Button } from '../ui/Button';
+import { Button, Card, CardHeader, CardTitle, Input, Select, Textarea } from '@rexezuge/web';
 import { headLabel as headLabelFn, mergeHeadRepoOptions } from './pullHeadOptions';
 
 export { headLabel } from './pullHeadOptions';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Input, Select, Textarea } from '../ui/Input';
 import { PullStatusBadge } from '../ui/Badge';
 import { RefreshButton } from '../shared/RefreshButton';
 import { Markdown } from '../shared/Markdown';

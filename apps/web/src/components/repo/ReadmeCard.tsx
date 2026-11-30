@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Card } from '../ui/Card';
+import { Card } from '@rexezuge/web';
 import { Markdown } from '../shared/Markdown';
 
 export function ReadmeCard({ text }: { text: string }) {

@@ -1,9 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { MergePreview, PullRequest } from '../../types';
 import { PullChecks } from './PullChecks';
-import { Button } from '../ui/Button';
-import { Card, CardHeader, CardTitle } from '../ui/Card';
-import { Select, Textarea } from '../ui/Input';
+import { Button, Card, CardHeader, CardTitle, Select, Textarea } from '@rexezuge/web';
 
 type MergeStrategy = 'merge' | 'squash' | 'rebase';
 

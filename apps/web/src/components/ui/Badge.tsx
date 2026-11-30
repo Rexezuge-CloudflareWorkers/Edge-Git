@@ -1,4 +1,3 @@
-import '../../lib/utils';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@rexezuge/web';
 

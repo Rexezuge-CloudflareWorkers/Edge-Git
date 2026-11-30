@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card } from '../ui/Card';
-import { Button } from '../ui/Button';
+import { Button, Card } from '@rexezuge/web';
 import { DeleteFileButton, FileEditor } from './FileEditor';
 import { getBlame } from '../../services/collabService';
 
