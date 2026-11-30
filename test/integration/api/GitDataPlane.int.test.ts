@@ -1,6 +1,6 @@
 import { SELF, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { setupIntegrationTest } from '../helpers/setup';
+import { setupIntegrationTest, asSpa } from '../helpers/setup';
 
 const USER = 'test@example.com';
 const OWNER = 'test';
@@ -9,7 +9,7 @@ const REPO = 'git-data-plane';
 type TestEnv = Record<string, unknown> & { DB: D1Database };
 
 function api(path: string, init?: RequestInit): Promise<Response> {
-  return SELF.fetch(`http://localhost${path}`, init);
+  return SELF.fetch(`http://localhost${path}`, asSpa(init));
 }
 
 function json(init?: RequestInit): RequestInit {
@@ -85,13 +85,21 @@ describe('git data-plane on real D1+DO', () => {
     });
     expect(bigFetch.status).toBe(413);
 
-    // Anon push never reaches the size gate (401 first — no existence oracle).
+    // The worker's body ceiling answers before authentication, for any repository name: an anonymous oversized push is
+    // refused by size (413, no body read) without saying whether the repository exists. An in-range anonymous push
+    // still reaches the repo gate and gets 401 first (no existence oracle).
     const anonPush = await api(`/${OWNER}/${REPO}/git-receive-pack`, {
       method: 'POST',
       headers: { 'Content-Length': String(60 * 1024 * 1024), 'Content-Type': 'application/x-git-receive-pack-request' },
       body: 'x',
     });
-    expect(anonPush.status).toBe(401);
+    expect(anonPush.status).toBe(413);
+    const anonSmallPush = await api(`/${OWNER}/${REPO}/git-receive-pack`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-git-receive-pack-request' },
+      body: 'x',
+    });
+    expect(anonSmallPush.status).toBe(401);
 
     // Authed oversized push hits the 413 pack gate.
     const minted = (await (

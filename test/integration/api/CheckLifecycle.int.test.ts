@@ -1,7 +1,7 @@
 import { SELF, env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { runCustomCheckScript } from '@edge-git/background/checks/CustomJsSandbox';
-import { seedRepo, setupIntegrationTest } from '../helpers/setup';
+import { seedRepo, setupIntegrationTest, asSpa } from '../helpers/setup';
 
 const USER = 'test@example.com';
 const OWNER = 'test';
@@ -11,7 +11,7 @@ const SHA = 'c'.repeat(40);
 type TestEnv = Record<string, unknown> & { DB: D1Database };
 
 function api(path: string, init?: RequestInit): Promise<Response> {
-  return SELF.fetch(`http://localhost${path}`, init);
+  return SELF.fetch(`http://localhost${path}`, asSpa(init));
 }
 
 function json(init?: RequestInit): RequestInit {

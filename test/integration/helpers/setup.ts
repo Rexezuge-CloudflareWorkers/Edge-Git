@@ -165,3 +165,20 @@ export async function addCollaborator(
     .bind(repoId, userEmail.toLowerCase(), row?.id ?? null, role, grantedBy?.toLowerCase() ?? null, now)
     .run();
 }
+
+const MUTATING_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * The init a same-origin browser `fetch` would send for a `/user/*` call: the worker's request guards (`createApiApp`
+ * hardening) refuse a mutation with no `Origin`/`Referer` and one whose body is not declared JSON. Anything the test
+ * sets itself is left alone, so a guard test can still send a hostile `Origin` or `text/plain`.
+ */
+export function asSpa(init: RequestInit = {}, origin = 'http://localhost'): RequestInit {
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (!MUTATING_METHODS.has(method)) return init;
+  const headers = new Headers(init.headers);
+  if (!headers.has('origin') && !headers.has('referer')) headers.set('origin', origin);
+  if (typeof init.body === 'string' && !headers.has('content-type')) headers.set('content-type', 'application/json');
+  if ((init.body === undefined || init.body === null) && !headers.has('content-length')) headers.set('content-length', '0');
+  return { ...init, headers };
+}
