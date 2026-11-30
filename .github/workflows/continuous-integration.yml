@@ -16,3 +16,6 @@ jobs:
       contents: write
       pull-requests: write
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-ci.yml@v1
+    with:
+      # The SPA's bundles live under apps/web/src/locales; the supported tags come from i18n.ts and the call sites are checked too.
+      locales-args: --dir apps/web/src/locales --tags apps/web/src/i18n.ts --call-sites apps/web/src
