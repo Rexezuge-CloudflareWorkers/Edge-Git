@@ -82,7 +82,7 @@ importers:
         version: 1.22.1(chanfana@3.4.0)(eslint-config-prettier@10.1.8(eslint@10.14.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.14.0(jiti@2.7.0)))(eslint@10.14.0(jiti@2.7.0))(prettier@3.9.10))(eslint-plugin-regexp@3.3.2(eslint@10.14.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.14.0(jiti@2.7.0)))(eslint-plugin-unicorn@78.0.0(eslint@10.14.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.14.0(jiti@2.7.0))(globals@17.13.0)(hono@4.13.16)(jsonc-parser@3.3.1)(prettier@3.9.10)(typescript-eslint@8.74.0(eslint@10.14.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@4.1.11)(zod@4.5.4)
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.22.1(i18next@26.5.12(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.5.4)
+        version: 1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.5.4)
       '@testing-library/jest-dom':
         specifier: 7.0.1
         version: 7.0.1(@testing-library/dom@10.4.2)(vitest@4.1.11)
@@ -126,8 +126,8 @@ importers:
         specifier: 17.13.0
         version: 17.13.0
       i18next:
-        specifier: ^26.5.12
-        version: 26.5.12(typescript@6.0.3)
+        specifier: ^27.2.10
+        version: 27.2.10(typescript@6.0.3)
       isomorphic-git:
         specifier: ^1.42.6
         version: 1.42.6
@@ -148,7 +148,7 @@ importers:
         version: 19.3.0(react@19.3.0)
       react-i18next:
         specifier: ^17.1.13
-        version: 17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+        version: 17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       react-router-dom:
         specifier: 7.18.4
         version: 7.18.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -276,7 +276,7 @@ importers:
         version: 1.22.1
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.22.1(i18next@26.5.12(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.6.7)
+        version: 1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.6.7)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -284,8 +284,8 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       i18next:
-        specifier: ^26.5.12
-        version: 26.5.12(typescript@6.0.3)
+        specifier: ^27.2.10
+        version: 27.2.10(typescript@6.0.3)
       lucide-react:
         specifier: 1.61.0
         version: 1.61.0(@types/react@19.3.0)(react@19.3.0)
@@ -297,7 +297,7 @@ importers:
         version: 19.3.0(react@19.3.0)
       react-i18next:
         specifier: ^17.1.13
-        version: 17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+        version: 17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       react-markdown:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.0)(react@19.3.0)
@@ -2572,8 +2572,9 @@ packages:
   html-url-attributes@3.0.1:
     resolution: {integrity: sha512-ol6UPyBWqsrO6EJySPz2O7ZSr856WDrEzM5zMqp+FJJLGMW35cLYmmZnl0vztAZxRUoNZJFTCohfjuIJ8I4QBQ==}
 
-  i18next@26.5.12:
-    resolution: {integrity: sha512-vTt8tc3y5axoU7wwTYg8vjpILLyP33a5GyGJAVI7FDRx1XueYxZVIkcVeStoftrVnAM/o28hKvK0sslucDI9aQ==}
+  i18next@27.2.10:
+    resolution: {integrity: sha512-v2hQPOZ4yvfhK5CNyXevVjneTX85rDxgTKSV96tftmp89yrF1MEFIDV0i6jYKEnzR3lnWDe62HktDFy6624/UQ==}
+    engines: {node: '>=22'}
     peerDependencies:
       typescript: ^5 || ^6 || ^7
     peerDependenciesMeta:
@@ -4678,30 +4679,30 @@ snapshots:
       - hono
       - zod
 
-  '@rexezuge/web@1.22.1(i18next@26.5.12(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.5.4)':
+  '@rexezuge/web@1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.5.4)':
     dependencies:
       '@rexezuge/contracts': 1.22.1(zod@4.5.4)
       '@rexezuge/errors': 1.22.1
       '@rexezuge/shared': 1.22.1
     optionalDependencies:
-      i18next: 26.5.12(typescript@6.0.3)
+      i18next: 27.2.10(typescript@6.0.3)
       lucide-react: 1.61.0(@types/react@19.3.0)(react@19.3.0)
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
-      react-i18next: 17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      react-i18next: 17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       zod: 4.5.4
 
-  '@rexezuge/web@1.22.1(i18next@26.5.12(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.6.7)':
+  '@rexezuge/web@1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.61.0(@types/react@19.3.0)(react@19.3.0))(react-dom@19.3.0(react@19.3.0))(react-i18next@17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(react@19.3.0)(zod@4.6.7)':
     dependencies:
       '@rexezuge/contracts': 1.22.1(zod@4.6.7)
       '@rexezuge/errors': 1.22.1
       '@rexezuge/shared': 1.22.1
     optionalDependencies:
-      i18next: 26.5.12(typescript@6.0.3)
+      i18next: 27.2.10(typescript@6.0.3)
       lucide-react: 1.61.0(@types/react@19.3.0)(react@19.3.0)
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
-      react-i18next: 17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      react-i18next: 17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       zod: 4.6.7
 
   '@rolldown/binding-android-arm-eabi@1.2.15':
@@ -5697,7 +5698,7 @@ snapshots:
 
   html-url-attributes@3.0.1: {}
 
-  i18next@26.5.12(typescript@6.0.3):
+  i18next@27.2.10(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
 
@@ -6514,11 +6515,11 @@ snapshots:
       react: 19.3.0
       scheduler: 0.28.0
 
-  react-i18next@17.1.13(i18next@26.5.12(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3):
+  react-i18next@17.1.13(i18next@27.2.10(typescript@6.0.3))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(typescript@6.0.3):
     dependencies:
       '@babel/runtime': 7.29.13
       html-parse-stringify: 4.0.1
-      i18next: 26.5.12(typescript@6.0.3)
+      i18next: 27.2.10(typescript@6.0.3)
       react: 19.3.0
       use-sync-external-store: 1.7.0(react@19.3.0)
     optionalDependencies:
